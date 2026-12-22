@@ -1,0 +1,90 @@
+# lit_pontani.yaml
+# Pontani et al. (2022) - Mars Constellation with Low-Thrust Deployment
+# 12 satellites: 3 areostationary + 9 quasi-synchronous inclined
+# Focus: Comms (relay coverage)
+#
+# Source: Sections 2.1, 2.2, 2.3
+#   - 3 areostationary at 17,031 km altitude, 0° inc
+#     Longitudes equally spaced: -135°, -15°, 105° (120° apart)
+#   - 9 quasi-synchronous inclined at R=32,427 km (~29,031 km altitude)
+#     60° inclination, 3 planes (120° RAAN separation), 3 sats/plane
+#     Repeating ground track: 1 orbit per 2 nodal days
+
+mode: manual
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: PONTANI_AREO
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+  - id: PONTANI_INCLINED
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # 3 areostationary satellites, equally spaced (120° apart)
+  - name: AREO_SHELL
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: PONTANI_AREO
+
+  # 9 quasi-synchronous inclined satellites
+  # 3 planes, 3 sats/plane, 60° inclination
+  - name: INCLINED_SHELL
+    altitude_km: 29031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: PONTANI_INCLINED

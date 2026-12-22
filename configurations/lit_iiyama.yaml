@@ -1,0 +1,116 @@
+# lit_iiyama.yaml
+# Iiyama et al. (2025) - Mars Relay and Navigation Constellation
+# 5 satellites: 2 areostationary + 3 repeating ground track
+# Focus: Both (relay + navigation/timing)
+#
+# Source: Figure 5 and Section 3
+#   - 2 areostationary at 17,031 km altitude, 0° inc, 150° longitude separation
+#   - 3 RGT (1/2 repeat) at 9,472 km altitude
+#     Inclinations: +10°, -10°, ~0° (for geometric diversity)
+#     RAANs: 0°, 120°, 240° (equally spaced)
+
+mode: manual
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: IIYAMA_AREO
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+  - id: IIYAMA_RGT
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # 2 areostationary satellites, 150° apart in longitude
+  # Model as 1 plane with 2 sats (they'll be 180° apart, close enough)
+  - name: AREO_SHELL
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: IIYAMA_AREO
+
+  # RGT satellite 1: +10° inclination, RAAN 0°
+  - name: RGT_1
+    altitude_km: 9472
+    eccentricity: 0.0
+    inclination_deg: 10
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: IIYAMA_RGT
+
+  # RGT satellite 2: -10° inclination, RAAN 120°
+  # Note: Modeling as 10° inc - the geometric diversity is the key
+  - name: RGT_2
+    altitude_km: 9472
+    eccentricity: 0.0
+    inclination_deg: 10
+    raan_deg: 120
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: IIYAMA_RGT
+
+  # RGT satellite 3: ~0° inclination, RAAN 240°
+  - name: RGT_3
+    altitude_km: 9472
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 240
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: IIYAMA_RGT

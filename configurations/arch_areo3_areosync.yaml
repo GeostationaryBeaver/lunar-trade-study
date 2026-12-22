@@ -1,0 +1,95 @@
+# arch_areo3_areosync.yaml
+# Archetype: 3 Areostationary + Areosynchronous Inclined (Hybrid)
+# Rationale: Three areostationary clustered near site (60° spread)
+#            Areosync inclined adds geometric diversity with figure-8 ground tracks
+#            Uses clustering to keep all satellites near landing site
+#
+# Sweep parameters:
+#   Areosync inclination: 40, 50, 60 deg (3)
+#   Areosync RAAN: 160, 190, 220 deg (3)
+#   Areosync sats: 1, 2, 3 (3)
+#   Areosync cluster: 60, 90 deg (2)
+#   Total: 3 * 3 * 3 * 2 = 54 variants
+#   Satellite counts: 4-6
+
+mode: sweep
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: AREO_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+  - id: AREOSYNC_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # Three areostationary clustered near site (60° spread)
+  - name: AREO_SHELL
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: AREO_SAT
+
+  # Areosynchronous inclined - figure-8 ground track with clustering
+  - name: AREOSYNC_SHELL
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: [40, 50, 60]
+    raan_deg: [160, 190, 220]
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: [1, 2, 3]
+    F: 0
+    longitude_cluster_deg: [60, 90]
+    spacecraft_id: AREOSYNC_SAT

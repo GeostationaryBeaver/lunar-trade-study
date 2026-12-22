@@ -1,0 +1,109 @@
+# config1.yaml
+mode: sweep   # options: "manual" or "sweep"
+sim_settings:
+  emin_deg: 0.0        # Minimum elevation angle (degrees)
+  duration_sols: 1.0    # Duration of sim in Martian sols
+  step_s: 600          # Time step (seconds)
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500 # km radius
+  prox_losses: []           # Optional dB loss margin, defaults to [0.0]
+  isl_losses: []           # Optional dB loss margin, defaults to [0.0]
+  local_throughput_threshold_mbps: 10 # For local and ISL communications.
+  positional_accuracy_threshold_m: 10 # For position accuracy.
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"  # Required
+  duration_sols: 780            # Required
+  steps_sols: 3.25              # Required
+  emin_deg: 0                # Optional, defaults to 0.0
+  selection_rule: "best_link"   # Optional, defaults to "best_link"
+  dte_throughput_threshold_mbps: 100 # For DTE communications.
+  losses: []           # Optional dB loss margin, defaults to [0.0]
+
+monte_carlo:
+  enabled: false            # Run Monte Carlo scenarios instead of a single deterministic case
+
+  n_samples: 200           # Number of random realizations per constellation
+  random_seed: 42          # Seed for the random number generator
+
+  prob_spacecraft_failure: 0.05   # Per-satellite probability the whole spacecraft is dead for the run
+
+  prob_prox_failure: 0.05         # Per-satellite probability the proximity link fails (if spacecraft survives)
+  prob_isl_failure: 0.05          # Per-satellite probability the ISL payload fails (if spacecraft survives)
+  prob_dte_failure: 0.05          # Per-satellite probability the DTE payload fails (if spacecraft survives)
+  prob_pnt_failure: 0.05          # Per-satellite probability the PNT payload fails (if spacecraft survives)
+
+  dust:
+    enabled: true
+    storm_multiplier: 1.0  # 1.0 = MSL stats, 2.0 = 2x storm probability
+
+
+
+# Define spacecrafts
+spacecraft:
+
+  - id: SAT_1
+    bus: XL
+    proximity_comms: uhf_electra
+    crosslink_comms: ka_band
+    crosslink_terminals: 1
+    dte_comms: ka_band
+    pnt_payload: none
+
+  - id: SAT_2
+    bus: XL
+    proximity_comms: x_band_compact
+    crosslink_comms: ka_band
+    crosslink_terminals: 1
+    dte_comms: ka_band
+    pnt_payload: none
+
+
+  - id: SAT_3
+    bus: XL
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 1
+    dte_comms: ka_band
+    pnt_payload: gnss_1m
+
+  - id: SAT_4
+    bus: XL
+    proximity_comms: ka_band
+    crosslink_comms: optical
+    crosslink_terminals: 1
+    dte_comms: optical
+    pnt_payload: none
+
+# Define up to 3 orbital shells
+shells:
+
+
+#  - name: RGT_SHELL
+#    altitude_km: 9472.4
+#    eccentricity: 0.0
+#    inclination_deg: 60
+#    raan_deg: 0
+#    arg_perigee_deg: 0
+#    true_anomaly_deg: 0
+#    planes: 3
+#    sats_per_plane: 3
+#    F: 1
+#    spacecraft_id: SAT_3
+
+  - name: AREO_SHELL
+    altitude_km: 17038.2
+    eccentricity: 0
+    inclination_deg: 0
+    raan_deg: [130, 190.154, 220] # <- Match landing site longitude
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: SAT_4
+
+
+
+

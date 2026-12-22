@@ -1,0 +1,189 @@
+mode: variants
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.5
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+dte_settings:
+  epoch: '2024-01-01T00:00:00'
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: best_link
+  dte_throughput_threshold_mbps: 100
+  losses: []
+monte_carlo:
+  enabled: true
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: .10
+  prob_prox_failure: .10
+  prob_isl_failure: .10
+  prob_dte_failure: .10
+  prob_pnt_failure: .10
+  dust:
+    enabled: true
+    percentile: 50
+    storm_multiplier: 3
+spacecraft:
+- id: X_KA_NONE
+  proximity_comms: x_band
+  crosslink_comms: ka_band
+  crosslink_terminals: 2
+  dte_comms: none
+  pnt_payload: gnss_10m_dem10
+- id: KA_KA_NONE
+  proximity_comms: ka_band
+  crosslink_comms: ka_band
+  crosslink_terminals: 2
+  dte_comms: none
+  pnt_payload: gnss_10m_dem10
+- id: KA_KA_OPTICAL_100
+  proximity_comms: ka_band
+  crosslink_comms: ka_band
+  crosslink_terminals: 2
+  dte_comms: optical_100
+  pnt_payload: gnss_10m_dem10
+- id: KA_OPTICAL_OPTICAL_100
+  proximity_comms: ka_band
+  crosslink_comms: optical
+  crosslink_terminals: 2
+  dte_comms: optical_100
+  pnt_payload: gnss_10m_dem10
+- id: OPTICAL_OPTICAL_OPTICAL_100
+  proximity_comms: optical
+  crosslink_comms: optical
+  crosslink_terminals: 2
+  dte_comms: optical_100
+  pnt_payload: gnss_10m_dem10
+variants:
+- name: P1_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_NONE
+    longitude_cluster_deg: 60
+- name: P2_n7
+  shells:
+  - altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id:
+    - KA_KA_OPTICAL_100
+    longitude_cluster_deg: 60
+    name: S1
+  - altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id:
+    - KA_KA_NONE
+    longitude_cluster_deg: 90
+    name: S2
+  - altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id:
+    - KA_KA_NONE
+    name: S3
+- name: P3_n12
+  shells:
+  - altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id:
+    - KA_KA_OPTICAL_100
+    longitude_cluster_deg: 60
+    name: S1
+  - altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id:
+    - KA_KA_NONE
+    longitude_cluster_deg: 90
+    name: S2
+  - altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 190
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id:
+    - KA_KA_NONE
+    name: S3
+- name: P4_n19
+  shells:
+  - altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id:
+    - KA_KA_OPTICAL_100
+    longitude_cluster_deg: 60
+    name: S1
+  - altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id:
+    - KA_KA_NONE
+    longitude_cluster_deg: 90
+    name: S2
+  - altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id:
+    - KA_KA_NONE
+    name: S3

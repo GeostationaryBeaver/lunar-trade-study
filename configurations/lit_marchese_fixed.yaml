@@ -1,0 +1,67 @@
+# lit_marchese.yaml
+# Marchese et al. (2021) - Mars Communication and Navigation (MCN)
+# 24 satellites in Walker Delta configuration (18 nominal + 6 spares)
+# Focus: Both (communication relay + navigation)
+#
+# Source: Table 3 - Constellation Orbital Parameters
+#   - Walker 59:24/6/2 (with spares)
+#   - 24 satellites, 6 planes, 4 sats/plane (3 nominal + 1 spare)
+#   - 59° inclination, 11,865 km semi-major axis (~8,469 km altitude)
+#   - 27U CubeSat microsatellites
+
+mode: manual
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: MCN
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  - name: MCN_SHELL
+    altitude_km: 8469
+    eccentricity: 0.0
+    inclination_deg: 59
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 6
+    sats_per_plane: 4
+    F: 2
+    spacecraft_id: MCN

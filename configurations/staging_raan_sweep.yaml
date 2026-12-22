@@ -1,0 +1,5159 @@
+mode: variants
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.5
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+dte_settings:
+  epoch: '2024-01-01T00:00:00'
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: best_link
+  dte_throughput_threshold_mbps: 100
+  losses: []
+monte_carlo:
+  enabled: false
+  n_samples: 1
+  random_seed: 42
+  prob_spacecraft_failure: 0.0
+  prob_prox_failure: 0.0
+  prob_isl_failure: 0.0
+  prob_dte_failure: 0.0
+  prob_pnt_failure: 0.0
+  dust:
+    enabled: true
+    percentile: 50
+    storm_multiplier: 3
+spacecraft:
+- id: KA_KA_NONE
+  proximity_comms: ka_band
+  crosslink_comms: ka_band
+  crosslink_terminals: 2
+  dte_comms: none
+  pnt_payload: gnss_10m_dem10
+- id: KA_KA_OPTICAL_100
+  proximity_comms: ka_band
+  crosslink_comms: ka_band
+  crosslink_terminals: 2
+  dte_comms: optical_100
+  pnt_payload: gnss_10m_dem10
+variants:
+- name: PH1_n7_R000
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R010
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 200
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R020
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 210
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R030
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 220
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R040
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 230
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R050
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 240
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R060
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 250
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R070
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 260
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R080
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 270
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R090
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 280
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R100
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 290
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R110
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 300
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R120
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 310
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R130
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 320
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R140
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 330
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R150
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 340
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R160
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 350
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R170
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 0
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R180
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 10
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R190
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 20
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R200
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 30
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R210
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 40
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R220
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 50
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R230
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 60
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R240
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 70
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R250
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 80
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R260
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 90
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R270
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 100
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R280
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 110
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R290
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 120
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R300
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 130
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R310
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 140
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R320
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 150
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R330
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 160
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R340
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 170
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH1_n7_R350
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 180
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R000
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 190
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R010
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 200
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R020
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 210
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R030
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 220
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R040
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 230
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R050
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 240
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R060
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 250
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R070
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 260
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R080
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 270
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R090
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 280
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R100
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 290
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R110
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 300
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R120
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 310
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R130
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 320
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R140
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 330
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R150
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 340
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R160
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 350
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R170
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R180
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 10
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R190
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 20
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R200
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 30
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R210
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 40
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R220
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 50
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R230
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 60
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R240
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 70
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R250
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 80
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R260
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 90
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R270
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 100
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R280
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 110
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R290
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 120
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R300
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 130
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R310
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 140
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R320
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 150
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R330
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 160
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R340
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 170
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_ORIG_n12_R350
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 180
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R000
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 280
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 10
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R010
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 200
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 290
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 20
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R020
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 210
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 300
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 30
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R030
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 310
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 40
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R040
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 230
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 320
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 50
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R050
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 240
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 330
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 60
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R060
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 250
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 340
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 70
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R070
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 260
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 350
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 80
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R080
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 270
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 90
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R090
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 280
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 10
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 100
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R100
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 290
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 20
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 110
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R110
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 300
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 30
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 120
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R120
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 310
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 40
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 130
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R130
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 320
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 50
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 140
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R140
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 330
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 60
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 150
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R150
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 340
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 70
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R160
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 350
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 80
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 170
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R170
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 90
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 180
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R180
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 10
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 100
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R190
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 20
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 110
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 200
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R200
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 30
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 120
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 210
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R210
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 40
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 130
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R220
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 50
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 140
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 230
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R230
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 60
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 150
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 240
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R240
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 70
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 250
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R250
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 80
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 170
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 260
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R260
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 90
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 180
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 270
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R270
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 100
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 280
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R280
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 110
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 200
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 290
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R290
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 120
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 210
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 300
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R300
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 130
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 310
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R310
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 140
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 230
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 320
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R320
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 150
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 240
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 330
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R330
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 250
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 340
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R340
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 170
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 260
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 350
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH2_NEW_n13_R350
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3A
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 180
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3B
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 270
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+  - name: S3C
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R000
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R010
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 200
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R020
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 210
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R030
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 220
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R040
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 230
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R050
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 240
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R060
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 250
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R070
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 260
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R080
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 270
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R090
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 280
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R100
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 290
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R110
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 300
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R120
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 310
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R130
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 320
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R140
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 330
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R150
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 340
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R160
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 350
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R170
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R180
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 10
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R190
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 20
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R200
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 30
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R210
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 40
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R220
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 50
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R230
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 60
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R240
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 70
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R250
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 80
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R260
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 90
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R270
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 100
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R280
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 110
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R290
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 120
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R300
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 130
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R310
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 140
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R320
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 150
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R330
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 160
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R340
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 170
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE
+- name: PH3_n19_R350
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37.0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+  - name: S3
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65.0
+    raan_deg: 180
+    planes: 4
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: KA_KA_NONE

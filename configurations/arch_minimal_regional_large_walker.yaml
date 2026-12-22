@@ -1,0 +1,116 @@
+# arch_minimal_regional_large_walker.yaml
+# Archetype: Minimal Regional + Large Walker (12-24 sats)
+# Rationale: Small regional augmentation (3-4 sats) + large Walker backbone
+#            Test if minimal regional layer improves pure Walker at high sat counts
+#
+# Sweep parameters:
+#   Areo count: 1, 2 (2)
+#   Areosync count: 1, 2 (2)
+#   Areosync inclination: 50, 60 deg (2)
+#   Walker altitude: 12000, 15000 km (2)
+#   Walker config: 3x4, 4x4, 4x5, 6x3, 6x4 (5) = 12, 16, 20, 18, 24 sats
+#   Total: 2 * 2 * 2 * 2 * 5 = 80 variants
+#   Satellite counts: 14-28
+
+mode: sweep
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: AREO_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+  - id: AREOSYNC_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+  - id: WALKER_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # Minimal areostationary - 1-2 sats near site
+  - name: AREO_SHELL
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: [1, 2]
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: AREO_SAT
+
+  # Minimal areosync - 1-2 sats
+  - name: AREOSYNC_SHELL
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: [50, 60]
+    raan_deg: 190
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: [1, 2]
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: AREOSYNC_SAT
+
+  # Large Walker MEO backbone
+  - name: WALKER_SHELL
+    altitude_km: [12000, 15000]
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: [3, 4, 6]
+    sats_per_plane: [3, 4]
+    F: 1
+    spacecraft_id: WALKER_SAT

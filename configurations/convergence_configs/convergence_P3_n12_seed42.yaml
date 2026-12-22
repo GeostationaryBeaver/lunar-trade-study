@@ -1,0 +1,107 @@
+# Monte Carlo Convergence Test: P3 (12 satellites) - Seed 42
+# Architecture: 3 sync + 9 Walker at 10500 km
+
+mode: manual
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.5
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: '2024-01-01T00:00:00'
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: best_link
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: true
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.10
+  prob_prox_failure: 0.10
+  prob_isl_failure: 0.10
+  prob_dte_failure: 0.10
+  prob_pnt_failure: 0.10
+  dust:
+    enabled: true
+    percentile: 50
+    storm_multiplier: 3
+
+spacecraft:
+  - id: X_KA_NONE
+    proximity_comms: x_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: none
+    pnt_payload: gnss_10m_dem10
+  - id: KA_KA_NONE
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: none
+    pnt_payload: gnss_10m_dem10
+  - id: KA_KA_OPTICAL_100
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical_100
+    pnt_payload: gnss_10m_dem10
+  - id: KA_OPTICAL_OPTICAL_100
+    proximity_comms: ka_band
+    crosslink_comms: optical
+    crosslink_terminals: 2
+    dte_comms: optical_100
+    pnt_payload: gnss_10m_dem10
+  - id: OPTICAL_OPTICAL_OPTICAL_100
+    proximity_comms: optical
+    crosslink_comms: optical
+    crosslink_terminals: 2
+    dte_comms: optical_100
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # 2 areosynchronous satellites with DTE, clustered at 60 deg separation
+  - name: SYNC_DTE
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    longitude_cluster_deg: 60
+    spacecraft_id: KA_KA_OPTICAL_100
+
+  # 1 areosynchronous satellite at higher inclination (relay only)
+  - name: SYNC_RELAY
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    longitude_cluster_deg: 90
+    spacecraft_id: KA_KA_NONE
+
+  # 9-sat Walker constellation at 10500 km (3 planes x 3 sats)
+  - name: WALKER
+    altitude_km: 10500
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 3
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_NONE

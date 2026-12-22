@@ -1,0 +1,76 @@
+# sweep_pareto.yaml
+# Sweep configuration targeting Pareto-optimal constellations for CPNT at mid-latitudes.
+#
+# Design rationale:
+# - PNT requires ≥2 sats visible with good geometry → inclined Walker constellations
+# - Mid-latitude site (38.6°N) needs inclination ~50-65° for favorable geometry
+# - Lower altitude improves comm throughput but requires more satellites for coverage
+# - Areostationary provides continuous DTE relay but poor PNT geometry alone
+#
+# This sweep explores:
+# - Small Walker constellations (6-15 sats) at medium-high altitudes
+# - Inclinations from 50-65° (optimal for mid-latitude PNT)
+# - Various plane/sat combinations for geometric diversity
+#
+# Expected outputs: ~100-200 constellation variants
+
+mode: sweep
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: WALKER_SAT
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # Walker constellation sweep
+  # Altitude: 8,000-15,000 km (balance coverage vs throughput)
+  # Inclination: 50-65° (optimized for 38.6°N landing site)
+  # Planes x Sats: Various combinations from 6 to 18 total satellites
+  - name: WALKER
+    altitude_km: [8000, 10000, 12000, 15000]
+    eccentricity: 0.0
+    inclination_deg: [50, 55, 60, 65]
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: [2, 3, 4, 6]
+    sats_per_plane: [2, 3, 4]
+    F: [0, 1]
+    spacecraft_id: WALKER_SAT

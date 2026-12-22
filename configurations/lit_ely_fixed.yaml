@@ -1,0 +1,138 @@
+# lit_ely.yaml
+# Ely et al. (2000) - Mars Network 4retro111 Constellation
+# 6 satellites: 2 near-equatorial retrograde + 4 inclined retrograde
+# Focus: Comms (relay coverage, discontinuous)
+#
+# Source: Table 2 - Primary candidate constellations
+#   Shell 1: 2 sats at 800 km, 172° inc (near-equatorial retrograde)
+#           RAANs: 0°, 180°; Mean anomaly: 0°, 0°
+#   Shell 2: 4 sats at 800 km, 111° inc (inclined retrograde)
+#           RAANs: 0°, 90°, 180°, 270°; Mean anomalies: 0°, 90°, 180°, 270°
+
+mode: manual
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: EQ
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+  - id: INC
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # 2 near-equatorial retrograde satellites
+  # 172° inc = 8° retrograde from equatorial
+  - name: E1
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 172
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: EQ
+
+  - name: E2
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 172
+    raan_deg: 180
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: EQ
+
+  # 4 inclined retrograde satellites
+  # 111° inc, RAAN and mean anomaly phased together (M = Ω)
+  - name: I1
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 111
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: INC
+
+  - name: I2
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 111
+    raan_deg: 90
+    arg_perigee_deg: 0
+    true_anomaly_deg: 90
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: INC
+
+  - name: I3
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 111
+    raan_deg: 180
+    arg_perigee_deg: 0
+    true_anomaly_deg: 180
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: INC
+
+  - name: I4
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 111
+    raan_deg: 270
+    arg_perigee_deg: 0
+    true_anomaly_deg: 270
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: INC

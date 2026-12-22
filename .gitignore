@@ -1,0 +1,41 @@
+# Bytecode and checkpoints
+__pycache__/
+*.py[cod]
+*.pyo
+*.ipynb_checkpoints
+
+# Local env/editor/logs
+.env
+.vscode/
+*.log
+
+# Run outputs
+results/dte_runs/
+results/isl_runs/
+results/pnt_runs/
+results/power_runs/
+results/cost_runs/
+results/monte_carlo_runs/
+results/network_runs/
+results/old_main_runs/
+results/prox_runs/
+plot/images/
+
+# SPICE kernels (keep mk/ text meta)
+spice/*.bsp
+spice/*.tpc
+spice/*.tls
+
+
+spice/*.bsp
+spice/*.tls*
+spice/*.tpc
+spice/*.tm
+spice/mk/*
+
+# webscraper
+webscraper/
+
+# regression analysis
+regression/
+

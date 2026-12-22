@@ -1,0 +1,219 @@
+mode: variants
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.5
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+dte_settings:
+  epoch: '2024-01-01T00:00:00'
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: best_link
+  dte_throughput_threshold_mbps: 100
+  losses: []
+monte_carlo:
+  enabled: true
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: .10
+  prob_prox_failure: .10
+  prob_isl_failure: .10
+  prob_dte_failure: .10
+  prob_pnt_failure: .10
+  dust:
+    enabled: true
+    percentile: 50
+    storm_multiplier: 3
+spacecraft:
+- id: KA_KA_OPTICAL_100
+  proximity_comms: ka_band
+  crosslink_comms: ka_band
+  crosslink_terminals: 2
+  dte_comms: optical_100
+  pnt_payload: gnss_10m_dem10
+variants:
+- name: lit_gladden
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+- name: lit_pontani
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 29031
+    eccentricity: 0.0
+    inclination_deg: 60.0
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: KA_KA_OPTICAL_100
+- name: lit_kelly
+  shells:
+  - name: S1
+    altitude_km: 20427
+    eccentricity: 0.0
+    inclination_deg: 45.0
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: KA_KA_OPTICAL_100
+- name: lit_long_css8
+  shells:
+  - name: S1
+    altitude_km: 1716
+    eccentricity: 0.0
+    inclination_deg: 98.33
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+- name: lit_zurria
+  shells:
+  - name: S1
+    altitude_km: 11134
+    eccentricity: 0.0
+    inclination_deg: 59.0
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 3
+    F: 2
+    spacecraft_id: KA_KA_OPTICAL_100
+- name: lit_ely
+  shells:
+  - name: S1
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 172.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 172.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S3
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 111.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S4
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 111.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S5
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 111.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S6
+    altitude_km: 800
+    eccentricity: 0.0
+    inclination_deg: 111.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+- name: lit_iiyama
+  shells:
+  - name: S1
+    altitude_km: 17032
+    eccentricity: 0.01
+    inclination_deg: 0.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S2
+    altitude_km: 17032
+    eccentricity: 0.01
+    inclination_deg: 0.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S3
+    altitude_km: 9482
+    eccentricity: 0.01
+    inclination_deg: 10.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S4
+    altitude_km: 9482
+    eccentricity: 0.01
+    inclination_deg: 170.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+  - name: S5
+    altitude_km: 9482
+    eccentricity: 0.01
+    inclination_deg: 0.0
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: KA_KA_OPTICAL_100
+- name: lit_marchese
+  shells:
+  - name: S1
+    altitude_km: 8469
+    eccentricity: 0.0
+    inclination_deg: 59.0
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 4
+    F: 2
+    spacecraft_id: KA_KA_OPTICAL_100

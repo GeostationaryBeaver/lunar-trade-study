@@ -1,0 +1,4730 @@
+#downselect_from_pnt.yaml
+# contenders from pnt pareto evaluation
+# redoing spacecraft sweep with updated proximity optical presets.
+
+mode: variants
+spacecraft_sweep: [HERITAGE, MEDIUM_TRL, LOW_TRL, MIN_TRL]
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.5
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+spacecraft:
+- id: HERITAGE
+  proximity_comms: uhf_electra
+  crosslink_comms: none
+  crosslink_terminals: 0
+  dte_comms: ka_band
+  pnt_payload: gnss_10m_dem10
+- id: MEDIUM_TRL
+  proximity_comms: x_band
+  crosslink_comms: ka_band
+  crosslink_terminals: 2
+  dte_comms: optical
+  pnt_payload: gnss_10m_dem10
+- id: LOW_TRL
+  proximity_comms: ka_band
+  crosslink_comms: optical
+  crosslink_terminals: 2
+  dte_comms: optical_100
+  pnt_payload: gnss_10m_dem10
+- id: MIN_TRL
+  proximity_comms: optical
+  crosslink_comms: optical
+  crosslink_terminals: 2
+  dte_comms: optical_100
+  pnt_payload: gnss_10m_dem10
+variants:
+- name: v0_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v1_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v2_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v3_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v4_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v5_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v6_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v7_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v8_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v9_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v10_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v11_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v12_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v13_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v14_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v15_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v16_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v17_n3
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v18_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v19_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v20_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v21_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v22_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v23_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v24_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v25_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v26_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v27_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v28_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v29_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v30_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v31_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 160
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v32_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v33_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v34_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v35_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v36_n4
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v37_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v38_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v39_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v40_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v41_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v42_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v43_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v44_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+- name: v45_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 220
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v46_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 40
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v47_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v48_n5
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 60
+- name: v49_n6
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v50_n6
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v51_n7
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v52_n7
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v53_n8
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: WALKER_SAT
+  - name: S4
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 90
+    raan_deg: 90
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v54_n8
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v55_n8
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v56_n9
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 5
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v57_n10
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 6
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v58_n11
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 6
+    F: 0
+    spacecraft_id: WALKER_SAT
+  - name: S4
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 90
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v59_n11
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 7
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v60_n11
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 1
+    sats_per_plane: 7
+    F: 0
+    spacecraft_id: WALKER_SAT
+- name: v61_n12
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v62_n13
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v63_n13
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v64_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v65_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v66_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v67_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 45
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v68_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v69_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v70_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v71_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 63
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v72_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v73_n14
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v74_n15
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v75_n15
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v76_n15
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 45
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v77_n15
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v78_n15
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v79_n15
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v80_n15
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 63
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 2
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v81_n15
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v82_n16
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v83_n17
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v84_n17
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v85_n17
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v86_n17
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v87_n18
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v88_n18
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 75
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v89_n18
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v90_n18
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 63
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v91_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v92_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v93_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v94_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 63
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v95_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 63
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v96_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v97_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v98_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v99_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v100_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v101_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v102_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 63
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v103_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v104_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v105_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v106_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 9000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v107_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v108_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 63
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v109_n19
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 63
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v110_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 75
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v111_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 75
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 3
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v112_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v113_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v114_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v115_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 45
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v116_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 45
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v117_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v118_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v119_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v120_n20
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v121_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v122_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 45
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v123_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v124_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v125_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v126_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v127_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v128_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v129_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v130_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 45
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v131_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v132_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v133_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v134_n21
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 63
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v135_n22
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v136_n22
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v137_n22
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v138_n22
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v139_n22
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 60
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v140_n22
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 9000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v141_n22
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v142_n22
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 4
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v143_n23
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 1
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v144_n24
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v145_n25
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v146_n25
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v147_n25
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 45
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v148_n25
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 37
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v149_n25
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 3
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 65
+    raan_deg: 190
+    planes: 4
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v150_n26
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v151_n26
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v152_n27
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v153_n27
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v154_n28
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v155_n28
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 4
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v156_n29
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v157_n29
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v158_n30
+  shells:
+  - name: S1
+    altitude_km: 9000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+  - name: S2
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 45
+    planes: 3
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v159_n32
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v160_n32
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v161_n34
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v162_n34
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v163_n34
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 5
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v164_n36
+  shells:
+  - name: S1
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v165_n38
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v166_n38
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v167_n40
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 15000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT
+- name: v168_n40
+  shells:
+  - name: S1
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREO_SAT
+    longitude_cluster_deg: 60
+  - name: S2
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 50
+    raan_deg: 190
+    planes: 1
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: AREOSYNC_SAT
+    longitude_cluster_deg: 90
+  - name: S3
+    altitude_km: 12000
+    eccentricity: 0.0
+    inclination_deg: 55
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 6
+    F: 1
+    spacecraft_id: WALKER_SAT

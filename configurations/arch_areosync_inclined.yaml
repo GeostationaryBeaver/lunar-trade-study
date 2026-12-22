@@ -1,0 +1,76 @@
+# arch_areosync_inclined.yaml
+# Archetype: Areosynchronous Inclined Orbits
+# Rationale: Same altitude as areostationary but inclined, creates figure-8 ground track
+#            Satellites dwell over region of interest with high elevation angles
+#            24.6hr period means ground track repeats daily
+#            Uses clustering to keep satellites near landing site
+#
+# Sweep parameters:
+#   Inclination: 30, 40, 50, 55, 60, 65 deg (6)
+#   RAAN: 160, 190, 220 deg (3) - center figure-8 on landing site
+#   Sats per plane: 1, 2, 3, 4 (4)
+#   Cluster: 60, 90 deg (2) - only applies when spp >= 2
+#   Total: 6 * 3 * 4 * 2 = 144 variants
+#   Satellite counts: 1-4
+
+mode: sweep
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: AREOSYNC_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # Areosynchronous inclined shell
+  # Same altitude as areostationary (17031 km) but inclined
+  # Creates figure-8 ground track centered on RAAN longitude
+  - name: AREOSYNC_SHELL
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: [30, 40, 50, 55, 60, 65]
+    raan_deg: [160, 190, 220]
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: [1, 2, 3, 4]
+    F: 0
+    longitude_cluster_deg: [60, 90]
+    spacecraft_id: AREOSYNC_SAT

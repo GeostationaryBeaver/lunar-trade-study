@@ -1,0 +1,97 @@
+# arch_minimal.yaml
+# Archetype: Minimal constellations (3-6 satellites)
+# Rationale: Explore low-cost options to compete with Iiyama (5 sats)
+#
+# Patterns to try:
+#   - Pure areostationary (2-3 sats)
+#   - Areo + small inclined (1-2 areo + 2-4 inclined)
+#   - Small Walker + areo (3-4 Walker + 1-2 areo)
+#   - Small Walker only (4-6 sats)
+#
+# Coarse sweep:
+#   Walker alt: 10000, 15000 km (2)
+#   Walker inc: 55, 65 deg (2)
+#   Walker planes: 2, 3 (2)
+#   Walker spp: 2 (1)
+#   Areo: 1, 2 (2)
+#   Total: 2 * 2 * 2 * 2 = 16 variants for Walker+Areo (5-8 sats)
+
+mode: sweep
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: WALKER_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+  - id: AREO_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # Small Walker shell
+  - name: WALKER_SHELL
+    altitude_km: [10000, 15000]
+    eccentricity: 0.0
+    inclination_deg: [55, 65]
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: [2, 3]
+    sats_per_plane: 2
+    F: 1
+    spacecraft_id: WALKER_SAT
+
+  # Areostationary
+  - name: AREO_SHELL
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: [160, 190.154] #split for 2, and 1 areo sats, respectively.
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: [1, 2]
+    F: 0
+    spacecraft_id: AREO_SAT

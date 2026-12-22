@@ -1,0 +1,90 @@
+# arch_minimal_areo_inclined.yaml
+# Archetype: Minimal Areo + Inclined (3-6 satellites)
+# Rationale: Iiyama uses 2 areo + 3 inclined. Explore this pattern.
+#
+# Coarse sweep:
+#   Areo: 1, 2, 3 (3)
+#   Inclined alt: 10000, 15000, 20000 km (3)
+#   Inclined inc: 55, 65 deg (2)
+#   Inclined count: 2, 3, 4 (via planes=1 or 2, spp=2)
+#   Total: 3 * 3 * 2 * 3 = 54 variants (3-7 sats)
+
+mode: sweep
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: AREO_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+  - id: INCLINED_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # Areostationary
+  - name: AREO_SHELL
+    altitude_km: 17031
+    eccentricity: 0.0
+    inclination_deg: 0
+    raan_deg: [150, 160, 190.154] #split for 3, 2, and 1 areo sats, respectively. 
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 1
+    sats_per_plane: [1, 2, 3]
+    F: 0
+    spacecraft_id: AREO_SAT
+
+  # Small inclined shell
+  - name: INCLINED_SHELL
+    altitude_km: [10000, 15000, 20000]
+    eccentricity: 0.0
+    inclination_deg: [55, 65]
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: [1, 2]
+    sats_per_plane: 2
+    F: 0
+    spacecraft_id: INCLINED_SAT

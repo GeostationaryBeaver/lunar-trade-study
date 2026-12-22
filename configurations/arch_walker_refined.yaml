@@ -1,0 +1,78 @@
+# arch_walker_refined.yaml
+# Archetype: Refined Pure Walker sweep
+# Rationale: First sweep showed best PNT at higher altitudes (12-15k km) and 
+#            inclinations around 55-65°. This sweep refines that region with
+#            finer granularity.
+#
+# Key findings from first sweep:
+#   - Best PNT at 15000km altitude, 55-65° inclination
+#   - 6x4 Walker geometry dominated but is expensive (24 sats)
+#   - 12 sat configurations (6x2, 4x3, 3x4) showed decent PNT at lower cost
+#   - F=0 generally outperformed F=1 for PNT
+#
+# NOTE: Sweep does Cartesian product of all list params.
+# Using 4x3 geometry (12 sats) as good cost-performance balance.
+#
+# Sweep parameters:
+#   Altitude: 10000, 11000, 12000, 13000, 14000, 15000 km (6)
+#   Inclination: 55, 57, 59, 61, 63, 65 deg (6) - finer granularity
+#   F: 0, 1 (2)
+#   Total: 6 * 6 * 2 = 72 variants
+
+mode: sweep
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: WALKER_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  - name: WALKER_SHELL
+    altitude_km: [10000, 11000, 12000, 13000, 14000, 15000]
+    eccentricity: 0.0
+    inclination_deg: [55, 57, 59, 61, 63, 65]
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 4
+    sats_per_plane: 3
+    F: [0, 1]
+    spacecraft_id: WALKER_SAT

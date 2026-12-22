@@ -1,0 +1,614 @@
+# arch_10_11_optimization.yaml
+# Targeting 10-11 sat gap using winning strategies:
+# - From 8-sat winner: polar satellite helps vertical geometry
+# - From 9-sat winner: single-plane Walker (1×N) at 15k km works well
+#
+# Current best:
+#   9-sat:  15.60m (reg4 + 1x5 Walker @ 15k)
+#   10-sat: 21.24m (needs improvement!)
+#   11-sat: 18.53m (needs improvement!)
+#   12-sat: 15.55m
+#
+# Goal: Find 10-11 sat configs that beat or match 15.6m
+
+mode: variants
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: AREO_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+  - id: AREOSYNC_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+  - id: WALKER_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+variants:
+  # ============================================================
+  # 10 SATELLITES - Strategy: extend 9-sat winner
+  # ============================================================
+
+  # --- Single-plane Walker (like 9-sat winner) + 1 more ---
+  # reg4 + 1x6 Walker @ 15k (extend winning pattern)
+  - name: "arch_reg4_walker6_1x6_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 6
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # reg4 + 1x5 Walker @ 15k + 1 polar (combine both winning strategies)
+  - name: "arch_reg4_walker5_polar_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 5
+        F: 0
+        spacecraft_id: WALKER_SAT
+      - name: POLAR
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 90
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 1
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # reg3 + 1x7 Walker @ 15k (less regional, more Walker)
+  - name: "arch_reg3_walker7_1x7_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 1
+        F: 0
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 7
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # reg2 + 1x8 Walker @ 15k (minimal regional)
+  - name: "arch_reg2_walker8_1x8_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 8
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # Try 12k altitude versions
+  - name: "arch_reg4_walker6_1x6_12k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 12000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 6
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  - name: "arch_reg4_walker5_polar_12k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 12000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 5
+        F: 0
+        spacecraft_id: WALKER_SAT
+      - name: POLAR
+        altitude_km: 12000
+        eccentricity: 0.0
+        inclination_deg: 90
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 1
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # ============================================================
+  # 11 SATELLITES - Strategy: extend 9-sat winner + 2
+  # ============================================================
+
+  # reg4 + 1x7 Walker @ 15k
+  - name: "arch_reg4_walker7_1x7_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 7
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # reg4 + 1x6 Walker @ 15k + 1 polar
+  - name: "arch_reg4_walker6_polar_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 6
+        F: 0
+        spacecraft_id: WALKER_SAT
+      - name: POLAR
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 90
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 1
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # reg3 + 1x8 Walker @ 15k
+  - name: "arch_reg3_walker8_1x8_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 1
+        F: 0
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 8
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # reg2 + 1x9 Walker @ 15k
+  - name: "arch_reg2_walker9_1x9_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 9
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # reg4 + 1x5 Walker @ 15k + 2 polar (different RAAN for geometry)
+  - name: "arch_reg4_walker5_2polar_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 5
+        F: 0
+        spacecraft_id: WALKER_SAT
+      - name: POLAR1
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 90
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 1
+        F: 0
+        spacecraft_id: WALKER_SAT
+      - name: POLAR2
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 90
+        raan_deg: 90
+        planes: 1
+        sats_per_plane: 1
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # 12k altitude versions
+  - name: "arch_reg4_walker7_1x7_12k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 12000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 7
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  - name: "arch_reg4_walker6_polar_12k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 12000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 6
+        F: 0
+        spacecraft_id: WALKER_SAT
+      - name: POLAR
+        altitude_km: 12000
+        eccentricity: 0.0
+        inclination_deg: 90
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 1
+        F: 0
+        spacecraft_id: WALKER_SAT
+
+  # Try 2-plane Walker for comparison (2x3 for 10, 2x3+polar for 11)
+  - name: "arch_reg4_walker6_2x3_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 2
+        sats_per_plane: 3
+        F: 1
+        spacecraft_id: WALKER_SAT
+
+  - name: "arch_reg4_walker6_2x3_polar_15k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: AREO_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: AREOSYNC_SAT
+      - name: WALKER
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 2
+        sats_per_plane: 3
+        F: 1
+        spacecraft_id: WALKER_SAT
+      - name: POLAR
+        altitude_km: 15000
+        eccentricity: 0.0
+        inclination_deg: 90
+        raan_deg: 0
+        planes: 1
+        sats_per_plane: 1
+        F: 0
+        spacecraft_id: WALKER_SAT

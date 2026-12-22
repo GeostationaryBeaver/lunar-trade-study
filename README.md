@@ -1,0 +1,179 @@
+# Mars Satellite Constellation Model
+
+A comprehensive trade study tool for Mars satellite constellations supporting communications, positioning, and Earth relay services.
+
+## Overview
+
+This model evaluates Mars satellite architectures using Monte Carlo simulation to account for:
+- **Spacecraft failures** (bus, proximity links, ISLs, DTE payloads, PNT payloads)
+- **Mars dust storms** (based on MSL weather data with configurable severity)
+- **Link budget degradation** (RF and optical atmospheric losses)
+- **Network routing** (user-to-user relay and user-to-DTE-sat paths via ISL mesh)
+- **SPICE-based Earth visibility** (high-fidelity DTE link geometry)
+
+### Performance Metrics
+- **Network throughput**: User-to-user relay and user-to-DTE-sat access via ISL
+- **DTE trunk capacity**: Direct-to-Earth links with SPICE ephemerides
+- **PNT accuracy**: GDOP-based positioning error estimates
+- **Cost**: Launch count based on power → mass → volume regressions
+
+### Key Features
+- Orbital propagation with `poliastro` (Keplerian elements)
+- Line-of-sight visibility with Mars occultation
+- ISL link feasibility with range/visibility caching
+- Atmospheric dust effects (tau_670, r_bar lognormal distributions)
+- RF and optical link budgets (FSPL + atmospheric losses)
+- Configurable failure probabilities per subsystem
+- Outputs P0, P50, P100 statistics across Monte Carlo samples
+
+---
+
+## Repository Structure
+
+```
+src/
+├── main.py                      # Main Monte Carlo orchestrator
+├── constellation.py             # Shell/Constellation data structures
+├── coverage.py                  # Coverage simulation engine
+├── network_performance.py       # User-to-user and user-to-DTE routing
+├── dte_performance.py           # Direct-to-Earth with SPICE
+├── pnt_performance.py           # GDOP-based positioning accuracy
+├── isl_performance.py           # ISL visibility and range primitives
+├── throughput.py                # Link budget models
+├── power.py                     # Power budgets with duty cycles
+├── cost.py                      # Mass/volume/launch count
+├── monte_carlo.py               # MC sampling and perturbation
+├── presets.py                   # Hardware parameter library
+└── constants.py                 # Physical constants
+
+configurations/
+├── config1.yaml                 # Example single-constellation config
+└── config2.yaml                 # Example sweep config
+```
+
+---
+
+## Configuration
+
+YAML configuration files define:
+
+**Simulation Settings**: Elevation mask, duration, timestep, ROI location/radius, thresholds
+
+**DTE Settings**: Epoch, duration, selection rule (`best_link` | `per_sat` | `sum`), thresholds
+
+**Monte Carlo**: Failure probabilities, dust storm settings, number of samples, random seed
+
+**spacecraft templates**: Bus size, proximity/ISL/DTE/PNT payloads
+
+**Orbital Shells**: Keplerian elements (altitude, eccentricity, inclination, RAAN, argp, true anomaly), Walker constellation parameters (planes, sats/plane, F), spacecraft assignment
+
+**Config Modes**:
+- `mode: manual` – Single constellation
+- `mode: sweep` – Parameter grid expansion (provide lists for any parameter)
+
+---
+
+## Usage
+
+### Complete Trade Study
+
+```bash
+python src/main.py configurations/config1.yaml
+```
+
+Outputs CSV in `results/main_runs/` with P0/P50/P100 statistics for user-to-user, user-to-DTE, DTE trunk, PNT, and launch count.
+
+### Individual Modules
+
+```bash
+python src/network_performance.py configurations/config1.yaml
+python src/dte_performance.py configurations/config1.yaml
+python src/pnt_performance.py configurations/config1.yaml
+python src/cost.py configurations/config1.yaml
+python src/power.py configurations/config1.yaml
+```
+
+Each writes detailed results to `results/<module_name>/`.
+
+---
+
+## Hardware Presets
+
+Defined in `presets.py`:
+
+**Proximity Links**: `x_band_phased_array`, `ka_band_phased_array`
+
+**ISL**: `ka_phased_array`, `optical`
+
+**DTE**: `ka_dte`, `optical_dte`
+
+**PNT**: `gnss_10m`, `gnss_5m`
+
+Each specifies wavelength, transmit power, apertures, noise temp, required Eb/N0, derating factors.
+
+---
+
+## Mars Dust Modeling
+
+Uses MSL weather station data:
+- Dust bins in `presets.py` (`MARS_DUST_BINS`) for P25–P99.7
+- Lognormal r_eff to r_bar conversion (variance 0.3 for P0-P95, 0.5 for P95-P100)
+- Atmospheric losses via Mie scattering for RF and optical proximity links
+- No dust effects on ISL or DTE (above atmosphere)
+
+---
+
+## Key Algorithms
+
+**Network Routing**: Widest path (modified Dijkstra) through proximity + ISL graph with dust losses and failure masks
+
+**PNT**: Geometry matrix from visible satellites → GDOP → position error (sigma_range, sigma_U)
+
+**Power**: Peak transmit power × per-payload power + housekeeping
+
+**Cost**: Power → dry mass (linear regression) → wet mass (rocket equation: 1.0 km/s MOI + 0.15 km/s stationkeeping) → volume → launches (Falcon Heavy TMI limits: 16,800 kg, 120 m³)
+
+---
+
+## Monte Carlo Workflow
+
+For each constellation:
+1. Sample events (spacecraft/payload failures, dust conditions per timestep)
+2. Perturb constellation (disable failed components)
+3. Evaluate performance (network, DTE, PNT, cost)
+4. Aggregate P0/P50/P100 statistics across samples
+
+---
+
+## Requirements
+
+```bash
+pip install -r requirements.txt
+```
+
+Key packages: `numpy`, `poliastro`, `spiceypy`, `pyyaml`, `scipy`
+
+SPICE kernels auto-download on first DTE run (requires internet).
+
+---
+
+## Example Workflow
+
+1. Create config in `configurations/my_config.yaml`
+2. Run: `python src/main.py configurations/my_config.yaml`
+3. Analyze results in `results/main_runs/trade_study_results_my_config_<timestamp>.csv`
+4. Iterate on spacecraft payloads, shell architectures, or MC parameters
+
+---
+
+## Notes
+
+- ISL calculations use multiprocessing and caching (`/tmp/isl_ephem_cache_v1/`)
+- Coverage engine shared by network, PNT, and cost modules
+- Add new hardware presets in `presets.py`
+
+---
+
+## Citation
+
+If you use this model, please cite **Clayton Lieberman, MIT System Design and Management Thesis, 2026**.

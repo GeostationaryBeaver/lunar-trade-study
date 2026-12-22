@@ -1,0 +1,101 @@
+# arch_multi_altitude.yaml
+# Archetype: Multi-altitude Walker (two Walker shells at different altitudes)
+# Rationale: Different altitudes provide geometric diversity for PNT
+#            Previous config only had 12-sat variants - need more diversity
+#
+# Expanded sweep for satellite count diversity:
+#   Low shell altitude: 6000, 8000, 10000 km (3)
+#   Low shell inclination: 55, 60, 65 deg (3)
+#   Low shell planes: 2, 3 (2)
+#   Low shell sats_per_plane: 2, 3 (2)
+#   High shell altitude: 12000, 15000 km (2)
+#   High shell inclination: 55, 60, 65 deg (3) 
+#   High shell planes: 2, 3 (2)
+#   High shell sats_per_plane: 2, 3 (2)
+#   Total: (3 * 3 * 2 * 2) * (2 * 3 * 2 * 2) = 36 * 24 = 864... too many!
+#
+# Reduced version - fix low shell geometry, vary high shell:
+#   Low shell: 3 alt * 3 inc * 2 planes * 2 spp = 36
+#   High shell: 2 alt * 3 inc = 6
+#   Total: 36 * 6 = 216 variants
+#   Satellite counts: Low 4-9 + High 6 = 10 to 15 total
+
+mode: sweep
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: 0.05
+  prob_prox_failure: 0.05
+  prob_isl_failure: 0.05
+  prob_dte_failure: 0.05
+  prob_pnt_failure: 0.05
+  dust:
+    enabled: true
+    storm_multiplier: 1.0
+
+spacecraft:
+  - id: LOW_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+  - id: HIGH_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+shells:
+  # Lower altitude shell - vary geometry
+  - name: LOW_SHELL
+    altitude_km: [6000, 8000, 10000]
+    eccentricity: 0.0
+    inclination_deg: [55, 60, 65]
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: [2, 3]
+    sats_per_plane: [2, 3]
+    F: 1
+    spacecraft_id: LOW_SAT
+
+  # Higher altitude shell - fixed geometry, vary orbital params
+  - name: HIGH_SHELL
+    altitude_km: [12000, 15000]
+    eccentricity: 0.0
+    inclination_deg: [55, 60, 65]
+    raan_deg: 0
+    arg_perigee_deg: 0
+    true_anomaly_deg: 0
+    planes: 3
+    sats_per_plane: 2
+    F: 1
+    spacecraft_id: HIGH_SAT

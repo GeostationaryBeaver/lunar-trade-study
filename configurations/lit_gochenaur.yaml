@@ -1,0 +1,89 @@
+# lit_gochenaur.yaml
+# Gochenaur et al. (2026) - Martian PNT constellation deployed by aerocapture
+# AIAA SciTech 2026 Forum, AIAA 2026-2785
+# Focus: PNT (global GNSS, PDOP-based)
+#
+# Source: Table 1 - Pareto-optimal designs, all Walker-Delta at 10,000 km,
+# phasing constant 1 (Sec. IV):
+#   - 5 planes x 4 sats, 60 deg  (20 sats, PDOP 7.25)
+#   - 3 planes x 8 sats, 55 deg  (24 sats, PDOP 2.56)
+#   - 6 planes x 8 sats, 55 deg  (48 sats, PDOP 1.59)
+#
+# The paper is PNT-only. For an apples-to-apples comparison every satellite is
+# given the same KA_KA_OPTICAL_100 payload used for all literature benchmarks,
+# and the sim/DTE/Monte Carlo settings are copied from benchmarks_mc.yaml.
+
+mode: variants
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.5
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+dte_settings:
+  epoch: '2024-01-01T00:00:00'
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: best_link
+  dte_throughput_threshold_mbps: 100
+  losses: []
+monte_carlo:
+  enabled: true
+  n_samples: 200
+  random_seed: 42
+  prob_spacecraft_failure: .10
+  prob_prox_failure: .10
+  prob_isl_failure: .10
+  prob_dte_failure: .10
+  prob_pnt_failure: .10
+  dust:
+    enabled: true
+    percentile: 50
+    storm_multiplier: 3
+spacecraft:
+- id: KA_KA_OPTICAL_100
+  proximity_comms: ka_band
+  crosslink_comms: ka_band
+  crosslink_terminals: 2
+  dte_comms: optical_100
+  pnt_payload: gnss_10m_dem10
+variants:
+- name: lit_gochenaur_5x4
+  shells:
+  - name: S1
+    altitude_km: 10000
+    eccentricity: 0.0
+    inclination_deg: 60.0
+    raan_deg: 0
+    planes: 5
+    sats_per_plane: 4
+    F: 1
+    spacecraft_id: KA_KA_OPTICAL_100
+- name: lit_gochenaur_3x8
+  shells:
+  - name: S1
+    altitude_km: 10000
+    eccentricity: 0.0
+    inclination_deg: 55.0
+    raan_deg: 0
+    planes: 3
+    sats_per_plane: 8
+    F: 1
+    spacecraft_id: KA_KA_OPTICAL_100
+- name: lit_gochenaur_6x8
+  shells:
+  - name: S1
+    altitude_km: 10000
+    eccentricity: 0.0
+    inclination_deg: 55.0
+    raan_deg: 0
+    planes: 6
+    sats_per_plane: 8
+    F: 1
+    spacecraft_id: KA_KA_OPTICAL_100

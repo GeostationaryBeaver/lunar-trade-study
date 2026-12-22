@@ -1,0 +1,132 @@
+# test_pnt_variants.yaml
+# Test configurations to verify PNT metrics are working correctly
+# These should have good PNT performance based on prior analysis
+
+mode: variants
+
+sim_settings:
+  emin_deg: 15.0
+  duration_sols: 2.0
+  step_s: 600
+  site_lat_deg: 38.637
+  site_lon_deg_e: 190.154
+  ROI: 500
+  prox_losses: []
+  isl_losses: []
+  local_throughput_threshold_mbps: 10
+  positional_accuracy_threshold_m: 10
+
+dte_settings:
+  epoch: "2024-01-01T00:00:00"
+  duration_sols: 780
+  steps_sols: 3.25
+  emin_deg: 0
+  selection_rule: "best_link"
+  dte_throughput_threshold_mbps: 100
+  losses: []
+
+monte_carlo:
+  enabled: false
+  n_samples: 1
+  random_seed: 42
+  prob_spacecraft_failure: 0.0
+  prob_prox_failure: 0.0
+  prob_isl_failure: 0.0
+  prob_dte_failure: 0.0
+  prob_pnt_failure: 0.0
+  dust:
+    enabled: false
+
+spacecraft:
+  - id: RELAY_SAT
+    bus: medium
+    proximity_comms: ka_band
+    crosslink_comms: ka_band
+    crosslink_terminals: 2
+    dte_comms: optical
+    pnt_payload: gnss_10m_dem10
+
+variants:
+  # Test 1: Pure areosync 6-sat (2 areo + 4 areosync @ 50° inc)
+  # This worked before with ~24m p95
+  - name: "test_areosync_6sat"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: RELAY_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 4
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: RELAY_SAT
+
+  # Test 2: Regional + Walker 12-sat (should have ~15m p95)
+  - name: "test_reg4_walker8_12k"
+    shells:
+      - name: AREO
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 0
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 60
+        spacecraft_id: RELAY_SAT
+      - name: AREOSYNC
+        altitude_km: 17031
+        eccentricity: 0.0
+        inclination_deg: 50
+        raan_deg: 190
+        planes: 1
+        sats_per_plane: 2
+        F: 0
+        longitude_cluster_deg: 90
+        spacecraft_id: RELAY_SAT
+      - name: WALKER
+        altitude_km: 12000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 4
+        sats_per_plane: 2
+        F: 1
+        spacecraft_id: RELAY_SAT
+
+  # Test 3: Large Walker only (16 sats) - should have excellent PNT
+  - name: "test_walker16_12k"
+    shells:
+      - name: WALKER
+        altitude_km: 12000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 4
+        sats_per_plane: 4
+        F: 1
+        spacecraft_id: RELAY_SAT
+
+  # Test 4: Very large constellation (24 sats) - definite good PNT
+  - name: "test_walker24_12k"
+    shells:
+      - name: WALKER
+        altitude_km: 12000
+        eccentricity: 0.0
+        inclination_deg: 55
+        raan_deg: 0
+        planes: 4
+        sats_per_plane: 6
+        F: 1
+        spacecraft_id: RELAY_SAT
