@@ -1,6 +1,10 @@
-# Mars Satellite Constellation Model
+# Lunar Trade Study Model
 
-A comprehensive trade study tool for Mars satellite constellations supporting communications, positioning, and Earth relay services.
+A comprehensive trade study tool for lunar satellite constellations and surface autonomy. Forked from the mars-satellite-model repo written by **Clayton Lieberman in supoprt of his 2026 SDM Thesi**s.
+
+
+# Everything below this line is from the mars-satellite model and will be revised as the lunar model is created
+For now it acts as a useful reference.
 
 ## Overview
 
