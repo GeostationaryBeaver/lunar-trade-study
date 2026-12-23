@@ -8,6 +8,7 @@ __pycache__/
 .env
 .vscode/
 *.log
+*.DS_Store
 
 # Run outputs
 results/dte_runs/
