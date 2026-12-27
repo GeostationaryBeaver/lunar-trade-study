@@ -1,10 +1,20 @@
 # Lunar Trade Study Model
 
-A comprehensive trade study tool for lunar satellite constellations and surface autonomy. Forked from the mars-satellite-model repo written by **Clayton Lieberman in supoprt of his 2026 SDM Thesi**s.
+A comprehensive trade study tool for lunar satellite constellations and surface autonomy. Forked from the mars-satellite-model repo written by **Clayton Lieberman in supoprt of his 2026 SDM Thesis**.
 
+# Revisions from forked Repo
+- renamed constants across `src/` to reflect Moon as central body
+- new preset added to `src/presets.py` to produce physically reasonable throughputs
+- `src/coverage.py` renamed to avoid shadowing with `numba` library
+- all old results created/stored for Mars constellation research have been removed
+- `results` currently contains results from bare-bones adaptation to a lunar constellation, including a png of sanity checks that were passed 
+-  MELIORA config files have been moved to `configurations/meliora-reference` and remain unmodified
+- `configurations/simple_lunar_config.yaml` created to hold bare-bones lunar constellation for validation
+- SPICE lookups (body radius, Earth position) now query the Moon instead of Mars
+- time keys `duration_sols` / `steps_sols` renamed to `duration_lunar_days` / `steps_lunar_days` (lunar sidereal days)
 
-# Everything below this line is from the mars-satellite model and will be revised as the lunar model is created
-For now it acts as a useful reference.
+# PREVIOUS README FROM THE REPO THIS PROJECT WAS FORKED FROM
+For now it acts as a useful reference. Credits to **Clayton Lieberman, MIT System Design and Management Thesis, 2026**.
 
 ## Overview
 
