@@ -12,7 +12,7 @@ For each constellation in a YAML config, estimate:
      at the required data rate to utilize the Earth trunk?
 
 Both metrics use:
-  - Proximity links (user  orbiter) from coverage.py + PROXIMITY_PRESETS
+  - Proximity links (user  orbiter) from roi_coverage.py + PROXIMITY_PRESETS
   - ISL links (orbiter  orbiter) from isl_performance NPZ + CROSSLINK_PRESETS
   - Spacecraft configs to determine capabilities
 
@@ -56,7 +56,7 @@ import numpy as np
 import yaml
 
 from constellation import Constellation, load_from_yaml_auto
-from coverage import CoverageConfig, simulate_visible_ephemerides_roi
+from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 from presets import PROXIMITY_PRESETS, CROSSLINK_PRESETS, LinkParams, MARS_DUST_BINS
 from throughput import (
     estimate_data_rate,

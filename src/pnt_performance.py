@@ -31,7 +31,7 @@ import numpy as np
 import yaml
 
 from constellation import Constellation, load_from_yaml_auto, resolve_for_pnt
-from coverage import CoverageConfig, simulate_visible_ephemerides_roi
+from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 
 
 # ---------- Data structures ----------

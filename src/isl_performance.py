@@ -13,7 +13,7 @@ import numpy as np
 # === Strict imports (no numeric literals) ===
 from constants import MARS_RADIUS_KM, MARS_SOL_SECONDS, C
 from orbit_utils import create_orbit
-from coverage import CoverageConfig
+from roi_coverage import CoverageConfig
 
 logger = logging.getLogger(__name__)
 if not logger.handlers:

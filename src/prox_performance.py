@@ -24,7 +24,7 @@ import csv
 import numpy as np
 
 from constellation import Constellation, load_from_yaml_auto, resolve_for_proximity
-from coverage import CoverageConfig, simulate_visible_ephemerides_roi
+from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 from presets import LinkParams
 from throughput import estimate_data_rate
 

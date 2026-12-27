@@ -38,7 +38,7 @@ This model evaluates Mars satellite architectures using Monte Carlo simulation t
 src/
 ├── main.py                      # Main Monte Carlo orchestrator
 ├── constellation.py             # Shell/Constellation data structures
-├── coverage.py                  # Coverage simulation engine
+├── roi_coverage.py              # Coverage simulation engine
 ├── network_performance.py       # User-to-user and user-to-DTE routing
 ├── dte_performance.py           # Direct-to-Earth with SPICE
 ├── pnt_performance.py           # GDOP-based positioning accuracy

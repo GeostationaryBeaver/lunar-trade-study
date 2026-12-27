@@ -32,7 +32,7 @@ from typing import Dict, Any, List, Tuple
 
 import yaml
 
-from coverage import CoverageConfig
+from roi_coverage import CoverageConfig
 from constellation import load_from_yaml_auto
 from dte_performance import compute_dte_visibility_fractions
 from power import SpacecraftPower, run_power_for_constellation

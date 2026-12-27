@@ -5,7 +5,7 @@ from astropy import units as u
 """
 This is a helper file used to create the orbit of the satellite in 
 Keplerian elements given the orbital parameters. 
-It is used in coverage.py files.
+It is used in roi_coverage.py files.
 
 """
 

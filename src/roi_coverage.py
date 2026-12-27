@@ -1,5 +1,5 @@
 """
-coverage.py -- ROI Ephemerides (vectorized + optional multiprocessing + cache)
+roi_coverage.py -- ROI Ephemerides (vectorized + optional multiprocessing + cache)
 -----------------------------------------------------------------------------
 Purpose
   Compute, for a Mars constellation and an ROI (landing site + 3 perimeter points),
@@ -223,7 +223,7 @@ def _make_cache_key(sat_dicts: Iterable[Dict[str, Any]], cfg: CoverageConfig) ->
     return hashlib.sha1(blob).hexdigest()
 
 
-# coverage.py
+# roi_coverage.py
 def _states_path(key: str) -> str:
     return os.path.join(_CACHE_DIR, f"{key}_states.npz") # r_sat, v_sat (T,N,3)
 
@@ -329,7 +329,7 @@ def simulate_visible_ephemerides_roi(
     sats_unique = [sats[i] for i in rep_idxs]  # to be propagated once per signature
 
     # ----------- cache (key on unique orbits only) -----------
-# coverage.py (inside simulate_visible_ephemerides_roi)
+# roi_coverage.py (inside simulate_visible_ephemerides_roi)
     key = _make_cache_key(sats_unique, cfg)
     states_path = _states_path(key)
 

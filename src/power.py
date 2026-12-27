@@ -31,7 +31,7 @@ from presets import (
     select_bus_class,
 )
 
-from coverage import CoverageConfig, simulate_visible_ephemerides_roi
+from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 from constellation import load_from_yaml_auto
 from dte_performance import compute_dte_visibility_fractions
 

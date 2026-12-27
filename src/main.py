@@ -44,7 +44,7 @@ def suppress_stdout():
 
 
 from constellation import Constellation, load_from_yaml_auto
-from coverage import CoverageConfig
+from roi_coverage import CoverageConfig
 from cost import run_cost_for_constellation
 from dte_performance import (
     DteSettings,
