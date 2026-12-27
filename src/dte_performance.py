@@ -5,10 +5,10 @@ DTE performance (orbiter -> Earth) -> SPICE-enabled.
 Refactored to support both CLI usage and Monte Carlo integration via main.py.
 
 Key features:
-- SPICE kernels for Earth position relative to Mars
-- Mars spherical horizon occultation check
+- SPICE kernels for Earth position relative to the Moon
+- Lunar spherical horizon occultation check
 - Supports best_link, per_sat, sum selection rules
-- No dust effects (DTE links don't pass through Mars atmosphere)
+- No atmospheric/dust effects (the Moon has no atmosphere)
 
 SPICE setup:
 - Kernels loaded once at module import or first use
@@ -34,10 +34,10 @@ from constellation import Constellation, load_from_yaml_auto, resolve_for_dte
 from orbit_utils import create_orbit
 from throughput import estimate_data_rate
 from presets import LinkParams
+from constants import LUNAR_DAY_SECONDS
 
 # ---------------------------- Constants ----------------------------
 
-MARS_SOL_SECONDS = 88775.244147
 INERTIAL_FRAME = "J2000"
 ABERRATION = "LT+S"
 
@@ -61,8 +61,8 @@ class DteSettings:
     """DTE simulation settings from YAML."""
 
     epoch_iso_utc: str
-    duration_sols: float
-    steps_sols: float
+    duration_lunar_days: float
+    steps_lunar_days: float
     emin_deg: float
     selection_rule: str  # 'best_link' | 'per_sat' | 'sum'
     losses_db: List[float]
@@ -78,13 +78,15 @@ class DteSettings:
             raise ValueError("dte_settings.epoch (UTC) is required in YAML")
 
         try:
-            duration_sols = float(dte["duration_sols"])
-            steps_sols = float(dte["steps_sols"])
+            duration_lunar_days = float(dte["duration_lunar_days"])
+            steps_lunar_days = float(dte["steps_lunar_days"])
         except KeyError as e:
             raise ValueError(f"Missing required dte_settings key: {e}")
 
-        if duration_sols <= 0 or steps_sols <= 0:
-            raise ValueError("dte_settings.duration_sols and steps_sols must be > 0")
+        if duration_lunar_days <= 0 or steps_lunar_days <= 0:
+            raise ValueError(
+                "dte_settings.duration_lunar_days and steps_lunar_days must be > 0"
+            )
 
         emin = float(dte.get("emin_deg", 0.0))
         selection = str(dte.get("selection_rule", "best_link"))
@@ -100,15 +102,17 @@ class DteSettings:
         except KeyError:
             raise ValueError("dte_settings.dte_throughput_threshold_mbps is required")
 
-        return cls(epoch, duration_sols, steps_sols, emin, selection, losses_db, thr)
+        return cls(
+            epoch, duration_lunar_days, steps_lunar_days, emin, selection, losses_db, thr
+        )
 
     @property
     def duration_s(self) -> float:
-        return self.duration_sols * MARS_SOL_SECONDS
+        return self.duration_lunar_days * LUNAR_DAY_SECONDS
 
     @property
     def step_s(self) -> float:
-        return self.steps_sols * MARS_SOL_SECONDS
+        return self.steps_lunar_days * LUNAR_DAY_SECONDS
 
 
 @dataclass
@@ -201,23 +205,23 @@ def ensure_spice_initialized() -> None:
         raise RuntimeError(f"Failed to load SPICE kernels: {e}")
 
 
-def _mars_mean_radius_km() -> float:
-    """Get Mars mean radius from SPICE PCK."""
+def _moon_mean_radius_km() -> float:
+    """Get Moon mean radius from SPICE PCK."""
     ensure_spice_initialized()
-    radii = sp.bodvrd("MARS", "RADII", 3)[1]
+    radii = sp.bodvrd("MOON", "RADII", 3)[1]
     a, b, c = radii
     return (a * b * c) ** (1.0 / 3.0)
 
 
-def _earth_direction_and_range_from_mars(et: float) -> Tuple[np.ndarray, float]:
+def _earth_direction_and_range_from_moon(et: float) -> Tuple[np.ndarray, float]:
     """
-    Get unit vector Mars -> Earth and range in km at epoch ET.
+    Get unit vector Moon -> Earth and range in km at epoch ET.
 
     Returns:
         (u_earth, dist_km): unit vector and distance
     """
     ensure_spice_initialized()
-    state, _lt = sp.spkezr("EARTH", et, INERTIAL_FRAME, ABERRATION, "MARS BARYCENTER")
+    state, _lt = sp.spkezr("EARTH", et, INERTIAL_FRAME, ABERRATION, "MOON")
     vec_km = np.array(state[:3], dtype=float)
     dist_km = float(np.linalg.norm(vec_km))
     return vec_km / dist_km, dist_km
@@ -229,16 +233,16 @@ def _earth_direction_and_range_from_mars(et: float) -> Tuple[np.ndarray, float]:
 def _los_mask_spherical(
     r_km: np.ndarray,
     u_earth: np.ndarray,
-    mars_R_km: float,
+    body_R_km: float,
     emin_deg: float,
 ) -> np.ndarray:
     """
     Check line-of-sight to Earth for satellites.
 
     Args:
-        r_km: (S, 3) satellite positions in Mars-centered frame
-        u_earth: (3,) unit vector Mars -> Earth
-        mars_R_km: Mars mean radius
+        r_km: (S, 3) satellite positions in the central-body-centered frame
+        u_earth: (3,) unit vector central body -> Earth
+        body_R_km: central-body (occluder) mean radius
         emin_deg: Minimum elevation angle
 
     Returns:
@@ -249,7 +253,7 @@ def _los_mask_spherical(
     cos_alpha = r_hat @ u_earth
 
     # Planet occultation angle
-    sin_theta = np.clip(mars_R_km / np.maximum(r_norm, mars_R_km + 1e-6), 0.0, 1.0)
+    sin_theta = np.clip(body_R_km / np.maximum(r_norm, body_R_km + 1e-6), 0.0, 1.0)
     cos_theta = np.sqrt(np.clip(1.0 - sin_theta**2, 0.0, 1.0))
 
     # Elevation mask
@@ -362,8 +366,8 @@ def run_dte_for_constellation(
     """
     constel_id = constel.identifier
 
-    # Get Mars radius
-    mars_R_km = _mars_mean_radius_km()
+    # Get Moon radius
+    moon_R_km = _moon_mean_radius_km()
 
     # Time grid
     rel_times_s, times_et = _time_grid_et(
@@ -448,8 +452,8 @@ def run_dte_for_constellation(
         per_step_mbps = {sid: np.zeros(T, dtype=float) for sid in sat_ids}
 
     for ti, et in enumerate(times_et):
-        u_e, dist_km = _earth_direction_and_range_from_mars(et)
-        los = _los_mask_spherical(R_km[:, ti, :], u_e, mars_R_km, dte_settings.emin_deg)
+        u_e, dist_km = _earth_direction_and_range_from_moon(et)
+        los = _los_mask_spherical(R_km[:, ti, :], u_e, moon_R_km, dte_settings.emin_deg)
         d_m = dist_km * 1e3
 
         # Evaluate rate per sat
@@ -531,7 +535,7 @@ def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
         constellations = [constellations]
     constel = constellations[0]
 
-    mars_R_km = _mars_mean_radius_km()
+    moon_R_km = _moon_mean_radius_km()
 
     # Time grid
     rel_times_s, times_et = _time_grid_et(
@@ -562,8 +566,8 @@ def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
     # Compute visibility
     los_time = np.zeros((S, T), dtype=bool)
     for ti, et in enumerate(times_et):
-        u_e, _ = _earth_direction_and_range_from_mars(et)
-        los = _los_mask_spherical(R_km[:, ti, :], u_e, mars_R_km, dte_settings.emin_deg)
+        u_e, _ = _earth_direction_and_range_from_moon(et)
+        los = _los_mask_spherical(R_km[:, ti, :], u_e, moon_R_km, dte_settings.emin_deg)
         los_time[:, ti] = los
 
     return {sat_ids[i]: float(los_time[i].sum() / T) for i in range(S)}
@@ -641,7 +645,7 @@ def main() -> None:
     ensure_spice_initialized()
     print("[dte] SPICE kernels loaded")
     print(
-        f"[dte] epoch={dte_settings.epoch_iso_utc}, duration={dte_settings.duration_sols:.3f} sols"
+        f"[dte] epoch={dte_settings.epoch_iso_utc}, duration={dte_settings.duration_lunar_days:.3f} lunar days"
     )
     print(
         f"[dte] threshold={dte_settings.throughput_threshold_mbps:.0f} Mbps, rule={dte_settings.selection_rule}"

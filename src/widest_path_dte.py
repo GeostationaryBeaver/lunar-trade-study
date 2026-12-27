@@ -20,7 +20,7 @@ failable nodes. MC statistics (mean, p5, p50, p95, pct_above_threshold) reported
 alongside deterministic best-path result.
 
 Reuses from existing modules:
-  dte_performance: ensure_spice_initialized, _los_mask_spherical, _mars_mean_radius_km
+  dte_performance: ensure_spice_initialized, _los_mask_spherical, _moon_mean_radius_km
   monte_carlo:     MonteCarloSettings, sample_failures_for_satellites
   throughput:      estimate_data_rate_optical
   presets:         LinkParams
@@ -50,7 +50,7 @@ from dte_performance import (
     INERTIAL_FRAME,
     ABERRATION,
     _los_mask_spherical,
-    _mars_mean_radius_km,
+    _moon_mean_radius_km,
 )
 from monte_carlo import MonteCarloSettings, sample_failures_for_satellites
 from throughput import estimate_data_rate_optical
@@ -395,7 +395,7 @@ def run(
 ) -> None:
     """relays: subset of RELAY_NODES included in routing (others are ignored)."""
     ensure_spice_initialized()
-    mars_R_km = _mars_mean_radius_km()
+    mars_R_km = _moon_mean_radius_km()
     mc = mc_settings_default()
     rng = np.random.default_rng(MC_RANDOM_SEED)
 

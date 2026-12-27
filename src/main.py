@@ -43,6 +43,7 @@ def suppress_stdout():
         sys.stdout = old_stdout
 
 
+from constants import LUNAR_DAY_SECONDS
 from constellation import Constellation, load_from_yaml_auto
 from roi_coverage import CoverageConfig
 from cost import run_cost_for_constellation
@@ -174,7 +175,7 @@ def _percentiles(values: List[float]) -> tuple:
 
 def _compute_timesteps(cov_cfg: CoverageConfig) -> int:
     """Compute number of timesteps from coverage config."""
-    total_seconds = cov_cfg.duration_sols * 88775.244147  # MARS_SOL_SECONDS
+    total_seconds = cov_cfg.duration_lunar_days * LUNAR_DAY_SECONDS
     return int(total_seconds / cov_cfg.step_s) + 1
 
 

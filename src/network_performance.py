@@ -136,7 +136,7 @@ def _isl_npz_path_for(constel_id: str, cov_cfg: CoverageConfig) -> Path:
     # Strip spacecraft IDs so cache is shared across payload sweeps
     geo_id = _geometry_only_id(constel_id)
     # Include duration and step in filename to avoid cache collisions
-    dur_str = f"{cov_cfg.duration_sols:.2f}sol"
+    dur_str = f"{cov_cfg.duration_lunar_days:.2f}ld"
     step_str = f"{int(cov_cfg.step_s)}s"
     fname = f"isl_primitives__{geo_id}__{dur_str}_{step_str}.npz"
     return outdir / fname

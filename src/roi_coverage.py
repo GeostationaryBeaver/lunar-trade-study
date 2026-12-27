@@ -2,19 +2,19 @@
 roi_coverage.py -- ROI Ephemerides (vectorized + optional multiprocessing + cache)
 -----------------------------------------------------------------------------
 Purpose
-  Compute, for a Mars constellation and an ROI (landing site + 3 perimeter points),
+  Compute, for a lunar constellation and an ROI (landing site + 3 perimeter points),
   which satellites are in view at each timestep and *return rich ephemerides/geometry*
   per visible satellite:
 
     per visible sat fields:
       - ids: sat_id, group_id, plane_index, sat_index, shell_name
-      - vectors (Mars-centered inertial): r_sat_km[3], v_sat_km_s[3], r_site_km[3]
+      - vectors (Moon-centered inertial): r_sat_km[3], v_sat_km_s[3], r_site_km[3]
       - LOS & kinematics: e_hat[3], rho_km, rho_dot_km_s
       - angles: elev_deg, az_deg (clockwise from North), off_nadir_deg
 
 Key decisions
   - Keep ROI expansion exactly as before (site + 3 bearings at ROI radius).
-  - Time grid is uniform; site rotates with Mars (MCI frame for vectors).
+  - Time grid is uniform; site rotates with the Moon (Moon-centered inertial frame for vectors).
   - Parallelize across satellites on demand: n_workers="auto" | 0 | int | -1.
   - Cache satellite state arrays (r_sat, v_sat) per (constellation, sim knobs).
   - No legacy count-only APIs.
@@ -30,7 +30,7 @@ Public API
     meta: dict with helpers (e.g., sat_index->sat_id mapping)
 
 Notes
-  - Frames: vectors are Mars-centered inertial; angles in local ENU at the site.
+  - Frames: vectors are Moon-centered inertial; angles in local ENU at the site.
   - Azimuth measured clockwise from North (0deg=N, 90deg=E).
   - Off-nadir at satellite: angle between spacecraft nadir (âˆ’r_sat_hat) and satâ†’site.
 """
@@ -53,7 +53,7 @@ from astropy.time import Time, TimeDelta
 from astropy import units as u
 
 from orbit_utils import create_orbit
-from constants import MARS_RADIUS_KM, MARS_SOL_SECONDS, MARS_ROT_RATE_RAD_S
+from constants import MOON_RADIUS_KM, LUNAR_DAY_SECONDS, MOON_ROT_RATE_RAD_S
 
 # ============================
 # Config
@@ -63,7 +63,7 @@ from constants import MARS_RADIUS_KM, MARS_SOL_SECONDS, MARS_ROT_RATE_RAD_S
 @dataclass(frozen=True)
 class CoverageConfig:
     emin_deg: float  # min elevation mask (deg)
-    duration_sols: float  # simulation duration (Martian sols)
+    duration_lunar_days: float  # simulation duration (lunar sidereal days)
     step_s: float  # time step (seconds)
     site_lat_deg: float  # landing site latitude (deg)
     site_lon_deg_e: float  # landing site longitude East (deg)
@@ -129,7 +129,7 @@ def roi_user_points(cfg: CoverageConfig) -> List[Tuple[float, float]]:
     bearings = (0.0, 120.0, 240.0)
     pts = [(lat0, lon0)]
     for b in bearings:
-        lat, lon = _direct_geodesic(lat0, lon0, b, roi_km, MARS_RADIUS_KM)
+        lat, lon = _direct_geodesic(lat0, lon0, b, roi_km, MOON_RADIUS_KM)
         pts.append((lat, lon))
     return pts
 
@@ -144,13 +144,13 @@ _ZHAT = np.array([0.0, 0.0, 1.0], dtype=float)
 def _site_vector_inertial(t_sec: float, lat_deg: float, lon_deg_e: float) -> np.ndarray:
     lat = math.radians(lat_deg)
     lon0 = math.radians(lon_deg_e)
-    lon_t = lon0 + MARS_ROT_RATE_RAD_S * t_sec
+    lon_t = lon0 + MOON_ROT_RATE_RAD_S * t_sec
     clat = math.cos(lat)
     return np.array(
         [
-            MARS_RADIUS_KM * clat * math.cos(lon_t),
-            MARS_RADIUS_KM * clat * math.sin(lon_t),
-            MARS_RADIUS_KM * math.sin(lat),
+            MOON_RADIUS_KM * clat * math.cos(lon_t),
+            MOON_RADIUS_KM * clat * math.sin(lon_t),
+            MOON_RADIUS_KM * math.sin(lat),
         ],
         dtype=float,
     )
@@ -158,7 +158,7 @@ def _site_vector_inertial(t_sec: float, lat_deg: float, lon_deg_e: float) -> np.
 
 def _site_velocity_inertial(r_site: np.ndarray) -> np.ndarray:
     # omega x r_site ; omega along +Z
-    return np.cross(MARS_ROT_RATE_RAD_S * _ZHAT, r_site)
+    return np.cross(MOON_ROT_RATE_RAD_S * _ZHAT, r_site)
 
 
 def _enu_basis_at_site(r_site: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -212,7 +212,7 @@ def _make_cache_key(sat_dicts: Iterable[Dict[str, Any]], cfg: CoverageConfig) ->
         "sats": sats_list,
         "cfg": {
             "emin_deg": float(cfg.emin_deg),
-            "duration_sols": float(cfg.duration_sols),
+            "duration_lunar_days": float(cfg.duration_lunar_days),
             "step_s": float(cfg.step_s),
             "site_lat_deg": float(cfg.site_lat_deg),
             "site_lon_deg_e": float(cfg.site_lon_deg_e),
@@ -244,7 +244,7 @@ def _auto_workers(n_sats: int, n_steps: int) -> int:
 
 
 def _time_grid(cfg: CoverageConfig) -> Tuple[np.ndarray, Time]:
-    total_seconds = cfg.duration_sols * MARS_SOL_SECONDS
+    total_seconds = cfg.duration_lunar_days * LUNAR_DAY_SECONDS
     n_steps = int(math.ceil(total_seconds / cfg.step_s))
     t_grid = np.arange(0.0, n_steps * cfg.step_s, cfg.step_s, dtype=float)
     epoch = Time.now()  # reference; consumers can build Time array = epoch + t

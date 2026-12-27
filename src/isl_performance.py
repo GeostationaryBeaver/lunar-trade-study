@@ -11,7 +11,7 @@ from datetime import datetime, timezone
 import numpy as np
 
 # === Strict imports (no numeric literals) ===
-from constants import MARS_RADIUS_KM, MARS_SOL_SECONDS, C
+from constants import MOON_RADIUS_KM, LUNAR_DAY_SECONDS, C
 from orbit_utils import create_orbit
 from roi_coverage import CoverageConfig
 
@@ -52,7 +52,7 @@ def _states_path(key: str) -> str:
 # Time grid (shared semantics with coverage)
 # -------------------------
 def _time_grid(cfg: CoverageConfig) -> np.ndarray:
-    total_seconds = float(cfg.duration_sols) * float(MARS_SOL_SECONDS)
+    total_seconds = float(cfg.duration_lunar_days) * float(LUNAR_DAY_SECONDS)
     n_steps = int(math.ceil(total_seconds / float(cfg.step_s)))
     return np.arange(0.0, n_steps * float(cfg.step_s), float(cfg.step_s), dtype=float)
 
@@ -60,8 +60,8 @@ def _time_grid(cfg: CoverageConfig) -> np.ndarray:
 # -------------------------
 # Geometry
 # -------------------------
-def _segment_clear_of_mars(p_km: np.ndarray, q_km: np.ndarray, R_km: float) -> bool:
-    """True iff the line segment p→q does NOT intersect the Mars-centered sphere of radius R_km."""
+def _segment_clear_of_moon(p_km: np.ndarray, q_km: np.ndarray, R_km: float) -> bool:
+    """True iff the line segment p→q does NOT intersect the Moon-centered sphere of radius R_km."""
     s = q_km - p_km
     s2 = float(np.dot(s, s))
     if s2 == 0.0:
@@ -73,7 +73,7 @@ def _segment_clear_of_mars(p_km: np.ndarray, q_km: np.ndarray, R_km: float) -> b
 
 
 def _pairwise_visibility_one_step(
-    R_km_t: np.ndarray, R_mars_km: float, eps_km: float
+    R_km_t: np.ndarray, R_moon_km: float, eps_km: float
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Per-timestep LOS & range; symmetric, self-links false."""
     S = R_km_t.shape[0]
@@ -95,7 +95,7 @@ def _pairwise_visibility_one_step(
                 )
                 ok = False
             else:
-                ok = _segment_clear_of_mars(pi, pj, R_mars_km)
+                ok = _segment_clear_of_moon(pi, pj, R_moon_km)
             feasible[i, j] = feasible[j, i] = ok
             rng[i, j] = rng[j, i] = dist
 
@@ -256,7 +256,7 @@ def compute_sat_sat_visibility(
     ],
 ]:
     """
-    Sat↔sat LOS feasibility over time using a spherical Mars occluder.
+    Sat↔sat LOS feasibility over time using a spherical lunar occluder.
 
     Generator mode (default, opts.materialize=False):
       Returns (iterator, meta). Iterator yields:
@@ -286,9 +286,9 @@ def compute_sat_sat_visibility(
     meta: Dict[str, any] = {
         "epoch_iso": epoch_iso,
         "timestep_s": float(cfg.step_s),
-        "duration_sols": float(cfg.duration_sols),
+        "duration_lunar_days": float(cfg.duration_lunar_days),
         "sat_ids": sat_ids,
-        "mars_radius_km": float(MARS_RADIUS_KM),
+        "moon_radius_km": float(MOON_RADIUS_KM),
         "units": {"distance": "km", "time": "s", "angle": "deg", "rate": "bps"},
         "shape": {"T": int(T), "S": int(S)},
         "generator": not opts.materialize,
@@ -303,7 +303,7 @@ def compute_sat_sat_visibility(
             for ti in range(T):
                 R_t = R_km_ST3[:, ti, :]
                 feasible, rng = _pairwise_visibility_one_step(
-                    R_t, float(MARS_RADIUS_KM), eps_km
+                    R_t, float(MOON_RADIUS_KM), eps_km
                 )
                 tau = (
                     (rng * 1e3) / float(C) if opts.return_tau else None
@@ -321,7 +321,7 @@ def compute_sat_sat_visibility(
     for ti in range(T):
         R_t = R_km_ST3[:, ti, :]
         feasible, rng = _pairwise_visibility_one_step(
-            R_t, float(MARS_RADIUS_KM), eps_km
+            R_t, float(MOON_RADIUS_KM), eps_km
         )
         feas_all[ti, :, :] = feasible
         if rng_all is not None:

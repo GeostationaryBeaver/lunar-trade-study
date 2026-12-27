@@ -100,7 +100,7 @@ def _e_hat_to_enu(
 # ---------- Covariance estimation ----------
 
 
-def _build_H_R_mars(
+def _build_H_R_moon(
     eh_enu: List[np.ndarray], sigma_range_m: float
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
@@ -146,7 +146,7 @@ def _covariance_ENU(
         # Horizontal position is underdetermined (infinite uncertainty).
         return 1e6, 1e6, m
 
-    H, R = _build_H_R_mars(eh_enu, sigma_range_m)
+    H, R = _build_H_R_moon(eh_enu, sigma_range_m)
 
     try:
         Rinv = np.linalg.inv(R)

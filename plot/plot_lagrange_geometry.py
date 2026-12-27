@@ -57,7 +57,7 @@ def chain_hops(pos: dict, mars_km: np.ndarray, hub: str, chain: list) -> list:
         terminal = wp.TERMINAL_GEO if b in wp.GEO_NODES else wp.TERMINAL_SPACE
         rate = wp.hop_rate_bps(
             pos[a], pos[b], terminal, wp.SUN_EXCLUSION_DEG,
-            mars_km, wp._mars_mean_radius_km(),
+            mars_km, wp._moon_mean_radius_km(),
         ) / 1e6
         dist = np.linalg.norm(pos[b] - pos[a]) / KM_PER_AU
         hops.append((a, b, dist, rate))
