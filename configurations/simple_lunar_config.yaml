@@ -2,10 +2,10 @@
 mode: manual   # options: "manual" or "sweep"
 sim_settings:
   emin_deg: 15.0        # Minimum elevation angle (degrees)
-  duration_sols: 1.0    # Duration of sim in Martian sols
-  step_s: 1800          # Time step (seconds)
-  site_lat_deg: 38.637
-  site_lon_deg_e: 190.154
+  duration_lunar_days: 1.0    # Duration of sim (lunar sidereal days, 27.32 d)
+  step_s: 200          # Time step (seconds)
+  site_lat_deg: -85.0
+  site_lon_deg_e: 0.0
   ROI: 500 # km radius
   prox_losses: []           # Optional dB loss margin, defaults to [0.0]
   isl_losses: []           # Optional dB loss margin, defaults to [0.0]
@@ -14,11 +14,11 @@ sim_settings:
 
 dte_settings:
   epoch: "2024-01-01T00:00:00"  # Required
-  duration_sols: 200            # Required
-  steps_sols: 1              # Required
+  duration_lunar_days: 1         # Required (lunar sidereal days)
+  steps_lunar_days: 0.0005       # Required (lunar days per step, ~1180 s)
   emin_deg: 0                # Optional, defaults to 0.0
   selection_rule: "best_link"   # Optional, defaults to "best_link"
-  dte_throughput_threshold_mbps: 100 # For DTE communications.
+  dte_throughput_threshold_mbps: 10 # For DTE communications.
   losses: []           # Optional dB loss margin, defaults to [0.0]
 
 monte_carlo:
@@ -34,9 +34,9 @@ monte_carlo:
   prob_dte_failure: 0.05          # Per-satellite probability the DTE payload fails (if spacecraft survives)
   prob_pnt_failure: 0.05          # Per-satellite probability the PNT payload fails (if spacecraft survives)
 
-  # dust:
-  #   enabled: true
-  #   storm_multiplier: 1.0  # 1.0 = MSL stats, 2.0 = 2x storm probability
+  dust:
+    enabled: false
+    storm_multiplier: 1.0  # 1.0 = MSL stats, 2.0 = 2x storm probability
 
 
 
@@ -44,11 +44,11 @@ monte_carlo:
 spacecraft:
 
   - id: SAT_1
-    bus: small
-    proximity_comms: uhf_electra
-    crosslink_comms: ka_phased_array
+    bus: XL
+    proximity_comms: ka_band
+    crosslink_comms: optical
     crosslink_terminals: 1
-    dte_comms: none
+    dte_comms: ka_lunar_dte
     pnt_payload: gnss_10m
 
   # - id: SAT_2  
@@ -67,12 +67,12 @@ shells:
   - name: SHELL_1
     altitude_km: 500
     eccentricity: 0.001
-    inclination_deg: 60
+    inclination_deg: 85
     raan_deg: 0
     arg_perigee_deg: 0
     true_anomaly_deg: 0
-    planes: 4
-    sats_per_plane: 6
+    planes: 3
+    sats_per_plane: 5
     F: 1
     spacecraft_id: SAT_1
 
