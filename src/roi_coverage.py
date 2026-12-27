@@ -189,7 +189,7 @@ def _off_nadir_deg(r_sat: np.ndarray, r_site: np.ndarray) -> float:
 # Caching (satellite state arrays)
 # ============================
 
-_CACHE_DIR = os.path.join(tempfile.gettempdir(), "mars_ephem_cache_roi_v1")
+_CACHE_DIR = os.path.join(tempfile.gettempdir(), "moon_2body_ephem_cache_roi_v2")
 os.makedirs(_CACHE_DIR, exist_ok=True)
 
 
@@ -208,7 +208,7 @@ def _sat_signature(s: Dict[str, Any]) -> tuple:
 def _make_cache_key(sat_dicts: Iterable[Dict[str, Any]], cfg: CoverageConfig) -> str:
     sats_list = sorted([_sat_signature(s) for s in sat_dicts])
     key_obj = {
-        "version": "ephem-roi-v1",
+        "version": "ephem-roi-moon-2body-v2",
         "sats": sats_list,
         "cfg": {
             "emin_deg": float(cfg.emin_deg),

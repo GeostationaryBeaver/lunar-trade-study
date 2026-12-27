@@ -22,7 +22,7 @@ if not logger.handlers:
 # -------------------------
 # Small ephemeris cache (by orbital signature and time grid)
 # -------------------------
-_CACHE_DIR = os.path.join(tempfile.gettempdir(), "isl_ephem_cache_v1")
+_CACHE_DIR = os.path.join(tempfile.gettempdir(), "moon_2body_isl_ephem_cache_v2")
 os.makedirs(_CACHE_DIR, exist_ok=True)
 
 
@@ -40,7 +40,7 @@ def _sat_signature(s: Dict[str, any]) -> tuple:
 
 def _make_cache_key(sat_dicts: Iterable[Dict[str, any]], step_s: float, T: int) -> str:
     sats_list = sorted([_sat_signature(s) for s in sat_dicts])
-    key_obj = {"v": "isl-v1", "sats": sats_list, "step_s": float(step_s), "T": int(T)}
+    key_obj = {"v": "isl-moon-2body-v2", "sats": sats_list, "step_s": float(step_s), "T": int(T)}
     return hashlib.sha1(json.dumps(key_obj, sort_keys=True).encode()).hexdigest()
 
 
