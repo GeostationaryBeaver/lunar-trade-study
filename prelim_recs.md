@@ -4,19 +4,6 @@
 
 **Done (uncommitted; validated 2026-12-23, re-validated 2026-12-27 after the renames).** `python src/main.py configurations/simple_lunar_config.yaml` runs end to end in the `Astro_SP` env on a point-mass Moon. It evaluates ISL, Earth links (DTE), and links to the original 4 surface points. The validation table is in `results/basic_conversion.png` (500 km, 85°, 3×5, F=1: 15 pass / 3 check / 1 fail; the fail is PNT under 10 m, a config limit rather than a bug).
 
-What was changed to get there:
-
-| Area | Change |
-|---|---|
-| Environment | `Astro_SP` (Python 3.12, poliastro 0.7.0, astropy 8.0.3) plus `spiceypy` 8.4.0 |
-| Central body | `orbit_utils.py`: poliastro `Mars` → `Moon` |
-| Constants | `constants.py` now holds `MOON_RADIUS_KM` (1737.4 km), `LUNAR_DAY_SECONDS` (2,360,591.5 s) and `MOON_ROT_RATE_RAD_S`. The duplicates in `dte_performance.py` and `main.py` were removed, and the helpers were renamed (`_moon_mean_radius_km`, `_earth_direction_and_range_from_moon`, `_segment_clear_of_moon`, `_build_H_R_moon`) |
-| Time keys | `duration_sols` / `steps_sols` → `duration_lunar_days` / `steps_lunar_days` (lunar sidereal days) in `CoverageConfig`, `DteSettings`, cache keys and ISL meta. The ISL NPZ suffix is now `ld` instead of `sol`. No alias, so old keys raise a missing-key error. Re-validated 2026-12-27 with identical results |
-| Earth link | SPICE radii and observer → `MOON` (`dte_performance.py`) |
-| Caches | Directory names and key version strings bumped to `moon_2body_*_v2` / `*-moon-2body-v2` (`roi_coverage.py`, `isl_performance.py`, `network_performance.py`) |
-| Name clash | `src/coverage.py` → `src/roi_coverage.py` (it shadowed the `coverage` package that numba 0.68 probes), plus 7 imports and README |
-| Presets | New `ka_lunar_dte` in `DTE_PRESETS` (26 GHz, 0.5 m / 5 W → 18 m, ≈ 454–591 Mbps over the Earth–Moon range) |
-| Config | Valid preset names, lunar south-pole site (−85°), lunar-day time base, 20-min DTE steps, dust off, 3 distinct 85° planes |
 
 ### 0.1 Remaining clean-up (TODO, outside the bare-bones scope)
 
