@@ -238,6 +238,26 @@ DTE_PRESETS = {
         beams_per_terminal=1,
         photons_per_bit=2.0,  # SNSPD (unchanged)
     ),
+    # Lunar Ka-band DTE (small-sat class, sized for ~384,000 km Earth-Moon range)
+    # The deep-space presets above are calibrated to Mars range and give ~Tbps at the
+    # Moon, so this is a modest stand-in until terminals are sized from real requirements.
+    # Assumptions (placeholder, not from a specific mission):
+    #   - 26 GHz, within the LNIS/SFCG lunar Ka return band (~25.5-27 GHz)
+    #   - 0.5 m spacecraft dish @ 55% eff, 5 W RF
+    #   - 18 m ground station @ 60% eff (commercial/NSN-class rather than DSN 34 m)
+    #   - T_sys 100 K, Eb/N0 3 dB, ~5 dB implementation loss (same derating as ka_band)
+    # Performance: ~455 Mbps @ 406,000 km (apogee), higher at perigee. Uncapped: no
+    # modem/rate ceiling is modelled (see prelim_recs.md §4 item 5).
+    "ka_lunar_dte": LinkParams(
+        wavelength_m=0.01153,  # 26 GHz (c / 26e9)
+        tx_power_w=5.0,  # small-sat Ka SSPA
+        tx_effective_aperture_m2=0.108,  # 0.5 m @ 55% eff (pi*0.25^2*0.55)
+        rx_effective_aperture_m2=152.7,  # 18 m @ 60% eff (pi*9^2*0.6)
+        derating_factor_linear=3.0,  # ~5 dB implementation loss
+        beams_per_terminal=1,
+        noise_temp_K=100.0,  # ground Ka receiver incl. atmosphere (clear sky)
+        required_ebn0_db=3.0,
+    ),
 }
 
 
