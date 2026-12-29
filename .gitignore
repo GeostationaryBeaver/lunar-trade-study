@@ -11,11 +11,11 @@ __pycache__/
 *.DS_Store
 
 # Run outputs
-results/isl_runs_moon_2body_v2
 results/bare-bones-lunar
 results/dte_runs
 results/network_runs
 results/pnt_runs
+results/isl_runs
 results/prox_runs
 plot/images/
 
