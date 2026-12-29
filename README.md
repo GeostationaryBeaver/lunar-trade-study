@@ -13,6 +13,13 @@ A comprehensive trade study tool for lunar satellite constellations and surface 
 - SPICE lookups (body radius, Earth position) now query the Moon instead of Mars
 - time keys `duration_sols` / `steps_sols` renamed to `duration_lunar_days` / `steps_lunar_days` (lunar sidereal days)
 
+# Key Packages
+
+Install with `pip install -r requirements.txt` (tested in Python 3.12.9).
+
+- **Core model (`src/`):** `numpy`, `pyyaml`, `astropy`, `poliastro` (pinned to 0.7.0; it also pulls in `numba`), `spiceypy`
+- **Plotting and post-processing (`plot/`):** `matplotlib`, `mplcursors`, `pandas`, `plotly`, `scipy`
+
 # PREVIOUS README FROM THE REPO THIS PROJECT WAS FORKED FROM
 For now it acts as a useful reference. Credits to **Clayton Lieberman, MIT System Design and Management Thesis, 2026**.
 

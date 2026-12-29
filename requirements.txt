@@ -1,5 +1,16 @@
-poliastro
-numpy
-yaml
-matplotlib
-spiceypy
+# Third-party imports used in this repo. Versions in comments are the ones
+# tested in the Astro_SP conda env (Python 3.12.9).
+
+# Core model (src/)
+numpy             # 2.5.4
+PyYAML            # 6.0.3  (imported as `yaml`)
+astropy           # 8.0.3
+poliastro==0.7.0  # pinned: the only version tested; also pulls in numba
+spiceypy          # 8.4.0
+
+# Plotting and post-processing (plot/, meliora-reference/convergence_configs/)
+matplotlib        # 3.10.9
+mplcursors        # 0.7.1
+pandas            # 3.1.0
+plotly            # 7.1.0
+scipy             # 1.18.1
