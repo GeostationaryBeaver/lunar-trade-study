@@ -1,31 +1,23 @@
 # Preliminary Recommendations: Adapting `mars-satellite-model` for a Lunar Trade Study
 
-## 0. Bare-bones lunar run (`chore/basic-lunar-refactor`): status
+### Refactors Beyond Basic Functionality
 
-**Done (uncommitted; validated 2026-12-23, re-validated 2026-12-27 after the renames).** `python src/main.py configurations/simple_lunar_config.yaml` runs end to end on a point-mass Moon. It evaluates ISL, Earth links (DTE), and links to the original 4 surface points. The validation table is in `results/basic_conversion.png` (500 km, 85°, 3×5, F=1: 15 pass / 3 check / 1 fail; the fail is PNT under 10 m, a config limit rather than a bug).
-
-
-### 0.1 Remaining clean-up (TODO, outside the bare-bones scope)
-
-The lunar run works without any of these, so they were left out of the bare-bones branch. Same format as §4. All are Tier 1 (mechanical).
-
-#### 0a. Mars-only legacy modules (C)
+#### Mars-only legacy modules
 - **Change:** `src/widest_path_dte.py` (Sun–Mars Lagrange hubs) and `plot/plot_lagrange_geometry.py` still import, but they are no longer correct.
-  - Their shared `dte_performance` helpers now return lunar values: `_moon_mean_radius_km()` gives the Moon's radius where the code expects `mars_R_km` (`widest_path_dte.py:398`), and the SPICE observer is `MOON`.
-  - `widest_path_dte.py` also keeps its own Mars constants (`MARS_RADIUS_KM`, `MARS_ROT_RATE_RAD_S`).
-  - `src/migrate_isl_cache.py:165` still defaults to the old `results/isl_runs` directory.
-  - Options: give the Mars modules a local `bodvrd("MARS", ...)` call, move them out of `src/` (for example into a `legacy/` folder), or delete them. `main.py` imports none of them.
+  - Both assume Mars-exclusive functionality (e.g., run() method in `widest_path_dte.py` passing in Mars-specific geometries)
+  - Code related to inter-satellite visibility can be reused for satellites in LLO, but refactoring is needed to move from areo-X orbits to Halo orbits of different types.
 - **Unknowns:** whether anything from the Lagrange relay chain is reused (see §1 item 1).
 
-#### 0c. Guard the dust term (C)
+#### Refactor dust losses
 - **Change:** with dust off, `network_performance.py:576` still applies dust bin 0 (≈ 0.001 dB). Make `_compute_prox_dust_loss_db` return 0 when dust is disabled. Full removal, including the `MARS_DUST_BINS` / `MARS_DUST_DIELECTRIC` names, is §4 item 2.
+- Must replace atmospheric dust losses with path losses associated with moon. TODO: investigate these losses and see if this file can be refactored + renamed or is best off replaced
 - **Unknowns:** none.
 
-#### 0d. Polar Walker RAAN spacing (C)
-- **Change:** `Shell.to_satellite_dicts` spaces RAANs by 360°/P (`constellation.py:78`). At i = 90°, RAAN and RAAN + 180° are the same plane, so P = 2 or 4 polar planes collapse onto half as many, with counter-rotating satellites passing ≈ 1 km apart (found in validation). Use 180°/P when |i − 90°| is small, or warn. Until then, polar shells need `mode: variants` with one shell per plane, or a slightly non-polar inclination (the current config uses 85°).
-- **Unknowns:** whether to switch automatically or add an explicit `walker_type: delta | star` field.
+#### Polar Walker RAAN spacing (C)
+- **Change:** `Shell.to_satellite_dicts` spaces RAANs by 360°/P (`constellation.py:78`). The method assumes you're only creating walker shells, which doesn't apply to this trade study.
+- TODO: refactor to be representative of the orbits swept in our architecture
 
-### 0.2 Known limitations that remain (tracked elsewhere)
+### Known limitations that remain (tracked elsewhere)
 
 - **Frame (§3 item 7).** Inclination is measured against Earth's equator (J2000), not the lunar equator; site longitude isn't tied to the lunar prime meridian.
 - **Epoch (§3 items 3, 9).** Coverage and ISL use "now", DTE uses `dte_settings.epoch`, so end-to-end user→Earth paths can't be built yet.
@@ -49,7 +41,7 @@ All file references are relative to `lunar-trade-study/`.
 
 ## 1. Bottom line
 
-1. **The "Lagrange relay" cannot be reused for halo orbits.** `src/widest_path_dte.py:121-132` places Sun–Mars and Sun–Earth **L4/L5** relays by rotating each planet's SPICE position ±60° about the ecliptic pole. There are no dynamics, no L1/L2, and no Earth–Moon system. It is a standalone heliocentric trunk analysis, and `main.py` never imports it (`configurations/legrange.yaml` is an ordinary Keplerian shell at 17,031 km). Treat it as reference for the *widest-path relay-chain idea* and retire the rest.
+1. **The "Lagrange relay" cannot be reused for halo orbits.** `src/widest_path_dte.py:121-132` places Sun–Mars and Sun–Earth **L4/L5** relays by rotating each planet's SPICE position ±60° about the ecliptic pole. There are no dynamics, no L1/L2, and no Earth–Moon system. It is a standalone heliocentric trunk analysis, and `main.py` never imports it (`configurations/meliora-reference/legrange.yaml` is an ordinary Keplerian shell at 17,031 km). Treat it as reference for the *widest-path relay-chain idea* and retire the rest.
 2. **Every orbit in the pipeline is two-body Keplerian** (now around the Moon on `chore/basic-lunar-refactor`; originally Mars). `src/orbit_utils.py:12-20` calls `Orbit.from_classical(Moon, Moon.R + altitude_km, ...)`, and it is propagated with poliastro's default two-body propagator in **three duplicated loops**:
    - `roi_coverage.py:254-266`
    - `isl_performance.py:162-186`
@@ -78,16 +70,16 @@ All file references are relative to `lunar-trade-study/`.
 | Layer | Module(s) | What it does today | Lunar reusability |
 |---|---|---|---|
 | Config / design vector | `constellation.py` | `Shell` = classical elements + Walker (P, S, F) + optional longitude cluster. YAML modes are `manual`, `sweep` (Cartesian product), and `variants`. | Keep the modes. The `Shell` schema must grow an `orbit_type` (§4, item 7). |
-| Propagation | `orbit_utils.py` + 3 loops | poliastro two-body around Mars. The epoch is `Time.now()` (`roi_coverage.py:250`). | Replace. |
+| Propagation | `orbit_utils.py` + 3 loops | poliastro two-body around the Moon (Mars upstream). The epoch is `Time.now()` (`roi_coverage.py:250`). | Replace. |
 | Users | `roi_coverage.py:104-161` | 4 fixed points: one site plus 3 points at ROI km on bearings 0/120/240°. Spherical body with a simple Z-axis spin. Elevation mask only. | Replace with multi-site/class users. |
 | Link budget | `throughput.py` | RF: rate from Eb/N0 margin. Optical: photons/bit. FSPL + derating + additional losses. Mars dust terms. | Core reusable; strip dust and add rate caps. |
 | Network | `network_performance.py` | Widest-path (max-min) Dijkstra over the ISL graph each timestep. Outputs U2U and U2DTE-sat P5/P50/P95 and % above threshold. | Reusable; needs sink gating, latency, and user classes. |
 | ISL | `isl_performance.py` | LOS + spherical occultation, O(S²) per step, cached NPZ including light-time `tau_s`. | Reusable once fed lunar states. |
-| DTE | `dte_performance.py` | SPICE (`de440s`, `pck00011`, `naif0012`) Earth vector from `MARS BARYCENTER`. Earth is a point; no ground stations. | Moderate rework. |
+| DTE | `dte_performance.py` | SPICE (`de440s`, `pck00011`, `naif0012`) Earth vector from `MOON` (`MARS BARYCENTER` upstream). Earth is a point; no ground stations. | Moderate rework. |
 | PNT | `pnt_performance.py` | Static weighted-least-squares covariance on ENU, no clock state, DEM vertical prior, worst-case σ across visible sats. | Needs significant upgrades for halo CPNT (§4, item 10). |
 | MC | `monte_carlo.py` | Bernoulli subsystem failures plus Mars dust sampling (MSL τ bins). | Keep failures; replace dust. |
 | Cost | `cost.py`, `power.py`, `presets.py` | "Cost" = fractional Falcon Heavy launches. Flat 1000 m/s MOI and 150 m/s lifetime Δv. Mars-orbiter dry-mass regression. No eclipse model. | Rework (§4, item 9). |
-| Anchors | `configurations/lit_*.yaml` | 9 Mars literature architectures, each a like-for-like config. | Pattern to copy for lunar anchors. |
+| Anchors | `configurations/meliora-reference/lit_*.yaml` | 9 Mars literature architectures, each a like-for-like config. | Pattern to copy for lunar anchors. |
 | Plots | `plot/*.py` | CSV post-processors. Mars archetypes (areostationary, areosynchronous, Walker) and regex-parsed constellation IDs. | Rework labels and parsers. |
 
 ---
@@ -96,9 +88,9 @@ All file references are relative to `lunar-trade-study/`.
 
 Each one would silently corrupt a lunar study. Most are cheap to fix and belong in Tier 1. Items 7 (frame), 8 (DTE geometry), and 9 (shared time grid) are moderate and are best done together with items 7–8 of §4.
 
-1. **Caches will serve stale Mars states.**
-   - What happens: the coverage and ISL state caches (`$TMPDIR/mars_ephem_cache_roi_v1`, `isl_ephem_cache_v1`) are keyed on elements and sim settings but **not on central body, μ, force model, or epoch** (`roi_coverage.py:196-223`, `isl_performance.py:25-48`). If the elements match, a Moon run loads Mars states.
-   - Fix: bump the version strings and add body, propagator, and epoch to the keys.
+1. **The caches are not keyed on the physics.**
+   - What happens: the coverage and ISL state caches (`$TMPDIR/moon_2body_ephem_cache_roi_v2`, `moon_2body_isl_ephem_cache_v2`) are keyed on elements and sim settings plus a version string, but **not on central body, μ, force model, or epoch** (`roi_coverage.py:196-223`, `isl_performance.py:25-48`). The version bump keeps Mars states out, but any future change to the propagator or body will again load stale states unless the version is bumped by hand.
+   - Fix: add body, propagator, and epoch to the keys.
    - A third, **persistent** cache, `results/isl_runs/*.npz` (`network_performance.py:128-141`), is keyed on the geometry-only ID plus duration and step. It is the one most likely to collide; see item 2.
 2. **The ISL NPZ filename omits argument of periapsis and true anomaly.**
    - What happens: `Constellation.identifier`, at `constellation.py:136-191`, builds the name from alt/e/i/RAAN/Walker only. Two constellations that differ only in phasing **collide on the same cache file**. `_ensure_isl_npz` (`network_performance.py:144-172`) loads any existing file without checking it.
@@ -106,20 +98,15 @@ Each one would silently corrupt a lunar study. Most are cheap to fix and belong 
 3. **There is no absolute epoch for coverage or ISL.**
    - What happens: both use "now" (`roi_coverage.py:250`, `isl_performance.py:278`). Only DTE uses a fixed SPICE epoch.
    - Why it matters more here: lunar work needs one fixed epoch everywhere, because Earth/Sun geometry, libration, and Moon-fixed gravity all depend on it.
-4. **The radius is defined in four places, with disagreeing values:**
-   - `constants.py:5` (3390.0)
-   - poliastro `Mars.R` (3389.5)
-   - `widest_path_dte.py:66`
-   - SPICE `bodvrd`
 
-   The sol length is likewise defined in three places (`constants.py`, `dte_performance.py:40`, an inline literal at `main.py:177`). Consolidate these into one central-body object.
+4. ~~**The radius and day length are defined in several places, with disagreeing values.**~~ *Resolved on `chore/basic-lunar-refactor`: `constants.py` is the single source (`MOON_RADIUS_KM`, `LUNAR_DAY_SECONDS`, `MOON_ROT_RATE_RAD_S`), and it matches poliastro `Moon.R` and SPICE `bodvrd`. The `CentralBody` object is still §4 item 1.*
 5. **The PNT ENU frame is fixed in inertial space. This is an existing bug, not just a lunar concern.**
    - `pnt_performance.py:329` computes E/N/U once at t=0, from the centre site, and uses it for all four ROI users.
    - The site, however, rotates in the inertial frame (`roi_coverage.py:147`).
    - The Mars results are already affected: a 2-sol run spins the site about 720°.
    - A 27.3-day lunar run sweeps a full 360°, so for most of the run the "up" axis used by the DEM prior and the horizontal/vertical split is wrong.
    - Fix: recompute ENU per user per timestep.
-   - Related: `_enu_basis_at_site` (`roi_coverage.py:168-172`) falls back to an arbitrary "north" at exactly ±90° latitude. Azimuth, and therefore any future horizon mask, is meaningless for a site placed exactly on the pole. Offset south-pole sites slightly or handle the pole explicitly.
+   - Related: `_enu_basis_at_site` (`roi_coverage.py:164-175`) falls back to an arbitrary "north" at exactly ±90° latitude. Azimuth, and therefore any future horizon mask, is meaningless for a site placed exactly on the pole. Offset south-pole sites slightly (the current config uses −85°) or handle the pole explicitly.
 6. **The ISL edge capacity ignores the receiver.**
    - Each directed edge i→j is rated using only satellite i's preset (`network_performance.py:543-563`).
    - That includes the preset's *receive* aperture and noise temperature, so the actual receiver's hardware is never used.
@@ -135,28 +122,24 @@ Each one would silently corrupt a lunar study. Most are cheap to fix and belong 
      - A "south-pole" site is not at the lunar south pole relative to the SPICE Earth vector (J2000, `dte_performance.py:41`).
    - Fix: define orbits and sites in a Moon-aligned frame (MOON_PA/ME, or a lunar-equator-of-date inertial frame) and rotate to J2000 using SPICE at the shared epoch (§3, item 3).
 8. **DTE geometry is computed from the body centre.**
-   - `_earth_direction_and_range_from_mars()` (`dte_performance.py:212-223`) returns one barycentre→Earth vector.
-   - Every satellite uses the same link distance (`:451-453`).
+   - `_earth_direction_and_range_from_moon()` (`dte_performance.py:216-227`) returns one Moon-centre→Earth vector.
+   - Every satellite uses the same link distance (`:455-457`).
    - The line-of-sight test assumes parallel rays.
    - This is fine at Mars range. For the Moon it is not: an NRHO apolune is about 18% of the Earth–Moon distance, so range errors reach about ±1.5 dB and the Earth-direction error reaches about 10°.
    - Fix: use the per-satellite satellite→Earth vector.
 9. **The DTE time grid is separate from the network/PNT grid.**
-   - DTE runs on 780 sols at 3.25-sol steps from a fixed epoch (`template.yaml`).
-   - Network and PNT run on 600 s steps from "now".
+   - In `simple_lunar_config.yaml`, DTE runs on 1 lunar day at 0.0005-lunar-day (≈ 1,180 s) steps from the fixed `dte_settings.epoch`.
+   - Network and PNT run on `sim_settings.step_s` (200 s) steps from "now".
    - The two never line up, so **no end-to-end user→Earth metric can be built**.
-   - `power.py` and `cost.py` also draw their DTE duty factors from the coarse grid.
+   - `power.py` and `cost.py` also draw their DTE duty factors from the DTE grid.
    - Fix: put everything on one shared grid.
-10. **The environment is broken as shipped.**
-    - `requirements.txt` lists `yaml`; the pip package is `pyyaml`.
-    - It omits `pandas`, `plotly`, `scipy`, and `mplcursors`. `astropy` arrives only transitively via poliastro.
-    - `poliastro` is archived/unmaintained and supports only older Python. *(Resolved for now: the `Astro_SP` env, Python 3.12, has poliastro 0.7.0 working.)*
-    - `run_awake.py` and `run_meliora_phases.bat` are Windows-only.
-11. **Mars artifacts that should be purged:**
-    - `for_teammate_tradespace/`: byte-identical copies of `plot/` scripts, plus Mars RASC-AL figure data.
-    - `results/main_runs/*.csv`.
-    - The committed `.cache/coverage_states/*.npz`, which nothing in the code references.
+10. **The environment still has gaps.** *(`requirements.txt` and the README's Key Packages section now list every third-party import, with PyYAML under its pip name and poliastro pinned to 0.7.0.)*
+    - `poliastro` is archived/unmaintained and supports only older Python. It works for now in the `Astro_SP` env (Python 3.12.9, poliastro 0.7.0), but 0.7.0 is the only version tested.
+    - `run_awake.py` and `run_meliora_phases.bat` are Windows-only (TODO noted in `run_awake.py`).
+11. **A Mars artifact should still be purged.** *(`for_teammate_tradespace/` and the Mars `results/main_runs/*.csv` were removed.)*
+    - The committed `.cache/coverage_states/*.npz` (one cache file plus its `.json` sidecar), which nothing in the code references.
 
-    Retire or regenerate them so Mars and lunar outputs never mix.
+    Remove it so Mars and lunar outputs never mix.
 
 ---
 
@@ -169,20 +152,14 @@ Difficulty is relative. Tiers are ordered easiest to hardest, and so are the ite
 #### 1. Central-body abstraction and constant swap (H F G C I)
 - **Change:**
   - Create one `CentralBody` object holding μ = 4902.800 km³/s², R = 1737.4 km, sidereal rotation 27.3217 d, the SPICE ID (`MOON`/301), and the body-fixed frame name.
-  - Route every Mars constant through it (§3, item 4).
-  - *(Done on `chore/basic-lunar-refactor`: SPICE now uses `bodvrd("MOON")` and a Moon-centred Earth vector, and the constant values are lunar. What remains is the object and the renaming; see §0 items 0a–0b.)*
-  - Rename the `duration_sols` / `steps_sols` YAML keys to `duration_days` / `step_s`, with a temporary alias. They appear in about 116 YAML files and in code at:
-    - `roi_coverage.py:66, 247`
-    - `dte_performance.py:64-65, 81-87, 103-111, 644`
-    - `isl_performance.py:55, 289`
-    - `network_performance.py:139` (the "sol" suffix in the NPZ filename)
-    - `main.py:177`
-  - Rename cache directories and do the §3 fixes here.
-- **Unknowns:** none of substance. Decide whether the time base is days or seconds, and whether the study needs a Moon-fixed frame (yes, if items 11–14 are in scope; see item 8).
+  - Route the constants in `constants.py` (`MOON_RADIUS_KM`, `LUNAR_DAY_SECONDS`, `MOON_ROT_RATE_RAD_S`) through it.
+  - *(Done on `chore/basic-lunar-refactor`: SPICE now uses `bodvrd("MOON")` and a Moon-centred Earth vector, the constants are lunar and live in `constants.py`, and the YAML time keys are `duration_lunar_days` / `steps_lunar_days`. What remains is the object itself.)*
+  - Do the §3 fixes here.
+- **Unknowns:** none of substance. Decide whether the study needs a Moon-fixed frame (yes, if items 11–14 are in scope; see item 8).
 
 #### 2. Remove the Mars atmosphere and dust model (C)
 - **Change:**
-  - Delete or disable `MARS_DUST_BINS` (`presets.py:244-329`), the dust losses in `throughput.py:171-261`, and `_compute_prox_dust_loss_db` (`network_performance.py:283-312`).
+  - Delete or disable `MARS_DUST_BINS` (`presets.py:290-347`), the dust losses in `throughput.py:171-261`, and `_compute_prox_dust_loss_db` (`network_performance.py:283-312`).
   - Delete the dust Monte Carlo path:
     - `monte_carlo.py:28-190`, plus the dust draw inside `sample_failures_for_satellites`
     - `main.py:66, 306-336, 829-898`
