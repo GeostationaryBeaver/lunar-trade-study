@@ -2,7 +2,7 @@
 
 ## 0. Bare-bones lunar run (`chore/basic-lunar-refactor`): status
 
-**Done (uncommitted; validated 2026-12-23, re-validated 2026-12-27 after the renames).** `python src/main.py configurations/simple_lunar_config.yaml` runs end to end in the `Astro_SP` env on a point-mass Moon. It evaluates ISL, Earth links (DTE), and links to the original 4 surface points. The validation table is in `results/basic_conversion.png` (500 km, 85°, 3×5, F=1: 15 pass / 3 check / 1 fail; the fail is PNT under 10 m, a config limit rather than a bug).
+**Done (uncommitted; validated 2026-12-23, re-validated 2026-12-27 after the renames).** `python src/main.py configurations/simple_lunar_config.yaml` runs end to end on a point-mass Moon. It evaluates ISL, Earth links (DTE), and links to the original 4 surface points. The validation table is in `results/basic_conversion.png` (500 km, 85°, 3×5, F=1: 15 pass / 3 check / 1 fail; the fail is PNT under 10 m, a config limit rather than a bug).
 
 
 ### 0.1 Remaining clean-up (TODO, outside the bare-bones scope)
@@ -17,13 +17,6 @@ The lunar run works without any of these, so they were left out of the bare-bone
   - Options: give the Mars modules a local `bodvrd("MARS", ...)` call, move them out of `src/` (for example into a `legacy/` folder), or delete them. `main.py` imports none of them.
 - **Unknowns:** whether anything from the Lagrange relay chain is reused (see §1 item 1).
 
-#### 0b. Output directories not covered by `.gitignore` (none)
-- **Change:** `.gitignore` ignores only `results/isl_runs_moon_2body_v2` and `results/bare-bones-lunar`, but the scripts write elsewhere:
-  - `main.py:920` writes to `results/main_runs/`, so every run shows up as untracked.
-  - The CLI entry points write to `results/dte_runs` (`dte_performance.py:688`), `results/network_runs` (`network_performance.py:810`), `results/pnt_runs` (`pnt_performance.py:546`) and `results/prox_runs` (`prox_performance.py:364`).
-  - Either re-add those directories to `.gitignore` or point the outputs at `results/bare-bones-lunar`. Keep `results/basic_conversion.png` tracked either way.
-- **Unknowns:** none.
-
 #### 0c. Guard the dust term (C)
 - **Change:** with dust off, `network_performance.py:576` still applies dust bin 0 (≈ 0.001 dB). Make `_compute_prox_dust_loss_db` return 0 when dust is disabled. Full removal, including the `MARS_DUST_BINS` / `MARS_DUST_DIELECTRIC` names, is §4 item 2.
 - **Unknowns:** none.
@@ -31,12 +24,6 @@ The lunar run works without any of these, so they were left out of the bare-bone
 #### 0d. Polar Walker RAAN spacing (C)
 - **Change:** `Shell.to_satellite_dicts` spaces RAANs by 360°/P (`constellation.py:78`). At i = 90°, RAAN and RAAN + 180° are the same plane, so P = 2 or 4 polar planes collapse onto half as many, with counter-rotating satellites passing ≈ 1 km apart (found in validation). Use 180°/P when |i − 90°| is small, or warn. Until then, polar shells need `mode: variants` with one shell per plane, or a slightly non-polar inclination (the current config uses 85°).
 - **Unknowns:** whether to switch automatically or add an explicit `walker_type: delta | star` field.
-
-#### 0e. README leftovers (none)
-- **Change:** the copied original README still lists `ka_phased_array` as an ISL preset and documents the `duration_sols` / `steps_sols` keys. Update both when that README is rewritten for the Moon.
-- **Unknowns:** none.
-
-**Not planned:** the 116 MELIORA configs in `configurations/meliora-reference/` stay as unmodified Mars references (noted in the README). They use the old `duration_sols` keys, so they no longer load in this fork.
 
 ### 0.2 Known limitations that remain (tracked elsewhere)
 
