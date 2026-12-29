@@ -1,6 +1,8 @@
 # run_awake.py
 """
 Wrapper to run main.py while preventing Windows from sleeping.
+NOTE: CAN ONLY BE USED ON WINDOWS MACHINES.
+TODO: CLAUDE UP A MAC/LINUX EQUIVALENT
 
 Usage:
     python run_awake.py config.yaml [--quiet]
