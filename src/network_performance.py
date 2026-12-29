@@ -131,7 +131,7 @@ def _isl_npz_path_for(constel_id: str, cov_cfg: CoverageConfig) -> Path:
     Uses geometry-only ID for cache reuse across payload sweeps.
     Includes duration and step to avoid cache collisions when sim params change.
     """
-    outdir = Path("results/isl_runs_moon_2body_v2")
+    outdir = Path("results/isl_runs")
     outdir.mkdir(parents=True, exist_ok=True)
     # Strip spacecraft IDs so cache is shared across payload sweeps
     geo_id = _geometry_only_id(constel_id)
