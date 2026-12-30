@@ -68,8 +68,8 @@ src/
 └── constants.py                 # Physical constants
 
 configurations/
-├── config1.yaml                 # Example single-constellation config
-└── config2.yaml                 # Example sweep config
+├── simple_lunar_config.yaml     # Lunar validation config (single constellation)
+└── meliora-reference/           # Original Mars configs (reference only; will not load)
 ```
 
 ---
@@ -99,7 +99,7 @@ YAML configuration files define:
 ### Complete Trade Study
 
 ```bash
-python src/main.py configurations/config1.yaml
+python src/main.py configurations/simple_lunar_config.yaml
 ```
 
 Outputs CSV in `results/main_runs/` with P0/P50/P100 statistics for user-to-user, user-to-DTE, DTE trunk, PNT, and launch count.
@@ -107,11 +107,11 @@ Outputs CSV in `results/main_runs/` with P0/P50/P100 statistics for user-to-user
 ### Individual Modules
 
 ```bash
-python src/network_performance.py configurations/config1.yaml
-python src/dte_performance.py configurations/config1.yaml
-python src/pnt_performance.py configurations/config1.yaml
-python src/cost.py configurations/config1.yaml
-python src/power.py configurations/config1.yaml
+python src/network_performance.py configurations/simple_lunar_config.yaml
+python src/dte_performance.py configurations/simple_lunar_config.yaml
+python src/pnt_performance.py configurations/simple_lunar_config.yaml
+python src/cost.py configurations/simple_lunar_config.yaml
+python src/power.py configurations/simple_lunar_config.yaml
 ```
 
 Each writes detailed results to `results/<module_name>/`.
@@ -168,11 +168,7 @@ For each constellation:
 
 ## Requirements
 
-```bash
-pip install -r requirements.txt
-```
-
-Key packages: `numpy`, `poliastro`, `spiceypy`, `pyyaml`, `scipy`
+See [Key Packages](#key-packages) above for installation.
 
 SPICE kernels auto-download on first DTE run (requires internet).
 

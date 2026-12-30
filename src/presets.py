@@ -247,7 +247,7 @@ DTE_PRESETS = {
     #   - 18 m ground station @ 60% eff (commercial/NSN-class rather than DSN 34 m)
     #   - T_sys 100 K, Eb/N0 3 dB, ~5 dB implementation loss (same derating as ka_band)
     # Performance: ~455 Mbps @ 406,000 km (apogee), higher at perigee. Uncapped: no
-    # modem/rate ceiling is modelled (see prelim_recs.md §4 item 5).
+    # modem/rate ceiling is modelled (see TODOS.md §4 item 5).
     "ka_lunar_dte": LinkParams(
         wavelength_m=0.01153,  # 26 GHz (c / 26e9)
         tx_power_w=5.0,  # small-sat Ka SSPA

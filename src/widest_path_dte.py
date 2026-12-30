@@ -395,7 +395,7 @@ def run(
 ) -> None:
     """relays: subset of RELAY_NODES included in routing (others are ignored)."""
     ensure_spice_initialized()
-    mars_R_km = _moon_mean_radius_km()
+    moon_R_km = _moon_mean_radius_km()
     mc = mc_settings_default()
     rng = np.random.default_rng(MC_RANDOM_SEED)
 
@@ -452,7 +452,7 @@ def run(
             {"Hub_A": hub_a_mars, "Hub_B": hub_b_mars},
             mars_km,
             earth_km,
-            mars_R_km,
+            moon_R_km,
         )
 
         # Node positions in heliocentric frame
@@ -468,7 +468,7 @@ def run(
         }
 
         # Build rate cache once per timestep -- reused across all MC samples
-        rate_cache = build_rate_cache(node_pos, exclusion_deg, mars_km, mars_R_km)
+        rate_cache = build_rate_cache(node_pos, exclusion_deg, mars_km, moon_R_km)
 
         # Deterministic best path (all nodes available, occultation applied per hop)
         det_rate, det_path = widest_path_rate_bps(

@@ -1,4 +1,4 @@
-# Preliminary Recommendations: Adapting `mars-satellite-model` for a Lunar Trade Study
+# TODOs: Adapting `mars-satellite-model` for a Lunar Trade Study
 
 ### Refactors Beyond Basic Functionality
 
@@ -32,7 +32,7 @@
 ---
 
 **Repo assessed:** `R3/lunar-trade-study/` (fork of C. Lieberman's `mars-satellite-model`, commit `b7ac7ac`)
-**Date:** 2026-12-22
+**Date:** 2026-12-22 (last updated 2026-12-29)
 **Scope:** What has to change for the tool to survey (1) CR3BP halo/NRHO orbits for CPNT, (2) low-maintenance frozen lunar orbits, (3) orbits that use the irregular lunar gravity field, and (4) the comms (orbiter–orbiter, orbiter–base, orbiter–rover, orbiter–Earth) and imaging performance of each architecture.
 
 All file references are relative to `lunar-trade-study/`.
@@ -42,7 +42,7 @@ All file references are relative to `lunar-trade-study/`.
 ## 1. Bottom line
 
 1. **The "Lagrange relay" cannot be reused for halo orbits.** `src/widest_path_dte.py:121-132` places Sun–Mars and Sun–Earth **L4/L5** relays by rotating each planet's SPICE position ±60° about the ecliptic pole. There are no dynamics, no L1/L2, and no Earth–Moon system. It is a standalone heliocentric trunk analysis, and `main.py` never imports it (`configurations/meliora-reference/legrange.yaml` is an ordinary Keplerian shell at 17,031 km). Treat it as reference for the *widest-path relay-chain idea* and retire the rest.
-2. **Every orbit in the pipeline is two-body Keplerian** (now around the Moon on `chore/basic-lunar-refactor`; originally Mars). `src/orbit_utils.py:12-20` calls `Orbit.from_classical(Moon, Moon.R + altitude_km, ...)`, and it is propagated with poliastro's default two-body propagator in **three duplicated loops**:
+2. **Every orbit in the pipeline is two-body Keplerian** (now around the Moon on `main`; originally Mars). `src/orbit_utils.py:12-20` calls `Orbit.from_classical(Moon, Moon.R + altitude_km, ...)`, and it is propagated with poliastro's default two-body propagator in **three duplicated loops**:
    - `roi_coverage.py:254-266`
    - `isl_performance.py:162-186`
    - `dte_performance.py:291-316`
@@ -99,7 +99,7 @@ Each one would silently corrupt a lunar study. Most are cheap to fix and belong 
    - What happens: both use "now" (`roi_coverage.py:250`, `isl_performance.py:278`). Only DTE uses a fixed SPICE epoch.
    - Why it matters more here: lunar work needs one fixed epoch everywhere, because Earth/Sun geometry, libration, and Moon-fixed gravity all depend on it.
 
-4. ~~**The radius and day length are defined in several places, with disagreeing values.**~~ *Resolved on `chore/basic-lunar-refactor`: `constants.py` is the single source (`MOON_RADIUS_KM`, `LUNAR_DAY_SECONDS`, `MOON_ROT_RATE_RAD_S`), and it matches poliastro `Moon.R` and SPICE `bodvrd`. The `CentralBody` object is still §4 item 1.*
+4. ~~**The radius and day length are defined in several places, with disagreeing values.**~~ *Resolved on `main`: `constants.py` is the single source (`MOON_RADIUS_KM`, `LUNAR_DAY_SECONDS`, `MOON_ROT_RATE_RAD_S`), and it matches poliastro `Moon.R` and SPICE `bodvrd`. The `CentralBody` object is still §4 item 1.*
 5. **The PNT ENU frame is fixed in inertial space. This is an existing bug, not just a lunar concern.**
    - `pnt_performance.py:329` computes E/N/U once at t=0, from the centre site, and uses it for all four ROI users.
    - The site, however, rotates in the inertial frame (`roi_coverage.py:147`).
@@ -153,7 +153,7 @@ Difficulty is relative. Tiers are ordered easiest to hardest, and so are the ite
 - **Change:**
   - Create one `CentralBody` object holding μ = 4902.800 km³/s², R = 1737.4 km, sidereal rotation 27.3217 d, the SPICE ID (`MOON`/301), and the body-fixed frame name.
   - Route the constants in `constants.py` (`MOON_RADIUS_KM`, `LUNAR_DAY_SECONDS`, `MOON_ROT_RATE_RAD_S`) through it.
-  - *(Done on `chore/basic-lunar-refactor`: SPICE now uses `bodvrd("MOON")` and a Moon-centred Earth vector, the constants are lunar and live in `constants.py`, and the YAML time keys are `duration_lunar_days` / `steps_lunar_days`. What remains is the object itself.)*
+  - *(Done on `main`: SPICE now uses `bodvrd("MOON")` and a Moon-centred Earth vector, the constants are lunar and live in `constants.py`, and the YAML time keys are `duration_lunar_days` / `steps_lunar_days`. What remains is the object itself.)*
   - Do the §3 fixes here.
 - **Unknowns:** none of substance. Decide whether the study needs a Moon-fixed frame (yes, if items 11–14 are in scope; see item 8).
 

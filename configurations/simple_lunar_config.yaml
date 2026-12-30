@@ -1,4 +1,4 @@
-# config1.yaml
+# simple_lunar_config.yaml
 mode: manual   # options: "manual" or "sweep"
 sim_settings:
   emin_deg: 15.0        # Minimum elevation angle (degrees)

@@ -1,13 +1,13 @@
 # pnt_performance.py
 """
-PNT performance via static constrained LS (ENU) for Mars.
+PNT performance via static constrained LS (ENU) for the Moon.
 
 Computes per-user, per-timestep position accuracy (sigma_2D, sigma_3D) following the
 same pattern as prox_performance.py.
 
 Key assumptions:
 - CSAC clock (no clock bias state) - state is [E,N,U] only
-- Mars thin atmosphere (~0.6% Earth) - no elevation-dependent weighting
+- No atmosphere - no elevation-dependent weighting
 - DEM vertical prior augments horizontal geometry
 - Elevation mask (from coverage) handles terrain blockage
 
@@ -75,7 +75,7 @@ class PntMetrics:
 def _east_north_up(
     lat_deg: float, lon_deg_e: float
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """ENU basis at site. Mars-centered inertial to local topocentric."""
+    """ENU basis at site. Moon-centered inertial to local topocentric."""
     lat = np.deg2rad(lat_deg)
     lon = np.deg2rad(lon_deg_e % 360.0)
     up = np.array(
@@ -104,10 +104,10 @@ def _build_H_R_moon(
     eh_enu: List[np.ndarray], sigma_range_m: float
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Build H (geometry) and R (measurement covariance) for Mars PNT.
+    Build H (geometry) and R (measurement covariance) for lunar PNT.
 
-    Mars atmosphere is ~0.6% Earth density with negligible tropospheric delay
-    (~1.4 cm zenith vs ~2.3 m on Earth). No elevation weighting needed.
+    The Moon has no atmosphere, so there is no tropospheric delay and no
+    elevation weighting is needed.
 
     Assumes CSAC: state is [E,N,U], no clock bias. Each H row is LOS unit vector.
     """
@@ -474,7 +474,7 @@ def _save_metrics_csv(out_path: Path, rows: List[PntMetrics], config_name: str) 
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="Compute PNT accuracy metrics via static constrained LS (ENU) for Mars."
+        description="Compute PNT accuracy metrics via static constrained LS (ENU) for the Moon."
     )
     p.add_argument("config_file", type=str, help="Path to YAML constellation config")
     p.add_argument(

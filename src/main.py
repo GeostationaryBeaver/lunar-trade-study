@@ -1,6 +1,6 @@
 # main.py
 """
-Main orchestrator for Mars constellation trade study.
+Main orchestrator for lunar constellation trade study.
 
 Evaluates all constellations in a YAML config using Monte Carlo simulation,
 computing metrics from:
@@ -807,7 +807,7 @@ def _save_results_csv(
 
 def _parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(
-        description="Run Monte Carlo trade study for Mars constellation architectures."
+        description="Run Monte Carlo trade study for lunar constellation architectures."
     )
     p.add_argument("config", type=str, help="YAML configuration file")
     p.add_argument("--quiet", action="store_true", help="Suppress per-sample warnings")
@@ -874,7 +874,7 @@ def main() -> None:
 
     # Print run info
     print("=" * 60)
-    print("Mars Constellation Trade Study")
+    print("Lunar Constellation Trade Study")
     print("=" * 60)
     print(f"Config: {cfg_path.name}")
     print(f"Constellations: {n_constellations}")

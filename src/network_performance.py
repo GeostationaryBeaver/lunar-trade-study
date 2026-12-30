@@ -1,5 +1,5 @@
 """
-network_performance.py -- Mars relay network throughput via prox + ISL
+network_performance.py -- lunar relay network throughput via prox + ISL
 
 Goal
 ----
@@ -80,7 +80,7 @@ class ConstellationNetworkMetrics:
     timesteps: int
     threshold_mbps: float  # Same threshold for both user-to-user and user-to-DTE
 
-    # User-to-User relay metrics (local Mars communications)
+    # User-to-User relay metrics (local lunar communications)
     user_to_user_mean_mbps: float
     user_to_user_p5_mbps: float
     user_to_user_p50_mbps: float

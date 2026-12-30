@@ -170,7 +170,6 @@ Line numbers below refer to `b7ac7ac` unless marked otherwise. The structure is 
   - DTE: epoch 2024-01-01, 1 lunar day at 0.0005-lunar-day steps (about 1,180 s), `best_link`.
   - Spacecraft `SAT_1`: bus `XL` (lowercased by the loader), prox `ka_band`, crosslink `optical` × 1, DTE `ka_lunar_dte`, PNT `gnss_10m`.
   - One shell: 500 km, e 0.001, i 85°, Walker 3×5 F=1, 15 satellites.
-  - Its header comment still says `# config1.yaml`.
 - **`configurations/meliora-reference/`.** The original 116 Mars configs, left **deliberately unmodified** at the user's request. They use the old sols keys, so they **will not load** on the current code.
 
 ### 4.5 Validation and sanity check
@@ -194,7 +193,7 @@ Line numbers below refer to `b7ac7ac` unless marked otherwise. The structure is 
   - `results/isl_runs/` is a regenerable cache. Locally it holds stale `*sol_*` NPZs next to the `*ld_*` ones.
   - `.cache/` is **not** ignored.
 - **Removed:** `for_teammate_tradespace/`, all Mars result CSVs, generated plot outputs, and the workspace file.
-- **README.** New "Revisions from forked Repo" and "Key Packages" sections at the top. The old Mars README follows below a "PREVIOUS README" header, kept as reference; its examples still cite `configurations/config1.yaml`, which has moved.
+- **README.** New "Revisions from forked Repo" and "Key Packages" sections at the top. The old Mars README follows below a "PREVIOUS README" header, kept as reference; its run examples now use `configurations/simple_lunar_config.yaml`.
 
 ---
 
@@ -202,20 +201,15 @@ Line numbers below refer to `b7ac7ac` unless marked otherwise. The structure is 
 
 These are small things found during the summary that are **not** tracked in `TODOS.md`:
 
-- `src/presets.py:250` comment cites "prelim_recs.md §4 item 5". It should cite `TODOS.md`.
-- `TODOS.md` still names the branch `chore/basic-lunar-refactor` in three places. The work now lives on `chore/invasive-refactor` and `main`. Its title is still "Preliminary Recommendations…", and its header date is still 2026-12-22.
-- The old README "## Requirements" line duplicates Key Packages, and its run examples point to moved configs.
-- `simple_lunar_config.yaml` header comment says `# config1.yaml`.
-- `widest_path_dte.py:398` assigns the Moon radius to a variable still named `mars_R_km`.
+- `widest_path_dte.py:398` gets the **Moon** radius (`moon_R_km`) but passes it to Mars occultation checks (`blocked_by_mars`, `hub_occultation_mask`), so the module's occultation results are wrong. Fix or retire it with the module (TODOS "Mars-only legacy modules").
 - Remaining Mars references (`grep -i mars`):
   - `widest_path_dte.py`: about 56 hits, all Mars logic.
   - `presets.py`: dust bins and the mass regression.
   - `cost.py`: orbit insertion and Mars-transfer launch limits.
   - `throughput.py`: `MARS_DUST_DIELECTRIC`.
   - `monte_carlo.py`: dust.
-  - `network_performance.py`: the `MARS_DUST_BINS` import and use (`:60`, `:298`), and docstrings.
-  - `pnt_performance.py`: docstrings, and the argparse description "…for Mars" (`:477`).
-  - `main.py`: imports `MARS_DUST_BINS`, and the argparse description and banner still say "Mars Constellation Trade Study".
+  - `network_performance.py`: the `MARS_DUST_BINS` import and use (`:60`, `:298`), and two docstrings that name it (`:38`, `:293`).
+  - `main.py`: the `MARS_DUST_BINS` import.
   - `plot/plot_lagrange_geometry.py`.
 - Areostationary assumptions (17,031 km), which `grep mars` misses: `plot/classify_archetypes.py`, `dte_trades.py`, `comms_trades.py`, `csv_to_variants.py`.
 
