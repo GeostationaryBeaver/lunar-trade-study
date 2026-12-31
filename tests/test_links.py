@@ -14,7 +14,7 @@ from constellation import load_from_yaml_auto
 from dte_performance import _copy_with_margin
 from monte_carlo import MonteCarloSettings
 from presets import CROSSLINK_PRESETS, DTE_PRESETS, PROXIMITY_PRESETS
-from throughput import estimate_data_rate
+from throughput import combine_link_params, estimate_data_rate
 
 CONFIG = ROOT / "configurations" / "simple_lunar_config.yaml"
 KA = CROSSLINK_PRESETS["ka_band"]
@@ -80,3 +80,50 @@ def test_dte_margin_copy_keeps_cap_and_other_fields():
 def test_presets_without_an_agreed_cap_stay_uncapped():
     for name in ("uhf_electra", "x_band", "x_band_compact", "optical"):
         assert PROXIMITY_PRESETS[name].max_rate_bps is None
+
+
+# ---------------------------- Mixed terminals ----------------------------
+
+
+def test_identical_terminals_reproduce_the_single_preset():
+    for p in CROSSLINK_PRESETS.values():
+        assert combine_link_params(p, p) == p
+
+
+def test_direction_uses_receiver_aperture_and_noise():
+    big = replace(
+        KA, tx_effective_aperture_m2=1.0, rx_effective_aperture_m2=1.0,
+        noise_temp_K=100.0, required_ebn0_db=1.0, max_rate_bps=None,
+    )
+    small = replace(
+        KA, tx_effective_aperture_m2=0.1, rx_effective_aperture_m2=0.2,
+        noise_temp_K=400.0, required_ebn0_db=1.0, max_rate_bps=None,
+    )
+    base = rate(1e7, small)  # Tx 0.1 m2, Rx 0.2 m2, 400 K
+    # small -> big: 5x the receive aperture and a quarter of the noise.
+    assert rate(1e7, combine_link_params(small, big)) == pytest.approx(20 * base)
+    # big -> small: 10x the transmit aperture into the small receiver.
+    assert rate(1e7, combine_link_params(big, small)) == pytest.approx(10 * base)
+
+
+def test_optical_direction_uses_receiver_sensitivity():
+    dull = replace(OPTICAL, photons_per_bit=230.0, max_rate_bps=None)
+    sharp = replace(OPTICAL, max_rate_bps=None)
+    assert rate(1e9, combine_link_params(sharp, dull)) == pytest.approx(rate(1e9, sharp) / 10)
+    assert rate(1e9, combine_link_params(dull, sharp)) == pytest.approx(rate(1e9, sharp))
+
+
+def test_cap_is_the_lower_end():
+    slow, none = replace(OPTICAL, max_rate_bps=2e9), replace(OPTICAL, max_rate_bps=None)
+    assert combine_link_params(OPTICAL, slow).max_rate_bps == 2e9
+    assert combine_link_params(slow, OPTICAL).max_rate_bps == 2e9
+    assert combine_link_params(none, slow).max_rate_bps == 2e9
+    assert combine_link_params(none, none).max_rate_bps is None
+
+
+def test_incompatible_bands_have_no_link():
+    x_band = replace(KA, wavelength_m=0.0357)
+    for a, b in [(KA, OPTICAL), (KA, x_band)]:
+        assert combine_link_params(a, b) is None
+        assert combine_link_params(b, a) is None
+    assert combine_link_params(KA, replace(KA, wavelength_m=KA.wavelength_m * 1.04))

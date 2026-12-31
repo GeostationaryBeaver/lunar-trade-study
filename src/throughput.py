@@ -1,8 +1,47 @@
 import math
+from dataclasses import replace
+from typing import Optional
 
 # throughput.py
 from constants import C, BOLTZMANN_CONSTANT, PLANCK_CONSTANT
 from presets import LinkParams
+
+
+# Two terminals can only talk if their wavelengths agree within this fraction.
+BAND_TOLERANCE = 0.05
+
+
+def combine_link_params(tx: LinkParams, rx: LinkParams) -> Optional[LinkParams]:
+    """
+    Link budget for one direction of a link between two different terminals.
+
+    Returns None if the terminals are incompatible: one RF and one optical, or
+    wavelengths that differ by more than BAND_TOLERANCE.
+
+    Which end each term comes from:
+        - transmitter: power, transmit aperture, wavelength, derating
+        - receiver: receive aperture, noise temperature and required Eb/N0 (RF),
+          photons per bit (optical)
+        - both: max_rate_bps is the lower of the two ends' caps
+
+    Derating is one lumped loss for the whole link, so taking both ends' values
+    would count it twice. For identical terminals the result equals the input.
+    """
+    if (tx.photons_per_bit is None) != (rx.photons_per_bit is None):
+        return None
+    longest = max(tx.wavelength_m, rx.wavelength_m)
+    if abs(tx.wavelength_m - rx.wavelength_m) > BAND_TOLERANCE * longest:
+        return None
+
+    caps = [p.max_rate_bps for p in (tx, rx) if p.max_rate_bps is not None]
+    return replace(
+        tx,
+        rx_effective_aperture_m2=rx.rx_effective_aperture_m2,
+        noise_temp_K=rx.noise_temp_K,
+        required_ebn0_db=rx.required_ebn0_db,
+        photons_per_bit=rx.photons_per_bit,
+        max_rate_bps=min(caps) if caps else None,
+    )
 
 
 def _apply_rate_cap(data_rate_bps: float, p: LinkParams) -> float:

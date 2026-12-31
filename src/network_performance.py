@@ -55,7 +55,7 @@ from ephemeris import (
     satellite_ids,
 )
 from presets import PROXIMITY_PRESETS, CROSSLINK_PRESETS, LinkParams
-from throughput import estimate_data_rate
+from throughput import combine_link_params, estimate_data_rate
 from isl_performance import export_isl_primitives
 
 
@@ -515,9 +515,12 @@ def run_network_throughput_for_constellation(
                 d_km = float(rng_t[i, j])
                 if d_km <= 0.0:
                     continue
+                lp_ij = combine_link_params(tx=lp_i, rx=cross_params_by_sat[sat_j])
+                if lp_ij is None:
+                    continue
                 res = estimate_data_rate(
                     distance_m=d_km * 1e3,
-                    p=lp_i,
+                    p=lp_ij,
                     additional_losses_db=isl_losses_db,
                 )
                 cap_bps = float(res.get("data_rate_bps", 0.0))
