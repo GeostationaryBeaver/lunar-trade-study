@@ -6,7 +6,7 @@ Refactored to support both CLI usage and Monte Carlo integration via main.py.
 
 Key features:
 - SPICE kernels for Earth position relative to the Moon
-- Lunar spherical horizon occultation check
+- Range and lunar occultation computed from each satellite to Earth's centre
 - Supports best_link, per_sat, sum selection rules
 - No atmospheric/dust effects (the Moon has no atmosphere)
 
@@ -111,18 +111,16 @@ def _moon_mean_radius_km() -> float:
     return (a * b * c) ** (1.0 / 3.0)
 
 
-def _earth_direction_and_range_from_moon(et: float) -> Tuple[np.ndarray, float]:
+def _earth_positions_km(times_et: np.ndarray) -> np.ndarray:
     """
-    Get unit vector Moon -> Earth and range in km at epoch ET.
+    Earth's apparent position from the Moon's centre at each time, (T, 3) km in J2000.
 
-    Returns:
-        (u_earth, dist_km): unit vector and distance
+    LT+S corrects for the 1.3 s light time and for stellar aberration (about 20
+    arcsec). Each satellite's own small aberration (about 1 arcsec) is ignored.
     """
     ensure_spice_initialized()
-    state, _lt = sp.spkezr("EARTH", et, INERTIAL_FRAME, ABERRATION, "MOON")
-    vec_km = np.array(state[:3], dtype=float)
-    dist_km = float(np.linalg.norm(vec_km))
-    return vec_km / dist_km, dist_km
+    pos, _ = sp.spkpos("EARTH", times_et, INERTIAL_FRAME, ABERRATION, "MOON")
+    return np.asarray(pos, dtype=float).reshape(-1, 3)
 
 
 # ---------------------------- Geometry ----------------------------
@@ -135,7 +133,9 @@ def _los_mask_spherical(
     emin_deg: float,
 ) -> np.ndarray:
     """
-    Check line-of-sight to Earth for satellites.
+    Check line-of-sight to a target so distant that its rays are parallel.
+
+    Only widest_path_dte.py uses this. For the Moon, use earth_visibility_mask.
 
     Args:
         r_km: (S, 3) satellite positions in the central-body-centered frame
@@ -162,6 +162,61 @@ def _los_mask_spherical(
     # Earth is hidden when the satellite-to-Earth ray points within (theta + e) of nadir,
     # i.e. angle(-r_hat, u_earth) < theta + e  <=>  cos_alpha < -cos_thresh
     return cos_alpha >= -cos_thresh
+
+
+def _earth_visibility(
+    r_sat_km: np.ndarray, r_earth_km: np.ndarray, body_R_km: float, emin_deg: float
+) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Earth visibility and range from each satellite.
+
+    Args:
+        r_sat_km: (T, N, 3) Moon-centred satellite positions
+        r_earth_km: (T, 3) Moon-centred Earth positions
+        body_R_km: Moon radius
+        emin_deg: how far Earth must be above the Moon's limb, as seen from the
+            satellite. Negative values count as 0.
+
+    Returns:
+        (visible, range_km), each (T, N). Exactly emin_deg above the limb is visible.
+    """
+    to_earth = r_earth_km[:, None, :] - r_sat_km
+    range_km = np.linalg.norm(to_earth, axis=2)
+    r = np.linalg.norm(r_sat_km, axis=2)
+
+    # Angle at the satellite between the Moon's centre and Earth
+    cross = np.linalg.norm(np.cross(-r_sat_km, to_earth), axis=2)
+    earth_from_nadir = np.arctan2(cross, np.sum(-r_sat_km * to_earth, axis=2))
+    limb_from_nadir = np.arcsin(np.minimum(body_R_km / r, 1.0))
+    above_limb = earth_from_nadir - limb_from_nadir >= math.radians(max(0.0, emin_deg))
+
+    # The Moon can only block Earth from in front of it, i.e. nearer than the limb
+    limb_distance = np.sqrt(np.maximum(r**2 - body_R_km**2, 0.0))
+    outside_moon = r > body_R_km
+    return outside_moon & (above_limb | (range_km < limb_distance)), range_km
+
+
+def earth_visibility_mask(
+    sats: List[Dict[str, Any]], cov_cfg: CoverageConfig, emin_deg: float
+) -> np.ndarray:
+    """
+    Which satellites can see Earth: (T, N) bool, on the shared time grid.
+
+    Columns follow the order of `sats`. Use dte_settings.emin_deg for `emin_deg` to
+    match the DTE results. Whether a satellite has a DTE payload is not considered.
+    """
+    return _earth_links(sats, cov_cfg, emin_deg)[0]
+
+
+def _earth_links(
+    sats: List[Dict[str, Any]], cov_cfg: CoverageConfig, emin_deg: float
+) -> Tuple[np.ndarray, np.ndarray]:
+    """(visible, range_km), each (T, N), for satellites on the shared time grid."""
+    _, times_et, epoch_et = cov_cfg.time_grid()
+    r_km, _ = get_states(sats, times_et, epoch_et=epoch_et)
+    return _earth_visibility(
+        r_km, _earth_positions_km(times_et), _moon_mean_radius_km(), emin_deg
+    )
 
 
 # ---------------------------- Link budget helpers ----------------------------
@@ -215,12 +270,7 @@ def run_dte_for_constellation(
     """
     constel_id = constel.identifier
 
-    # Get Moon radius
-    moon_R_km = _moon_mean_radius_km()
-
-    # Time grid
-    _, times_et, epoch_et = cov_cfg.time_grid()
-    T = len(times_et)
+    T = cov_cfg.n_steps
 
     # Resolve DTE hardware using raw_cfg (handles MC failures via satellite_overrides)
     sats_raw = constel.to_satellite_dicts()
@@ -255,6 +305,7 @@ def run_dte_for_constellation(
     resolved = resolve_for_dte(sats_raw, allow_none=True, strict=True)
 
     # Filter to sats with DTE links
+    satellite_ids(sats_raw)  # raises on duplicate names, which the lookups below would merge
     dte_links: Dict[str, List[LinkParams]] = {}
     sats_kept: List[Dict[str, Any]] = []
 
@@ -267,6 +318,7 @@ def run_dte_for_constellation(
             sats_kept.append(s)
 
     S = len(sats_kept)
+    sat_ids = satellite_ids(sats_kept)
 
     # Handle no DTE sats case
     if S == 0:
@@ -284,8 +336,7 @@ def run_dte_for_constellation(
             samples_mbps=np.zeros(T, dtype=float),
         )
 
-    r_km, _ = get_states(sats_kept, times_et, epoch_et=epoch_et)
-    sat_ids = satellite_ids(sats_kept)
+    visible, range_km = _earth_links(sats_kept, cov_cfg, dte_settings.emin_deg)
 
     # Precompute margin
     extra_loss_lin = _extra_loss_linear_from_db(dte_settings.losses_db)
@@ -296,19 +347,16 @@ def run_dte_for_constellation(
     else:  # per_sat
         per_step_mbps = {sid: np.zeros(T, dtype=float) for sid in sat_ids}
 
-    for ti, et in enumerate(times_et):
-        u_e, dist_km = _earth_direction_and_range_from_moon(et)
-        los = _los_mask_spherical(r_km[ti], u_e, moon_R_km, dte_settings.emin_deg)
-        d_m = dist_km * 1e3
-
+    for ti in range(T):
         # Evaluate rate per sat
         per_sat_best: Dict[str, float] = {}
         for sid, links in dte_links.items():
             idx = sat_ids.index(sid)
-            if not los[idx]:
+            if not visible[ti, idx]:
                 per_sat_best[sid] = 0.0
                 continue
 
+            d_m = float(range_km[ti, idx]) * 1e3
             sat_best = 0.0
             for p in links:
                 eff_margin = (
@@ -381,12 +429,6 @@ def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
         constellations = [constellations]
     constel = constellations[0]
 
-    moon_R_km = _moon_mean_radius_km()
-
-    # Time grid
-    _, times_et, epoch_et = cov_cfg.time_grid()
-    T = len(times_et)
-
     # Resolve DTE hardware
     sats_all = constel.to_satellite_dicts()
     resolved = resolve_for_dte(sats_all, allow_none=True, strict=True)
@@ -401,18 +443,8 @@ def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
     if not sats_kept:
         return {}
 
-    r_km, _ = get_states(sats_kept, times_et, epoch_et=epoch_et)
-    sat_ids = satellite_ids(sats_kept)
-    S = len(sat_ids)
-
-    # Compute visibility
-    los_time = np.zeros((S, T), dtype=bool)
-    for ti, et in enumerate(times_et):
-        u_e, _ = _earth_direction_and_range_from_moon(et)
-        los = _los_mask_spherical(r_km[ti], u_e, moon_R_km, dte_settings.emin_deg)
-        los_time[:, ti] = los
-
-    return {sat_ids[i]: float(los_time[i].sum() / T) for i in range(S)}
+    visible = earth_visibility_mask(sats_kept, cov_cfg, dte_settings.emin_deg)
+    return dict(zip(satellite_ids(sats_kept), visible.mean(axis=0).tolist()))
 
 
 # ---------------------------- CSV output ----------------------------

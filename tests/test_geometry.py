@@ -3,6 +3,7 @@ import pytest
 import spiceypy as sp
 
 from constants import LUNAR_DAY_SECONDS, MOON_RADIUS_KM
+from dte_performance import _earth_positions_km, _earth_visibility, _los_mask_spherical, earth_visibility_mask
 from ephemeris import get_states, moon_fixed_to_j2000, utc_to_et
 from roi_coverage import (
     CoverageConfig,
@@ -147,3 +148,71 @@ def test_azimuth_is_clockwise_from_lunar_north():
     az = [step[0]["az_deg"] for step in vis[0] if step]
     assert az and min(az) > 90 and max(az) < 270
     assert np.median(np.diff(az)) < 0  # from west (270) toward east (90)
+
+
+# ---------- Earth visibility ----------
+
+EARTH = np.array([[384400.0, 0.0, 0.0]])
+
+
+def one(r_sat, emin=0.0):
+    visible, rng = _earth_visibility(np.array([[r_sat]], float), EARTH, MOON_RADIUS_KM, emin)
+    return bool(visible[0, 0]), float(rng[0, 0])
+
+
+def test_70000_km_case_worked_by_hand():
+    # Side-on: Pythagoras gives the range, not the Moon-Earth distance
+    assert one([0, 70000, 0]) == (True, pytest.approx(390721.59, abs=0.01))
+    # Near and far apolune: 384400 -/+ 70000
+    assert one([70000, 0, 0]) == (True, pytest.approx(314400.0))
+    assert one([-70000, 0, 0]) == (False, pytest.approx(454400.0))
+    # The shadow is a cone from Earth touching the Moon: asin(1737.4/384400) = 0.25897 deg,
+    # so 70000 km behind the Moon its radius is 454400 * tan(0.25897 deg) = 2053.8 km.
+    assert not one([-70000, 2050, 0])[0]
+    assert one([-70000, 2058, 0])[0]
+    # The old parallel-ray test had a 1737.4 km radius shadow and called this visible
+    old = _los_mask_spherical(np.array([[-70000.0, 1900, 0]]), np.array([1.0, 0, 0]), MOON_RADIUS_KM, 0.0)
+    assert old[0] and not one([-70000, 1900, 0])[0]
+
+
+def test_margin_is_an_angle_above_the_limb():
+    # Side-on at 70000 km: Earth is 79.68 deg from nadir and the limb 1.42 deg, so 78.26 deg
+    margin = np.degrees(np.arctan2(384400, 70000) - np.arcsin(MOON_RADIUS_KM / 70000))
+    assert margin == pytest.approx(78.26, abs=0.01)
+    assert one([0, 70000, 0], emin=margin - 1e-9)[0]
+    assert not one([0, 70000, 0], emin=margin + 1e-9)[0]
+    for y in (2050, 2058):
+        assert one([-70000, y, 0], emin=-30)[0] == one([-70000, y, 0], emin=0)[0]
+
+
+def test_matches_a_direct_segment_sphere_test():
+    rng = np.random.default_rng(0)
+    d = rng.normal(size=(20000, 3)) * [1, 0.3, 0.3]
+    r = d / np.linalg.norm(d, axis=1, keepdims=True) * rng.uniform(1740, 90000, (20000, 1))
+    seg = EARTH[0] - r
+    t = np.clip(-np.sum(r * seg, axis=1) / np.sum(seg**2, axis=1), 0, 1)
+    clear = np.linalg.norm(r + t[:, None] * seg, axis=1) > MOON_RADIUS_KM
+    visible, _ = _earth_visibility(r[None], EARTH, MOON_RADIUS_KM, 0.0)
+    np.testing.assert_array_equal(visible[0], clear)
+    assert 0 < (~clear).sum() < len(clear)
+
+
+def test_near_side_sees_earth_and_far_side_does_not():
+    cfg = cov(duration_lunar_days=1e-6)  # the epoch only
+    lons = {"near": 0.0, "far": 180.0}
+    sats = [sat(inc=0, raan=lon, name=name) for name, lon in lons.items()]
+    assert earth_visibility_mask(sats, cfg, 0.0).tolist() == [[True, False]]
+
+
+def test_low_orbit_nearly_agrees_with_parallel_rays(et0):
+    cfg = cov(duration_lunar_days=1.0, step_s=600.0)
+    sats = [sat(raan=60 * k, nu=72 * k, name=str(k)) for k in range(5)]
+    _, times, _ = cfg.time_grid()
+    r, _ = get_states(sats, times, epoch_et=times[0])
+    earth = _earth_positions_km(times)
+    old = np.array(
+        [_los_mask_spherical(a, b / np.linalg.norm(b), MOON_RADIUS_KM, 0.0) for a, b in zip(r, earth)]
+    )
+    new = earth_visibility_mask(sats, cfg, 0.0)
+    assert new.shape == old.shape == (cfg.n_steps, 5)
+    assert 0 < np.mean(new != old) < 0.005
