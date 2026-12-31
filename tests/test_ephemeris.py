@@ -5,10 +5,11 @@ import numpy as np
 import pytest
 import yaml
 
+import isl_performance as isl
 import network_performance as net
 from constants import LUNAR_DAY_SECONDS
 from dte_performance import DteSettings
-from ephemeris import MOON_MU_KM3_S2, _kepler_states, get_states, grid_steps, time_grid
+from ephemeris import MOON_MU_KM3_S2, _kepler_states, get_states, grid_steps, time_grid, utc_to_et
 from isl_performance import SatSatVisibilityOpts, compute_sat_sat_visibility
 from main import _compute_timesteps
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
@@ -91,19 +92,26 @@ def cov(**changes):
 PAIR = [sat(name="a"), sat(name="b", nu=60)]
 
 
-def test_isl_key_covers_every_geometry_input():
+def test_isl_key_covers_every_geometry_input(monkeypatch):
     a, b = PAIR
     keys = [
         net._isl_cache_key(PAIR, cov()),
         net._isl_cache_key([a, sat(name="b", nu=61)], cov()),
         net._isl_cache_key([a, sat(name="b", nu=60, argp=1)], cov()),
         net._isl_cache_key([a, sat(name="b", nu=60, raan=1)], cov()),
+        net._isl_cache_key([a, sat(name="b", nu=60, e=0.002)], cov()),
+        net._isl_cache_key([a, sat(name="b", nu=60, alt=501)], cov()),
+        net._isl_cache_key([a, sat(name="b", nu=60, inc=86)], cov()),
         net._isl_cache_key([a, sat(name="c", nu=60)], cov()),
         net._isl_cache_key([b, a], cov()),
         net._isl_cache_key(PAIR, cov(epoch="2024-01-01T00:00:01")),
         net._isl_cache_key(PAIR, cov(step_s=200.4)),
         net._isl_cache_key(PAIR, cov(duration_lunar_days=0.0101)),
     ]
+    for constant in ("GEOMETRY_VERSION", "MOON_RADIUS_KM", "MOON_MU_KM3_S2"):
+        with monkeypatch.context() as m:
+            m.setattr(net, constant, 1.0)
+            keys.append(net._isl_cache_key(PAIR, cov()))
     assert len(set(keys)) == len(keys)
 
 
@@ -114,31 +122,68 @@ def test_isl_key_ignores_payload_and_site():
     assert net._isl_cache_key(PAIR, cov(site_lat_deg=10.0, emin_deg=0.0)) == key
 
 
-def test_isl_cache_reuses_good_files_and_replaces_bad_ones(tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)
+def count_exports(monkeypatch):
     calls = []
     real = net.export_isl_primitives
-    monkeypatch.setattr(
-        net, "export_isl_primitives", lambda **k: (calls.append(1), real(**k))
-    )
+
+    def export(**kwargs):
+        calls.append(1)
+        return real(**kwargs)
+
+    monkeypatch.setattr(net, "export_isl_primitives", export)
+    return calls
+
+
+def test_isl_cache_reuses_good_files_and_replaces_bad_ones(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    calls = count_exports(monkeypatch)
     feasible, range_km, meta = net._ensure_isl_npz(PAIR, cov())
-    net._ensure_isl_npz(PAIR, cov())
+    cached = net._ensure_isl_npz(PAIR, cov())
     assert len(calls) == 1 and meta["sat_ids"] == ["a", "b"]
+    np.testing.assert_array_equal(cached[0], feasible)
+    np.testing.assert_array_equal(cached[1], range_km)
+    assert cached[2] == meta
 
     path = net._isl_npz_path_for(net._isl_cache_key(PAIR, cov()))
     good = path.read_bytes()
-    damaged = [b"", b"not a zip", good[: len(good) // 2]]
     with np.load(path) as z:
         arrays = dict(z)
-    for blob in damaged:
+    for blob in [b"", b"not a zip", good[: len(good) // 2]]:
         path.write_bytes(blob)
         again, _, _ = net._ensure_isl_npz(PAIR, cov())
         np.testing.assert_array_equal(again, feasible)
+        assert net._load_isl_npz(path, meta["cache_key"]) is not None  # repaired on disk
     # A valid file made from other inputs must not be trusted either
     arrays["meta_json"] = np.array(json.dumps({**meta, "cache_key": "other"}))
     np.savez_compressed(path, **arrays)
     net._ensure_isl_npz(PAIR, cov())
     assert len(calls) == 5
+
+
+def test_isl_result_survives_the_file_vanishing_after_the_write(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    real = isl.os.replace
+
+    def replace_then_delete(src, dst):
+        real(src, dst)
+        isl.os.remove(dst)
+
+    monkeypatch.setattr(isl.os, "replace", replace_then_delete)
+    feasible, range_km, meta = net._ensure_isl_npz(PAIR, cov())
+    assert feasible.shape == range_km.shape == (cov().n_steps, 2, 2)
+
+
+def test_threads_can_write_the_same_isl_file(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    temp_names = []
+    real = isl.os.replace
+    monkeypatch.setattr(
+        isl.os, "replace", lambda a, b: (temp_names.append(a), real(a, b))
+    )
+    for _ in range(2):
+        isl.export_isl_primitives(PAIR, cov(), "same.npz")
+    assert len(set(temp_names)) == 2
+    assert not list(tmp_path.glob("*.tmp*"))
 
 
 def test_duplicate_names_are_rejected():
@@ -174,6 +219,12 @@ def test_every_module_uses_the_same_grid():
     assert meta_isl["epoch_iso"] == "2024-01-01T00:00:00"
 
 
+def test_utc_epoch_becomes_the_right_ephemeris_time():
+    # 8765.5 days from J2000 (2000-01-01 12:00), plus TDB - UTC = 37 + 32.184 s in 2024.
+    # The periodic part of TDB stays under 2 ms.
+    assert utc_to_et("2024-01-01T00:00:00") == pytest.approx(8765.5 * 86400 + 69.184, abs=2e-3)
+
+
 def test_equivalent_epochs_are_the_same_epoch():
     assert cov(epoch="2024-01-01T05:00:00+05:00") == cov(epoch="2024-01-01T00:00:00Z") == cov()
     assert cov(epoch=yaml.safe_load("2024-01-01")) == cov()
@@ -191,11 +242,15 @@ def test_config_errors_are_clear(tmp_path):
         raw[section][key] = value
         path.write_text(yaml.safe_dump(raw))
 
-    for key in ("epoch", "duration_lunar_days", "steps_lunar_days"):
+    for key in ("epoch", "duration_lunar_days", "steps_lunar_days", "step_s", "duration_sols"):
         write("dte_settings", key, 1)
         for loader in (CoverageConfig, DteSettings):
             with pytest.raises(ValueError, match=f"Remove .*{key}.* from dte_settings"):
                 loader.from_yaml(path)
+    for key in ("steps_lunar_days", "duration_sols", "time_step_s", "epoch_utc"):
+        write("sim_settings", key, 1)
+        with pytest.raises(ValueError, match=f"Unknown sim_settings time keys.*{key}"):
+            CoverageConfig.from_yaml(path)
     write("sim_settings", "epoch", None)
     with pytest.raises(ValueError, match="Missing required sim_settings keys.*epoch"):
         CoverageConfig.from_yaml(path)

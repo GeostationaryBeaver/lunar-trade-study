@@ -39,6 +39,7 @@ from dataclasses import dataclass, fields
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
 import math
+import re
 
 import numpy as np
 from astropy.time import Time, TimeDelta
@@ -59,17 +60,23 @@ from ephemeris import (
 # ============================
 
 
-_MOVED_DTE_KEYS = ("epoch", "duration_lunar_days", "steps_lunar_days")
+_TIME_KEYS = ("epoch", "duration_lunar_days", "step_s")
 
 
-def reject_moved_time_keys(raw: Dict[str, Any]) -> None:
-    """Raise if the config still sets a separate DTE time grid."""
-    stale = [k for k in _MOVED_DTE_KEYS if k in (raw.get("dte_settings") or {})]
+def reject_stray_time_keys(raw: Dict[str, Any]) -> None:
+    """Raise if the config sets the time grid anywhere but the three sim_settings keys."""
+
+    def time_like(section: str) -> List[str]:
+        keys = map(str, raw.get(section) or {})
+        return [k for k in keys if re.search("epoch|duration|step|time", k.lower())]
+
+    grid = "sim_settings.epoch, sim_settings.duration_lunar_days and sim_settings.step_s"
+    stale = time_like("dte_settings")
     if stale:
-        raise ValueError(
-            f"Remove {stale} from dte_settings: every module now uses "
-            "sim_settings.epoch, sim_settings.duration_lunar_days and sim_settings.step_s."
-        )
+        raise ValueError(f"Remove {stale} from dte_settings: every module now uses {grid}.")
+    unknown = [k for k in time_like("sim_settings") if k not in _TIME_KEYS]
+    if unknown:
+        raise ValueError(f"Unknown sim_settings time keys {unknown}: use {grid}.")
 
 
 @dataclass(frozen=True)
@@ -97,7 +104,7 @@ class CoverageConfig:
 
         with open(path, "r") as f:
             raw = yaml.safe_load(f) or {}
-        reject_moved_time_keys(raw)
+        reject_stray_time_keys(raw)
         sim = raw.get("sim_settings") or {}
         req = {f.name for f in fields(cls)}
         missing = sorted(k for k in req if sim.get(k) is None)

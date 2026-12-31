@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Tuple, Union
-import logging, os, json
+import logging, os, json, uuid
 
 import numpy as np
 
@@ -179,9 +179,9 @@ def export_isl_primitives(
     include_tau: bool = True,
     epsilon_m: float = 1.0,
     extra_meta: Optional[Dict[str, any]] = None,
-) -> Dict[str, any]:
+) -> Tuple[Dict[str, np.ndarray], Dict[str, any]]:
     """
-    Writes NPZ with:
+    Returns (arrays, meta), after writing them to an NPZ with:
       - t_grid[T]
       - feasible[T,S,S] (optional)
       - degree[T,S]
@@ -212,7 +212,7 @@ def export_isl_primitives(
 
     os.makedirs(os.path.dirname(out_npz_path) or ".", exist_ok=True)
     # Write then rename, so an interrupted run never leaves a partial file behind
-    tmp_path = f"{out_npz_path}.{os.getpid()}.tmp.npz"
+    tmp_path = f"{out_npz_path}.{uuid.uuid4().hex}.tmp.npz"
     try:
         np.savez_compressed(tmp_path, **payload)
         os.replace(tmp_path, out_npz_path)
@@ -230,4 +230,4 @@ def export_isl_primitives(
         meta["shape"]["T"],
         meta["shape"]["S"],
     )
-    return meta
+    return payload, meta

@@ -159,18 +159,18 @@ def _ensure_isl_npz(
     npz_path = _isl_npz_path_for(cache_key)
 
     cached = _load_isl_npz(npz_path, cache_key)
-    if cached is None:
-        print(f"[network] Generating ISL primitives at {npz_path}")
-        export_isl_primitives(
-            sat_dicts=sats_raw,
-            cfg=cov_cfg,
-            out_npz_path=str(npz_path),
-            extra_meta={"cache_key": cache_key},
-        )
-        cached = _load_isl_npz(npz_path, cache_key)
-        if cached is None:
-            raise RuntimeError(f"Could not read back the ISL file just written: {npz_path}")
-    return cached
+    if cached is not None:
+        return cached
+
+    print(f"[network] Generating ISL primitives at {npz_path}")
+    arrays, meta = export_isl_primitives(
+        sat_dicts=sats_raw,
+        cfg=cov_cfg,
+        out_npz_path=str(npz_path),
+        extra_meta={"cache_key": cache_key},
+    )
+    # Use the arrays in memory: another process may already have removed the file
+    return arrays["feasible"], arrays["range_km"], meta
 
 
 # ---------------------------------------------------------------------------

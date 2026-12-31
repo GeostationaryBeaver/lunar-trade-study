@@ -39,7 +39,7 @@ from ephemeris import (  # SPICE names are re-exported for widest_path_dte.py an
 )
 from throughput import estimate_data_rate
 from presets import LinkParams
-from roi_coverage import CoverageConfig, reject_moved_time_keys
+from roi_coverage import CoverageConfig, reject_stray_time_keys
 
 # ---------------------------- Constants ----------------------------
 
@@ -60,7 +60,7 @@ class DteSettings:
     @classmethod
     def from_yaml(cls, cfg_path: Path) -> "DteSettings":
         raw = yaml.safe_load(Path(cfg_path).read_text()) or {}
-        reject_moved_time_keys(raw)
+        reject_stray_time_keys(raw)
         dte = raw.get("dte_settings") or {}
 
         emin = float(dte.get("emin_deg", 0.0))
