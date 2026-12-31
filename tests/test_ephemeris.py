@@ -3,11 +3,15 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
 import network_performance as net
 from constants import LUNAR_DAY_SECONDS
-from ephemeris import MOON_MU_KM3_S2, _kepler_states, get_states
-from roi_coverage import CoverageConfig
+from dte_performance import DteSettings
+from ephemeris import MOON_MU_KM3_S2, _kepler_states, get_states, grid_steps, time_grid
+from isl_performance import SatSatVisibilityOpts, compute_sat_sat_visibility
+from main import _compute_timesteps
+from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 
 REFERENCE = json.loads(
     (Path(__file__).parent / "data" / "kepler_reference_states.json").read_text()
@@ -79,6 +83,7 @@ def cov(**changes):
         site_lat_deg=-85.0,
         site_lon_deg_e=0.0,
         ROI=500.0,
+        epoch="2024-01-01T00:00:00",
     )
     return CoverageConfig(**{**base, **changes})
 
@@ -95,6 +100,7 @@ def test_isl_key_covers_every_geometry_input():
         net._isl_cache_key([a, sat(name="b", nu=60, raan=1)], cov()),
         net._isl_cache_key([a, sat(name="c", nu=60)], cov()),
         net._isl_cache_key([b, a], cov()),
+        net._isl_cache_key(PAIR, cov(epoch="2024-01-01T00:00:01")),
         net._isl_cache_key(PAIR, cov(step_s=200.4)),
         net._isl_cache_key(PAIR, cov(duration_lunar_days=0.0101)),
     ]
@@ -139,3 +145,60 @@ def test_duplicate_names_are_rejected():
     twins = [sat(name="a"), sat(name="a", nu=60)]
     with pytest.raises(ValueError, match="Duplicate satellite names"):
         net._isl_cache_key(twins, cov())
+
+
+# ---------- epoch and time grid ----------
+
+CONFIG = "configurations/simple_lunar_config.yaml"
+
+
+def test_grid_length_is_exact_for_awkward_steps():
+    # 0.1 * 3 / 0.1 is 3.0000000000000004, and arange(0, n*step, step) can gain a point
+    assert grid_steps(0.1 * 3, 0.1) == 3
+    assert grid_steps(1000.0, 300.0) == 4
+    assert grid_steps(10.0, 200.0) == 1
+    for step in (0.1, 0.3, 7.7, 200.4):
+        for n in (1, 3, 1000, 11803):
+            t = time_grid(n * step, step)
+            assert len(t) == n and t[-1] == (n - 1) * step
+
+
+def test_every_module_uses_the_same_grid():
+    cfg = cov(duration_lunar_days=0.0123, step_s=133.3)
+    vis, times, meta = simulate_visible_ephemerides_roi(PAIR, cfg)
+    opts = SatSatVisibilityOpts(materialize=True)
+    (feasible, _, _), t_isl, meta_isl = compute_sat_sat_visibility(PAIR, cfg, opts=opts)
+    n = _compute_timesteps(cfg)
+    assert len(vis[0]) == len(times) == len(t_isl) == len(feasible) == n
+    assert times[0].isot == "2024-01-01T00:00:00.000"
+    assert meta_isl["epoch_iso"] == "2024-01-01T00:00:00"
+
+
+def test_equivalent_epochs_are_the_same_epoch():
+    assert cov(epoch="2024-01-01T05:00:00+05:00") == cov(epoch="2024-01-01T00:00:00Z") == cov()
+    assert cov(epoch=yaml.safe_load("2024-01-01")) == cov()
+    for bad in ("soon", 2024, True):
+        with pytest.raises(ValueError, match="epoch"):
+            cov(epoch=bad)
+
+
+def test_config_errors_are_clear(tmp_path):
+    good = yaml.safe_load(Path(CONFIG).read_text())
+    path = tmp_path / "c.yaml"
+
+    def write(section, key, value):
+        raw = json.loads(json.dumps(good))
+        raw[section][key] = value
+        path.write_text(yaml.safe_dump(raw))
+
+    for key in ("epoch", "duration_lunar_days", "steps_lunar_days"):
+        write("dte_settings", key, 1)
+        for loader in (CoverageConfig, DteSettings):
+            with pytest.raises(ValueError, match=f"Remove .*{key}.* from dte_settings"):
+                loader.from_yaml(path)
+    write("sim_settings", "epoch", None)
+    with pytest.raises(ValueError, match="Missing required sim_settings keys.*epoch"):
+        CoverageConfig.from_yaml(path)
+    write("sim_settings", "step_s", 0)
+    with pytest.raises(ValueError, match="step_s must be > 0"):
+        CoverageConfig.from_yaml(path)

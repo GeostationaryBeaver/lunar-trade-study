@@ -11,6 +11,8 @@ SPICE kernel loading also lives here because every geometry module depends on it
 
 from __future__ import annotations
 
+import math
+from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -108,6 +110,53 @@ def ensure_spice_initialized() -> None:
         _SPICE_INITIALIZED = True
     except Exception as e:
         raise RuntimeError(f"Failed to load SPICE kernels: {e}")
+
+
+# ---------------------------- Time grid ----------------------------
+
+
+def normalize_epoch_utc(epoch: Any) -> str:
+    """
+    ISO UTC string without an offset, from a string or a YAML date/time.
+
+    A time without an offset is taken as UTC; one with an offset is converted.
+    """
+    if isinstance(epoch, str):
+        try:
+            epoch = datetime.fromisoformat(epoch.strip())
+        except ValueError as e:
+            raise ValueError(f"epoch is not an ISO date/time: {epoch!r}") from e
+    elif isinstance(epoch, date) and not isinstance(epoch, datetime):
+        epoch = datetime(epoch.year, epoch.month, epoch.day)
+    elif not isinstance(epoch, datetime):
+        raise ValueError(f"epoch must be an ISO UTC date/time, got {epoch!r}")
+    if epoch.tzinfo is not None:
+        epoch = epoch.astimezone(timezone.utc).replace(tzinfo=None)
+    return epoch.isoformat()
+
+
+def grid_steps(duration_s: float, step_s: float) -> int:
+    """Number of time steps, ceil(duration / step), ignoring floating-point noise."""
+    ratio = duration_s / step_s
+    nearest = round(ratio)
+    if nearest >= 1 and math.isclose(ratio, nearest, rel_tol=1e-9):
+        return nearest
+    return math.ceil(ratio)
+
+
+def time_grid(duration_s: float, step_s: float) -> np.ndarray:
+    """
+    Seconds since the epoch: 0, step, 2*step, ... up to but not including `duration_s`.
+
+    Every module uses this grid, so index k means the same instant everywhere.
+    """
+    return np.arange(grid_steps(duration_s, step_s)) * float(step_s)
+
+
+def utc_to_et(epoch_utc: str) -> float:
+    """SPICE ET (seconds past J2000 TDB) of a UTC epoch."""
+    ensure_spice_initialized()
+    return float(sp.utc2et(epoch_utc))
 
 
 # ---------------------------- Satellites ----------------------------

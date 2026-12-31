@@ -112,6 +112,7 @@ def _isl_cache_key(sats_raw: List[Dict[str, Any]], cov_cfg: CoverageConfig) -> s
     content = {
         "version": GEOMETRY_VERSION,
         "body": [MOON_RADIUS_KM, MOON_MU_KM3_S2],
+        "epoch": cov_cfg.epoch,
         "duration_lunar_days": float(cov_cfg.duration_lunar_days),
         "step_s": float(cov_cfg.step_s),
         "sats": list(zip(satellite_ids(sats_raw), map(orbit_elements, sats_raw))),

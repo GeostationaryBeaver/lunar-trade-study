@@ -35,7 +35,7 @@ Notes
 
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, fields
 from typing import Any, Dict, Iterable, List, Optional, Tuple, Union
 
 import math
@@ -44,21 +44,51 @@ import numpy as np
 from astropy.time import Time, TimeDelta
 
 from constants import MOON_RADIUS_KM, LUNAR_DAY_SECONDS, MOON_ROT_RATE_RAD_S
-from ephemeris import get_states, satellite_ids
+from ephemeris import (
+    get_states,
+    grid_steps,
+    normalize_epoch_utc,
+    satellite_ids,
+    time_grid,
+    utc_to_et,
+)
 
 # ============================
 # Config
 # ============================
 
 
+_MOVED_DTE_KEYS = ("epoch", "duration_lunar_days", "steps_lunar_days")
+
+
+def reject_moved_time_keys(raw: Dict[str, Any]) -> None:
+    """Raise if the config still sets a separate DTE time grid."""
+    stale = [k for k in _MOVED_DTE_KEYS if k in (raw.get("dte_settings") or {})]
+    if stale:
+        raise ValueError(
+            f"Remove {stale} from dte_settings: every module now uses "
+            "sim_settings.epoch, sim_settings.duration_lunar_days and sim_settings.step_s."
+        )
+
+
 @dataclass(frozen=True)
 class CoverageConfig:
+    """The sim_settings that define the geometry: time grid, site and elevation mask."""
+
     emin_deg: float  # min elevation mask (deg)
     duration_lunar_days: float  # simulation duration (lunar sidereal days)
     step_s: float  # time step (seconds)
     site_lat_deg: float  # landing site latitude (deg)
     site_lon_deg_e: float  # landing site longitude East (deg)
     ROI: float  # ROI radius (km)
+    epoch: str  # start of the time grid (ISO UTC); orbital elements hold here
+
+    def __post_init__(self) -> None:
+        for name in ("duration_lunar_days", "step_s"):
+            value = float(getattr(self, name))
+            if not (math.isfinite(value) and value > 0.0):
+                raise ValueError(f"sim_settings.{name} must be > 0, got {value}")
+        object.__setattr__(self, "epoch", normalize_epoch_utc(self.epoch))
 
     @classmethod
     def from_yaml(cls, path: str) -> "CoverageConfig":
@@ -66,12 +96,27 @@ class CoverageConfig:
 
         with open(path, "r") as f:
             raw = yaml.safe_load(f) or {}
-        sim = raw.get("sim_settings", {})
-        req = set(asdict(cls(0, 0, 0, 0, 0, 0)).keys())
-        missing = req - set(sim.keys())
+        reject_moved_time_keys(raw)
+        sim = raw.get("sim_settings") or {}
+        req = {f.name for f in fields(cls)}
+        missing = sorted(k for k in req if sim.get(k) is None)
         if missing:
             raise ValueError(f"Missing required sim_settings keys: {missing}")
         return cls(**{k: sim[k] for k in req})
+
+    @property
+    def duration_s(self) -> float:
+        return float(self.duration_lunar_days) * LUNAR_DAY_SECONDS
+
+    @property
+    def n_steps(self) -> int:
+        return grid_steps(self.duration_s, float(self.step_s))
+
+    def time_grid(self) -> Tuple[np.ndarray, np.ndarray, float]:
+        """(seconds since epoch (T,), SPICE ET (T,), ET of the epoch)."""
+        t_rel_s = time_grid(self.duration_s, float(self.step_s))
+        epoch_et = utc_to_et(self.epoch)
+        return t_rel_s, epoch_et + t_rel_s, epoch_et
 
 
 # ============================
@@ -177,19 +222,6 @@ def _off_nadir_deg(r_sat: np.ndarray, r_site: np.ndarray) -> float:
 
 
 # ============================
-# Time grid
-# ============================
-
-
-def _time_grid(cfg: CoverageConfig) -> Tuple[np.ndarray, Time]:
-    total_seconds = cfg.duration_lunar_days * LUNAR_DAY_SECONDS
-    n_steps = int(math.ceil(total_seconds / cfg.step_s))
-    t_grid = np.arange(0.0, n_steps * cfg.step_s, cfg.step_s, dtype=float)
-    epoch = Time.now()  # reference; consumers can build Time array = epoch + t
-    return t_grid, epoch
-
-
-# ============================
 # Main API
 # ============================
 
@@ -217,7 +249,8 @@ def simulate_visible_ephemerides_roi(
     sat_ids = satellite_ids(sats)
 
     # --- time grid ---
-    t_grid, epoch = _time_grid(cfg)
+    t_grid, times_et, epoch_et = cfg.time_grid()
+    epoch = Time(cfg.epoch, format="isot", scale="utc")
     T = t_grid.shape[0]
 
     # --- ROI users ---
@@ -225,8 +258,7 @@ def simulate_visible_ephemerides_roi(
     U_users = len(user_pts)
 
     # ----------- satellite states -----------
-    # Two-body orbits don't depend on the absolute epoch, so relative time is enough.
-    r_sat, v_sat = get_states(sats, t_grid, epoch_et=0.0)
+    r_sat, v_sat = get_states(sats, times_et, epoch_et=epoch_et)
 
     # ----------- precompute site state arrays -----------
     r_site = np.empty((T, U_users, 3))

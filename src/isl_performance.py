@@ -3,28 +3,18 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Dict, Iterator, List, Optional, Tuple, Union
-import logging, math, os, json
-from datetime import datetime, timezone
+import logging, os, json
 
 import numpy as np
 
 # === Strict imports (no numeric literals) ===
-from constants import MOON_RADIUS_KM, LUNAR_DAY_SECONDS, C
+from constants import MOON_RADIUS_KM, C
 from ephemeris import get_states, satellite_ids
 from roi_coverage import CoverageConfig
 
 logger = logging.getLogger(__name__)
 if not logger.handlers:
     logging.basicConfig(level=logging.INFO)
-
-# -------------------------
-# Time grid (shared semantics with coverage)
-# -------------------------
-def _time_grid(cfg: CoverageConfig) -> np.ndarray:
-    total_seconds = float(cfg.duration_lunar_days) * float(LUNAR_DAY_SECONDS)
-    n_steps = int(math.ceil(total_seconds / float(cfg.step_s)))
-    return np.arange(0.0, n_steps * float(cfg.step_s), float(cfg.step_s), dtype=float)
-
 
 # -------------------------
 # Geometry
@@ -114,22 +104,21 @@ def compute_sat_sat_visibility(
     Conventions:
       - symmetric feasible matrix, self-links False
       - pure LOS + spherical occlusion only; no pointing/max-range
-      - time axis is seconds since meta["epoch_iso"] (relative)
+      - time axis is seconds since meta["epoch_iso"] (UTC)
     """
     if opts is None:
         opts = SatSatVisibilityOpts()
 
-    t_grid = _time_grid(cfg)
+    t_grid, times_et, epoch_et = cfg.time_grid()
     T = t_grid.shape[0]
-    epoch_iso = datetime.now(timezone.utc).isoformat()
 
     sat_ids = satellite_ids(sat_dicts)
-    r_km, _ = get_states(sat_dicts, t_grid, epoch_et=0.0)  # (T,S,3)
+    r_km, _ = get_states(sat_dicts, times_et, epoch_et=epoch_et)  # (T,S,3)
     S = r_km.shape[1]
     eps_km = float(epsilon_m) * 1e-3
 
     meta: Dict[str, any] = {
-        "epoch_iso": epoch_iso,
+        "epoch_iso": cfg.epoch,
         "timestep_s": float(cfg.step_s),
         "duration_lunar_days": float(cfg.duration_lunar_days),
         "sat_ids": sat_ids,

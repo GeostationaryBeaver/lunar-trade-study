@@ -1,9 +1,10 @@
 # simple_lunar_config.yaml
 mode: manual   # options: "manual" or "sweep"
 sim_settings:
+  epoch: "2024-01-01T00:00:00"  # Start time (UTC); orbital elements hold at this instant
   emin_deg: 15.0        # Minimum elevation angle (degrees)
   duration_lunar_days: 1.0    # Duration of sim (lunar sidereal days, 27.32 d)
-  step_s: 200          # Time step (seconds)
+  step_s: 200          # Time step (seconds), shared by every module
   site_lat_deg: -85.0
   site_lon_deg_e: 0.0
   ROI: 500 # km radius
@@ -13,9 +14,7 @@ sim_settings:
   positional_accuracy_threshold_m: 10 # For position accuracy.
 
 dte_settings:
-  epoch: "2024-01-01T00:00:00"  # Required
-  duration_lunar_days: 1         # Required (lunar sidereal days)
-  steps_lunar_days: 0.0005       # Required (lunar days per step, ~1180 s)
+  # The epoch and time grid come from sim_settings.
   emin_deg: 0                # Optional, defaults to 0.0
   selection_rule: "best_link"   # Optional, defaults to "best_link"
   dte_throughput_threshold_mbps: 10 # For DTE communications.

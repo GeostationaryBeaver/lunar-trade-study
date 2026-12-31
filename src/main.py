@@ -43,7 +43,6 @@ def suppress_stdout():
         sys.stdout = old_stdout
 
 
-from constants import LUNAR_DAY_SECONDS
 from constellation import Constellation, load_from_yaml_auto
 from roi_coverage import CoverageConfig
 from cost import run_cost_for_constellation
@@ -173,9 +172,8 @@ def _percentiles(values: List[float]) -> tuple:
 
 
 def _compute_timesteps(cov_cfg: CoverageConfig) -> int:
-    """Compute number of timesteps from coverage config."""
-    total_seconds = cov_cfg.duration_lunar_days * LUNAR_DAY_SECONDS
-    return int(total_seconds / cov_cfg.step_s) + 1
+    """Number of timesteps in the grid shared by every module."""
+    return cov_cfg.n_steps
 
 
 def _estimate_runtime(
@@ -359,6 +357,7 @@ def run_monte_carlo_for_constellation(
                 dte_metrics = run_dte_for_constellation(
                     constel=constel_scn,
                     raw_cfg=cfg_scn,
+                    cov_cfg=cov_cfg,
                     dte_settings=dte_settings,
                 )
                 dte_pcts.append(dte_metrics.pct_time_ge_threshold)

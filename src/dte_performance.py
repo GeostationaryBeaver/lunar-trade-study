@@ -39,7 +39,7 @@ from ephemeris import (  # SPICE names are re-exported for widest_path_dte.py an
 )
 from throughput import estimate_data_rate
 from presets import LinkParams
-from constants import LUNAR_DAY_SECONDS
+from roi_coverage import CoverageConfig, reject_moved_time_keys
 
 # ---------------------------- Constants ----------------------------
 
@@ -50,11 +50,8 @@ ABERRATION = "LT+S"
 
 @dataclass
 class DteSettings:
-    """DTE simulation settings from YAML."""
+    """DTE link settings from YAML. The epoch and time grid come from sim_settings."""
 
-    epoch_iso_utc: str
-    duration_lunar_days: float
-    steps_lunar_days: float
     emin_deg: float
     selection_rule: str  # 'best_link' | 'per_sat' | 'sum'
     losses_db: List[float]
@@ -63,22 +60,8 @@ class DteSettings:
     @classmethod
     def from_yaml(cls, cfg_path: Path) -> "DteSettings":
         raw = yaml.safe_load(Path(cfg_path).read_text()) or {}
+        reject_moved_time_keys(raw)
         dte = raw.get("dte_settings") or {}
-
-        epoch = dte.get("epoch")
-        if not epoch:
-            raise ValueError("dte_settings.epoch (UTC) is required in YAML")
-
-        try:
-            duration_lunar_days = float(dte["duration_lunar_days"])
-            steps_lunar_days = float(dte["steps_lunar_days"])
-        except KeyError as e:
-            raise ValueError(f"Missing required dte_settings key: {e}")
-
-        if duration_lunar_days <= 0 or steps_lunar_days <= 0:
-            raise ValueError(
-                "dte_settings.duration_lunar_days and steps_lunar_days must be > 0"
-            )
 
         emin = float(dte.get("emin_deg", 0.0))
         selection = str(dte.get("selection_rule", "best_link"))
@@ -94,17 +77,7 @@ class DteSettings:
         except KeyError:
             raise ValueError("dte_settings.dte_throughput_threshold_mbps is required")
 
-        return cls(
-            epoch, duration_lunar_days, steps_lunar_days, emin, selection, losses_db, thr
-        )
-
-    @property
-    def duration_s(self) -> float:
-        return self.duration_lunar_days * LUNAR_DAY_SECONDS
-
-    @property
-    def step_s(self) -> float:
-        return self.steps_lunar_days * LUNAR_DAY_SECONDS
+        return cls(emin, selection, losses_db, thr)
 
 
 @dataclass
@@ -191,32 +164,6 @@ def _los_mask_spherical(
     return cos_alpha >= -cos_thresh
 
 
-# ---------------------------- Time grid ----------------------------
-
-
-def _time_grid_et(
-    epoch_iso_utc: str, duration_s: float, step_s: float
-) -> Tuple[np.ndarray, np.ndarray]:
-    """
-    Create the DTE time grid.
-
-    Returns:
-        (rel_times_s, times_et): relative seconds and SPICE ET
-    """
-    from astropy.time import Time
-
-    ensure_spice_initialized()
-
-    T = int(math.floor(duration_s / step_s)) + 1
-    rel_times_s = np.arange(T) * step_s
-
-    epoch = Time(epoch_iso_utc, format="isot", scale="utc")
-    et0 = sp.utc2et(epoch.isot)
-    times_et = et0 + rel_times_s.astype(float)
-
-    return rel_times_s, times_et
-
-
 # ---------------------------- Link budget helpers ----------------------------
 
 
@@ -251,6 +198,7 @@ def _copy_with_margin(p: LinkParams, margin_linear: float) -> LinkParams:
 def run_dte_for_constellation(
     constel: Constellation,
     raw_cfg: Dict[str, Any],
+    cov_cfg: CoverageConfig,
     dte_settings: DteSettings,
 ) -> DteMetrics:
     """
@@ -259,7 +207,8 @@ def run_dte_for_constellation(
     Args:
         constel: Constellation object
         raw_cfg: Raw YAML config dict (with spacecraft definitions for failure handling)
-        dte_settings: DTE simulation settings
+        cov_cfg: Simulation settings (epoch and time grid)
+        dte_settings: DTE link settings
 
     Returns:
         DteMetrics dataclass with throughput statistics
@@ -270,11 +219,7 @@ def run_dte_for_constellation(
     moon_R_km = _moon_mean_radius_km()
 
     # Time grid
-    _, times_et = _time_grid_et(
-        dte_settings.epoch_iso_utc,
-        dte_settings.duration_s,
-        dte_settings.step_s,
-    )
+    _, times_et, epoch_et = cov_cfg.time_grid()
     T = len(times_et)
 
     # Resolve DTE hardware using raw_cfg (handles MC failures via satellite_overrides)
@@ -339,7 +284,7 @@ def run_dte_for_constellation(
             samples_mbps=np.zeros(T, dtype=float),
         )
 
-    r_km, _ = get_states(sats_kept, times_et, epoch_et=times_et[0])
+    r_km, _ = get_states(sats_kept, times_et, epoch_et=epoch_et)
     sat_ids = satellite_ids(sats_kept)
 
     # Precompute margin
@@ -427,6 +372,7 @@ def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
         {sat_id: fraction_of_time_visible_to_earth}
     """
     cfg_path = Path(config_path)
+    cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
     dte_settings = DteSettings.from_yaml(cfg_path)
 
     # Load constellation
@@ -438,11 +384,7 @@ def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
     moon_R_km = _moon_mean_radius_km()
 
     # Time grid
-    _, times_et = _time_grid_et(
-        dte_settings.epoch_iso_utc,
-        dte_settings.duration_s,
-        dte_settings.step_s,
-    )
+    _, times_et, epoch_et = cov_cfg.time_grid()
     T = len(times_et)
 
     # Resolve DTE hardware
@@ -459,7 +401,7 @@ def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
     if not sats_kept:
         return {}
 
-    r_km, _ = get_states(sats_kept, times_et, epoch_et=times_et[0])
+    r_km, _ = get_states(sats_kept, times_et, epoch_et=epoch_et)
     sat_ids = satellite_ids(sats_kept)
     S = len(sat_ids)
 
@@ -539,13 +481,14 @@ def main() -> None:
         raise FileNotFoundError(f"Config file not found: {cfg_path}")
 
     # Load settings
+    cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
     dte_settings = DteSettings.from_yaml(cfg_path)
 
     # Initialize SPICE
     ensure_spice_initialized()
     print("[dte] SPICE kernels loaded")
     print(
-        f"[dte] epoch={dte_settings.epoch_iso_utc}, duration={dte_settings.duration_lunar_days:.3f} lunar days"
+        f"[dte] epoch={cov_cfg.epoch} UTC, duration={cov_cfg.duration_lunar_days:.3f} lunar days, step={cov_cfg.step_s:g} s"
     )
     print(
         f"[dte] threshold={dte_settings.throughput_threshold_mbps:.0f} Mbps, rule={dte_settings.selection_rule}"
@@ -568,6 +511,7 @@ def main() -> None:
         metrics = run_dte_for_constellation(
             constel=constel,
             raw_cfg=raw_cfg,
+            cov_cfg=cov_cfg,
             dte_settings=dte_settings,
         )
 
