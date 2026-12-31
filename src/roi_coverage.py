@@ -14,7 +14,7 @@ Purpose
 
 Key decisions
   - Keep ROI expansion exactly as before (site + 3 bearings at ROI radius).
-  - Time grid is uniform; site rotates with the Moon (Moon-centered inertial frame for vectors).
+  - Time grid is uniform; sites are fixed in IAU_MOON and rotated to J2000 at each time.
   - Satellite states come from ephemeris.get_states.
   - No legacy count-only APIs.
 
@@ -28,7 +28,7 @@ Public API
     meta: dict with helpers (e.g., sat_index->sat_id mapping)
 
 Notes
-  - Frames: vectors are Moon-centered inertial; angles in local ENU at the site.
+  - Frames: vectors are Moon-centered J2000; angles in local ENU at the site.
   - Azimuth measured clockwise from North (0deg=N, 90deg=E).
   - Off-nadir at satellite: angle between spacecraft nadir (âˆ’r_sat_hat) and satâ†’site.
 """
@@ -43,10 +43,11 @@ import math
 import numpy as np
 from astropy.time import Time, TimeDelta
 
-from constants import MOON_RADIUS_KM, LUNAR_DAY_SECONDS, MOON_ROT_RATE_RAD_S
+from constants import MOON_RADIUS_KM, LUNAR_DAY_SECONDS
 from ephemeris import (
     get_states,
     grid_steps,
+    moon_fixed_to_j2000,
     normalize_epoch_utc,
     satellite_ids,
     time_grid,
@@ -177,24 +178,16 @@ def roi_user_points(cfg: CoverageConfig) -> List[Tuple[float, float]]:
 _ZHAT = np.array([0.0, 0.0, 1.0], dtype=float)
 
 
-def _site_vector_inertial(t_sec: float, lat_deg: float, lon_deg_e: float) -> np.ndarray:
-    lat = math.radians(lat_deg)
-    lon0 = math.radians(lon_deg_e)
-    lon_t = lon0 + MOON_ROT_RATE_RAD_S * t_sec
-    clat = math.cos(lat)
-    return np.array(
-        [
-            MOON_RADIUS_KM * clat * math.cos(lon_t),
-            MOON_RADIUS_KM * clat * math.sin(lon_t),
-            MOON_RADIUS_KM * math.sin(lat),
-        ],
-        dtype=float,
+def _site_states(
+    points: List[Tuple[float, float]], times_et: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray]:
+    """J2000 position (km) and velocity (km/s) of (lat, lon) surface points, each (T, U, 3)."""
+    lat, lon = np.deg2rad(np.array(points, dtype=float)).T
+    fixed = MOON_RADIUS_KM * np.stack(
+        [np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], axis=1
     )
-
-
-def _site_velocity_inertial(r_site: np.ndarray) -> np.ndarray:
-    # omega x r_site ; omega along +Z
-    return np.cross(MOON_ROT_RATE_RAD_S * _ZHAT, r_site)
+    rot, rot_dot = moon_fixed_to_j2000(times_et)
+    return fixed @ rot.transpose(0, 2, 1), fixed @ rot_dot.transpose(0, 2, 1)
 
 
 def _enu_basis_at_site(r_site: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -260,14 +253,8 @@ def simulate_visible_ephemerides_roi(
     # ----------- satellite states -----------
     r_sat, v_sat = get_states(sats, times_et, epoch_et=epoch_et)
 
-    # ----------- precompute site state arrays -----------
-    r_site = np.empty((T, U_users, 3))
-    v_site = np.empty((T, U_users, 3))
-    for ti, t in enumerate(t_grid):
-        for ui, (ulat, ulon) in enumerate(user_pts):
-            rs = _site_vector_inertial(float(t), ulat, ulon)
-            r_site[ti, ui, :] = rs
-            v_site[ti, ui, :] = _site_velocity_inertial(rs)
+    # ----------- site states -----------
+    r_site, v_site = _site_states(user_pts, times_et)
 
     # ----------- build visibility & geometry -----------
     vis: List[List[List[Dict[str, Any]]]] = [

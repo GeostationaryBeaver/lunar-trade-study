@@ -56,7 +56,9 @@ spacecraft:
 
 
 
-# Define up to 3 orbital shells
+# Define up to 3 orbital shells.
+# Angles use the Moon's own axes at the epoch: inclination is from the lunar equator,
+# and raan_deg is the lunar longitude (E) of the ascending node at that instant.
 shells:
 
   - name: SHELL_1

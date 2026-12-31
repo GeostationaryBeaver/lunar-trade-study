@@ -6,6 +6,14 @@ Coverage, ISL, DTE and PNT all call `get_states`, so a different source of orbit
 (for example SPICE SPK files) only has to be added here. The current backend is
 two-body Kepler motion about a point-mass Moon.
 
+Frames:
+  - All states are Moon-centred, in J2000 axes.
+  - Surface points are fixed in SPICE's IAU_MOON frame (z = lunar north pole,
+    x = lunar prime meridian, which faces Earth on average).
+  - Orbital elements are measured in the IAU_MOON axes frozen at the epoch. So
+    inclination is from the lunar equator, and RAAN is the lunar longitude of the
+    ascending node at the epoch.
+
 SPICE kernel loading also lives here because every geometry module depends on it.
 """
 
@@ -22,13 +30,14 @@ import spiceypy as sp
 from constants import MOON_RADIUS_KM
 
 INERTIAL_FRAME = "J2000"
+MOON_FIXED_FRAME = "IAU_MOON"
 
 # Moon GM (km^3/s^2), the value poliastro 0.7.0 used for the original results.
 MOON_MU_KM3_S2 = 4902.79981
 
 # Part of the persistent ISL cache key. Change it whenever the same inputs would
 # give different satellite states or ISL geometry.
-GEOMETRY_VERSION = "kepler-moon-j2000axes-v1"
+GEOMETRY_VERSION = "kepler-moon-iaumoon-at-epoch-v2"
 
 
 # ---------------------------- SPICE kernels ----------------------------
@@ -159,6 +168,24 @@ def utc_to_et(epoch_utc: str) -> float:
     return float(sp.utc2et(epoch_utc))
 
 
+# ---------------------------- Moon-fixed frame ----------------------------
+
+
+def moon_fixed_to_j2000(times_et: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """
+    Rotation from IAU_MOON to J2000 at each time, and its time derivative.
+
+    Returns:
+        (rot, rot_dot), each (T, 3, 3). For a point p fixed to the Moon, the J2000
+        position is rot @ p and the velocity is rot_dot @ p.
+    """
+    ensure_spice_initialized()
+    xform = np.array(
+        [sp.sxform(MOON_FIXED_FRAME, INERTIAL_FRAME, float(et)) for et in times_et]
+    )
+    return xform[:, :3, :3], xform[:, 3:, :3]
+
+
 # ---------------------------- Satellites ----------------------------
 
 
@@ -204,8 +231,8 @@ def get_states(
     Args:
         sats: satellite dicts from Constellation.to_satellite_dicts()
         times_et: (T,) times in SPICE ET seconds
-        epoch_et: time at which the orbital elements in `sats` hold. Defaults to
-            times_et[0], so pass the simulation epoch explicitly whenever
+        epoch_et: time at which the orbital elements in `sats` hold, and at which
+            their Moon-aligned axes are frozen. Defaults to times_et[0], so pass the simulation epoch explicitly whenever
             times_et may be a slice of a longer grid.
 
     Returns:
@@ -219,7 +246,9 @@ def get_states(
     if epoch_et is None:
         epoch_et = float(times_et[0])
 
-    return _kepler_states(sats, times_et - epoch_et)
+    r, v = _kepler_states(sats, times_et - epoch_et)
+    rot = moon_fixed_to_j2000([epoch_et])[0][0]
+    return r @ rot.T, v @ rot.T
 
 
 def _solve_kepler(M: np.ndarray, e: np.ndarray) -> np.ndarray:
