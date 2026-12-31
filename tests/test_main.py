@@ -1,0 +1,312 @@
+"""
+Runs main.py end to end.
+
+The expected numbers are worked out here from the stored reference geometry (see
+test_reference.py), with this file's own link budget, failure draws, routing and
+position-error formula. Only the hardware presets come from the source.
+"""
+
+import csv
+import subprocess
+import sys
+from pathlib import Path
+
+import numpy as np
+import pytest
+import yaml
+
+import main
+import network_performance as net
+from constants import LUNAR_DAY_SECONDS
+from presets import CROSSLINK_PRESETS, DTE_PRESETS, PNT_PRESETS, PROXIMITY_PRESETS
+from test_links import CONFIG
+from test_reference import REF
+
+ROOT = Path(__file__).resolve().parents[1]
+DTE_EMIN_DEG = 30.0
+SEED = 27
+
+# The planes of the reference 3x5 Walker constellation, one spacecraft type per plane.
+# 14 terminals reach every other satellite, so link selection plays no part here.
+FLEET = [
+    dict(proximity_comms="x_band", crosslink_comms="optical", dte_comms="none", pnt_payload="gnss_5m"),
+    dict(proximity_comms="none", crosslink_comms="optical", dte_comms="ka_lunar_dte", pnt_payload="gnss_10m"),
+    dict(proximity_comms="x_band_compact", crosslink_comms="ka_band", dte_comms="ka_lunar_dte", pnt_payload="none"),
+]
+FAILURES = dict(spacecraft=0.1, prox=0.15, isl=0.3, dte=0.3, pnt=0.15)
+
+
+def _config(dte_emin_deg=DTE_EMIN_DEG):
+    cfg = yaml.safe_load(CONFIG.read_text())
+    cfg["sim_settings"].update(
+        duration_lunar_days=2.3e6 / LUNAR_DAY_SECONDS, step_s=150000,
+        prox_losses=[2.0, 1.0], isl_losses=[20.0, 12.0],
+        local_throughput_threshold_mbps=100, positional_accuracy_threshold_m=30,
+    )
+    cfg["dte_settings"].update(
+        emin_deg=dte_emin_deg, losses=[3.0], dte_throughput_threshold_mbps=250
+    )
+    cfg["monte_carlo"].update(
+        enabled=True, n_samples=5, random_seed=SEED,
+        **{f"prob_{k}_failure": p for k, p in FAILURES.items()},
+    )
+    cfg["spacecraft"] = [
+        {"id": f"SC{k}", "bus": "xl", "crosslink_terminals": 14, **sc} for k, sc in enumerate(FLEET)
+    ]
+    cfg["shells"] = [
+        dict(name=f"P{k}", altitude_km=500, eccentricity=0.001, inclination_deg=85,
+             raan_deg=120 * k, arg_perigee_deg=0, true_anomaly_deg=120 * k,
+             planes=1, sats_per_plane=5, F=0, spacecraft_id=f"SC{k}")
+        for k in range(3)
+    ]
+    return cfg
+
+
+def _run(monkeypatch, workdir, cfg, name="fleet", module=main, output="main_runs", args=()):
+    """Run a CLI on this config inside workdir and return the rows of its CSV."""
+    workdir.mkdir(exist_ok=True)
+    path = workdir / f"{name}.yaml"
+    path.write_text(yaml.safe_dump(cfg))
+    monkeypatch.setattr("sys.argv", ["prog", str(path), *args])
+    monkeypatch.chdir(workdir)  # results/ is relative to the working directory
+    module.main()
+    return _rows(workdir, output)
+
+
+def _rows(workdir, output="main_runs"):
+    (out,) = (workdir / "results" / output).glob("*.csv")
+    with out.open() as f:
+        return list(csv.DictReader(f))
+
+
+# ---------------------------- Independent expectation ----------------------------
+
+
+def _rate_mbps(tx, rx, d_km, loss_db):
+    """Friis link budget: transmitter power, aperture and losses; receiver aperture and noise."""
+    received_w = (
+        tx.tx_power_w * tx.tx_effective_aperture_m2 * rx.rx_effective_aperture_m2
+        / (tx.wavelength_m * d_km * 1e3) ** 2
+        / tx.derating_factor_linear / 10 ** (loss_db / 10)
+    )
+    if rx.photons_per_bit is not None:
+        joules_per_bit = rx.photons_per_bit * 6.62607015e-34 * 299792458.0 / tx.wavelength_m
+    else:
+        joules_per_bit = 1.380649e-23 * rx.noise_temp_K * 10 ** (rx.required_ebn0_db / 10)
+    return min(received_w / joules_per_bit, tx.max_rate_bps or np.inf, rx.max_rate_bps or np.inf) / 1e6
+
+
+def _draw_working(rng=None):
+    """Preset names of each satellite's working payloads in one sample; no rng, no failures."""
+    fleet = []
+    for sat in range(15):
+        payloads = {k.split("_")[0]: v for k, v in FLEET[sat // 5].items() if v != "none"}
+        if rng is not None and rng.random() < FAILURES["spacecraft"]:
+            payloads = {}
+        elif rng is not None:
+            for kind, key in (("prox", "proximity"), ("isl", "crosslink"), ("dte", "dte"), ("pnt", "pnt")):
+                if rng.random() < FAILURES[kind]:
+                    payloads.pop(key, None)
+        fleet.append(payloads)
+    return fleet
+
+
+def _best_routes(isl):
+    """Widest-path capacity between every pair of satellites, by brute-force relaxation."""
+    best = isl.copy()
+    np.fill_diagonal(best, np.inf)
+    for k in range(len(best)):
+        best = np.maximum(best, np.minimum(best[:, k, None], best[None, k, :]))
+    return best
+
+
+def _sigma_2d(el_deg, az_deg, sigmas):
+    """Horizontal error from ranging to these satellites plus a 1 m height constraint."""
+    if len(el_deg) < 2:
+        return 1e6
+    el, az = np.radians(el_deg), np.radians(az_deg)
+    H = np.column_stack([np.cos(el) * np.sin(az), np.cos(el) * np.cos(az), np.sin(el)])
+    C = np.linalg.inv(H.T @ H / max(sigmas) ** 2 + np.diag([0.0, 0.0, 1.0]))
+    return min(np.sqrt(C[0, 0] + C[1, 1]), 1e6)
+
+
+def _expected_sample(fleet, dte_emin_deg):
+    """All (u2u, u2d, dte, pnt) values of one sample, over users and timesteps."""
+    visible = REF["elev_deg"] >= 15.0
+    earth = REF["earth_margin_deg"][:, :15] >= dte_emin_deg
+    u2u, u2d, dte, pnt = [], [], [], []
+    for t in range(visible.shape[1]):
+        r = REF["walker_r"][t]
+        isl = np.zeros((15, 15))
+        for i, a in enumerate(fleet):
+            for j, b in enumerate(fleet):
+                same = "crosslink" in a and a["crosslink"] == b.get("crosslink")
+                if i != j and same and REF["isl_feasible"][t, i, j]:
+                    p = CROSSLINK_PRESETS[a["crosslink"]]
+                    isl[i, j] = _rate_mbps(p, p, np.linalg.norm(r[i] - r[j]), 32.0)
+        routes = _best_routes(isl)
+        user = np.zeros((4, 15))
+        for u in range(4):
+            for s, sat in enumerate(fleet):
+                if "proximity" in sat and visible[u, t, s]:
+                    p = PROXIMITY_PRESETS[sat["proximity"]]
+                    user[u, s] = _rate_mbps(p, p, REF["rho_km"][u, t, s], 3.0)
+        reach = np.array([np.minimum(user[u][:, None], routes).max(axis=0) for u in range(4)])
+        relay = np.array(["dte" in sat for sat in fleet]) & earth[t]
+        u2d += [max(reach[u][relay], default=0.0) for u in range(4)]
+        u2u += [np.minimum(reach[a], user[b]).max() for a in range(4) for b in range(4) if a != b]
+        p = DTE_PRESETS["ka_lunar_dte"]
+        ranges = REF["earth_range_km"][t, :15][relay]
+        dte.append(max((_rate_mbps(p, p, d, 3.0) for d in ranges), default=0.0))
+        for u in range(4):
+            used = [s for s, sat in enumerate(fleet) if "pnt" in sat and visible[u, t, s]]
+            sigmas = [PNT_PRESETS[fleet[s]["pnt"]].sigma_range_m for s in used]
+            pnt.append(_sigma_2d(REF["elev_deg"][u, t, used], REF["az_deg"][u, t, used], sigmas))
+    return [np.array(x) for x in (u2u, u2d, dte, pnt)]
+
+
+def _expected_row(dte_emin_deg=DTE_EMIN_DEG):
+    rng = np.random.default_rng(SEED)
+    samples = [_expected_sample(_draw_working(rng), dte_emin_deg) for _ in range(5)]
+    row = {}
+    for k, (name, unit, limit) in enumerate(
+        [("u2u", "mbps", 100), ("u2d", "mbps", 100), ("dte", "mbps", 250), ("pnt", "m", 30)]
+    ):
+        met = [100 * np.mean(s[k] <= limit if name == "pnt" else s[k] >= limit) for s in samples]
+        row.update({f"{name}_pct_p{p}": np.percentile(met, p) for p in (0, 50, 100)})
+        pooled = np.concatenate([s[k] for s in samples])
+        row.update({f"{name}_{unit}_p{p}": np.percentile(pooled, p) for p in (5, 50, 95)})
+        row[f"{name}_pct_threshold"] = np.mean(met)
+    row["avg_p50"] = np.mean([row[f"{n}_pct_p50"] for n in ("u2u", "u2d", "dte", "pnt")])
+    return row
+
+
+def test_monte_carlo_run_matches_independent_results(monkeypatch, tmp_path):
+    expected = _expected_row()
+    # The case is only useful if samples differ and the DTE mask changes the relays.
+    for name in ("u2u", "u2d", "dte", "pnt"):
+        p0, p50, p100 = (expected[f"{name}_pct_p{p}"] for p in (0, 50, 100))
+        assert p0 < p50 < p100, name
+    assert _expected_row(dte_emin_deg=0.0)["u2d_pct_threshold"] > expected["u2d_pct_threshold"] + 1
+
+    (row,) = _run(monkeypatch, tmp_path, _config())
+    got = {k: float(row[k]) for k in expected}
+    assert got == {k: pytest.approx(v, abs=0.0051, rel=1e-6) for k, v in expected.items()}
+
+
+def test_network_cli_matches_independent_results(monkeypatch, tmp_path):
+    emin = 90.0
+    u2u, u2d, _, _ = _expected_sample(_draw_working(), emin)
+    assert _expected_sample(_draw_working(), 0.0)[1].mean() > u2d.mean() + 1 > 1
+    (row,) = _run(
+        monkeypatch, tmp_path, _config(emin), module=net, output="network_runs", args=["--save-csv"]
+    )
+    for name, values in (("user", u2u), ("dte", u2d)):
+        assert float(row[f"user_to_{name}_mean_mbps"]) == pytest.approx(values.mean())
+        assert float(row[f"user_to_{name}_pct_ge_threshold"]) == pytest.approx(100 * np.mean(values >= 100))
+
+
+# ---------------------------- Sweeps and variants ----------------------------
+
+
+def _results(row):
+    return {k: v for k, v in row.items() if k != "config_name"}
+
+
+def _small_config():
+    cfg = _config(0.0)
+    cfg["monte_carlo"]["enabled"] = False
+    cfg["sim_settings"].update(prox_losses=[], isl_losses=[])
+    for sc in cfg["spacecraft"]:
+        sc["crosslink_comms"] = "optical"  # variants mode drops mixed ISL types
+    return cfg
+
+
+def test_sweep_rows_match_the_same_designs_run_alone(monkeypatch, tmp_path):
+    shell = dict(name="S", altitude_km=4000, eccentricity=0.5, inclination_deg=60,
+                 true_anomaly_deg=0, planes=1, sats_per_plane=3, F=0, spacecraft_id="SC0")
+    cfg = _small_config()
+    alone = [
+        _run(monkeypatch, tmp_path / f"{raan}_{argp}",
+             {**cfg, "shells": [{**shell, "raan_deg": raan, "arg_perigee_deg": argp}]})[0]
+        for raan in (10, 100) for argp in (0, 90)
+    ]
+    assert len({(r["u2u_mbps_p95"], r["pnt_m_p5"]) for r in alone}) == 4  # each one matters
+    swept = {**shell, "raan_deg": [10, 100], "arg_perigee_deg": [0, 90]}
+    rows = _run(monkeypatch, tmp_path / "sweep", {**cfg, "mode": "sweep", "shells": [swept]})
+    by_value = lambda r: sorted(r.items())  # noqa: E731
+    assert sorted(map(_results, rows), key=by_value) == sorted(map(_results, alone), key=by_value)
+
+
+def test_variant_rows_are_named_and_match_the_same_designs_run_alone(monkeypatch, tmp_path):
+    cfg = _small_config()
+    low, high = cfg["shells"][0], {**cfg["shells"][1], "altitude_km": 3000}
+
+    def shells(low_id, high_id):
+        return [{**low, "spacecraft_id": low_id}, {**high, "spacecraft_id": high_id}]
+
+    designs = {
+        "mixed_SC0_SC1": shells("SC0", "SC1"),
+        "mixed_SC2_SC1": shells("SC2", "SC1"),
+        "swapped": shells("SC1", "SC0"),
+    }
+    variants = [
+        {"name": "mixed", "shells": shells(["SC0", "SC2"], "SC1")},
+        {"name": "swapped", "shells": shells("SC1", "SC0")},
+    ]
+    rows = _run(monkeypatch, tmp_path / "variants", {**cfg, "mode": "variants", "variants": variants})
+    assert [r["config_name"] for r in rows] == list(designs)
+    for row in rows:
+        name = row["config_name"]
+        (alone,) = _run(monkeypatch, tmp_path / name, {**cfg, "shells": designs[name]})
+        assert _results(row) == _results(alone)
+
+
+# ---------------------------- Errors ----------------------------
+
+
+@pytest.mark.parametrize(
+    "function, call, where",
+    [
+        ("run_network_throughput_for_constellation", 2, "network evaluation failed for constellation {id}, sample 1"),
+        ("run_dte_for_constellation", 2, "DTE evaluation failed for constellation {id}, sample 1"),
+        ("run_pnt_for_constellation", 2, "PNT evaluation failed for constellation {id}, sample 1"),
+        ("run_cost_for_constellation", 1, "cost evaluation failed for constellation {id}"),
+        ("compute_dte_visibility_fractions", 1, "DTE duty factor evaluation failed for constellation {id}"),
+    ],
+)
+def test_an_error_stops_the_run_and_keeps_finished_rows(monkeypatch, tmp_path, function, call, where):
+    """Two constellations; `function` fails on its given call for the second one."""
+    cfg = _config()
+    cfg["mode"] = "sweep"
+    cfg["monte_carlo"]["n_samples"] = 2
+    cfg["shells"] = [{**cfg["shells"][1], "altitude_km": [500, 600]}]
+    real, calls = getattr(main, function), []
+
+    def broken(*args, **kwargs):
+        constel = kwargs.get("constel") or args[0]
+        if constel.shells[0].altitude_km == 600:
+            calls.append(1)
+            if len(calls) == call:
+                raise KeyError("boom")
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(main, function, broken)
+    with pytest.raises(RuntimeError) as error:
+        _run(monkeypatch, tmp_path, cfg, args=["--quiet"])
+    ids = [f"S1({alt}km_e0.001_85deg_R120_1x5F0_SC1)" for alt in (500, 600)]
+    assert str(error.value) == where.format(id=ids[1]) + ": KeyError: 'boom'"
+    assert [r["constellation_id"] for r in _rows(tmp_path)] == [ids[0]]
+
+
+def test_a_failed_run_has_a_nonzero_exit_code(tmp_path):
+    cfg = _config()
+    cfg["spacecraft"][0]["dte_comms"] = "no_such_radio"
+    (tmp_path / "bad.yaml").write_text(yaml.safe_dump(cfg))
+    (tmp_path / "spice").symlink_to(ROOT / "spice")
+    run = subprocess.run(
+        [sys.executable, str(ROOT / "src" / "main.py"), "bad.yaml", "--quiet"],
+        cwd=tmp_path, capture_output=True, text=True,
+    )
+    assert run.returncode != 0
+    assert "evaluation failed for constellation S1(" in run.stderr and "no_such_radio" in run.stderr

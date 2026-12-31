@@ -436,6 +436,12 @@ def _select_isl_links(links: List[IslLink], terminals: List[int]) -> List[IslLin
          If groups remain that some link could still join, try swapping links.
       2. Strengthen: give the remaining free terminals to the fastest unused links.
 
+    A swap is accepted when it lowers the number of groups, not only when it adds a
+    satellite to a group. It can therefore separate satellites that were joined. With
+    terminals [4, 1, 1, 2] and links 1-2 (10 Gbps), 2-3 (5) and 0-1 (1), step 1 first
+    joins 1-2; the swap drops that link for 2-3 and 0-1. Three groups become two, but
+    1 and 2 can no longer reach each other.
+
     Taking the fastest links alone would favour short links inside a cluster and could
     leave clusters cut off from each other.
 

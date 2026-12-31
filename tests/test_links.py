@@ -16,6 +16,8 @@ from constellation import load_from_yaml_auto
 from dte_performance import _copy_with_margin
 from monte_carlo import MonteCarloSettings, sample_failures_for_satellites
 import network_performance as net
+import power
+from roi_coverage import CoverageConfig
 from presets import CROSSLINK_PRESETS, DTE_PRESETS, PROXIMITY_PRESETS
 from throughput import combine_link_params, estimate_data_rate
 
@@ -277,6 +279,56 @@ def test_swap_joins_a_satellite_the_first_pass_strands(pairs, terminals):
     chosen = net._select_isl_links(links, terminals)
     assert _n_groups(chosen, range(n)) == 1
     assert all(d <= t for d, t in zip(_degrees(chosen, n), terminals))
+
+
+# Satellite 0 uses both terminals on 1 and 2, stranding 3, which sees only 0. Dropping
+# either link lets 3 in, because 1-2 can take its place.
+STRANDED = {(0, 1): 100, (0, 2): 200, (1, 2): 300, (0, 3): 400}
+
+
+def _pairs(links):
+    return {(k.i, k.j) for k in links}
+
+
+def test_swap_gives_up_the_slowest_link_first():
+    chosen = net._select_isl_links(_by_range(STRANDED), [2] * 4)
+    assert _pairs(chosen) == {(0, 1), (1, 2), (0, 3)}  # gave up 0-2, not 0-1
+
+
+def test_swaps_repeat_until_none_helps():
+    # Two copies that cannot see each other, each needing its own swap.
+    copy = {(i + 4, j + 4): d + 50 for (i, j), d in STRANDED.items()}
+    chosen = net._select_isl_links(_by_range({**STRANDED, **copy}), [2] * 8)
+    assert _n_groups(chosen, range(8)) == 2
+
+
+def test_spare_terminals_go_to_the_fastest_links():
+    # The chain 0-1-2-3 leaves each satellite one terminal. The two fastest of 0-2, 1-3
+    # and 0-3 fit together; starting with the slowest, 0-3, would block both.
+    links = _by_range({(0, 1): 1, (1, 2): 2, (2, 3): 3, (0, 2): 4, (1, 3): 5, (0, 3): 6})
+    chosen = net._select_isl_links(links, [2, 3, 3, 2])
+    assert _pairs(chosen) == {(0, 1), (1, 2), (2, 3), (0, 2), (1, 3)}
+
+
+def test_swap_may_separate_satellites_to_get_fewer_groups():
+    # The example in _select_isl_links: 1 and 2 start joined and end apart.
+    links = [_link(1, 2, 10.0), _link(2, 3, 5.0), _link(0, 1, 1.0)]
+    assert _pairs(net._select_isl_links(links, [4, 1, 1, 2])) == {(2, 3), (0, 1)}
+
+
+@pytest.mark.parametrize("blank", [None, ""])
+def test_blank_crosslink_needs_the_same_power_as_none(tmp_path, blank):
+    def power_of(mode):
+        cfg = yaml.safe_load(CONFIG.read_text())
+        cfg["sim_settings"]["step_s"] = 100000
+        cfg["spacecraft"][0]["crosslink_comms"] = mode
+        path = tmp_path / "power.yaml"
+        path.write_text(yaml.safe_dump(cfg))
+        return power.run_power_for_constellation(
+            load_from_yaml_auto(path), cfg, path, CoverageConfig.from_yaml(str(path)), {}
+        )
+
+    assert power_of(blank) == power_of("none")
 
 
 def test_unreachable_and_zero_terminal_satellites_are_left_alone():
