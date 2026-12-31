@@ -2,7 +2,7 @@
 
 A hand-off note for coding agents. Read this file first, then `TODOS.md`. This file covers what the repo was, what has changed, and where things stand. `TODOS.md` covers what is still to do and why.
 
-**Current through:** commit `ba45d41` (2026-12-29), branch `chore/invasive-refactor`. `main` and `origin/main` point to the same commit.
+**Current through:** the 2026-12-30 refactor on `chore/invasive-refactor`, built on commit `1c3bfc3`. §4.7 describes the code as it is now; §3 and §4.1–4.6 are history.
 
 ---
 
@@ -21,22 +21,22 @@ A hand-off note for coding agents. Read this file first, then `TODOS.md`. This f
 
 ## 2. How to run
 
-- **Environment.** Use the conda env **`Astro_SP`** (Python 3.12.9, poliastro 0.7.0, spiceypy 8.4.0, numpy 2.5.4, astropy 8.0.3). `requirements.txt` lists every third-party import, with the tested versions as comments. poliastro is archived, so stay on 0.7.0.
-- **Main run.** Run this **from the repo root**, because `spice/`, `results/main_runs/` and `results/isl_runs/` are relative paths:
+- **Environment.** Use the conda env **`Astro_SP`** (Python 3.12.9, spiceypy 8.4.0, numpy 2.5.4, astropy 8.0.3). `requirements.txt` lists every third-party import, with the tested versions as comments. poliastro is no longer used.
+- **Main run.** Run this **from the repo root**, because `spice/`, `results/main_runs/` and `results/isl_runs/` are relative paths. A run takes about 12–16 s with no saved ISL file, and `--quiet` no longer has any effect:
   ```
   conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml [--quiet]
   ```
 - **Module CLIs.** `network_performance.py`, `dte_performance.py`, `pnt_performance.py` and `prox_performance.py` each have their own CLI. With `--save-csv` each writes a new timestamped CSV to `results/<x>_runs/`; those directories are gitignored.
 - **SPICE kernels.** `naif0012.tls`, `pck00011.tpc` and `de440s.bsp` are in `spice/`. They are gitignored and download automatically from NAIF if missing.
 - **Windows-only.** `src/run_awake.py` (it uses `ctypes.windll`) and `run_meliora_phases.bat`. The `.bat` file points to `configurations\meliora_new_phase3.yaml`, which does not exist, even at `b7ac7ac`.
-- **No test suite.** Validation has been done by hand: run the config, then inspect the CSV (see §4.5).
+- **Tests.** From the repo root: `conda run -n Astro_SP python -m pytest -q`. The suite takes seconds and works offline once the SPICE kernels are in `spice/`.
 - **Only lunar config.** `configurations/simple_lunar_config.yaml` is the only config that runs on the current code. See §5.
 
 ---
 
 ## 3. How the original (Mars) repo worked
 
-Line numbers below refer to `b7ac7ac` unless marked otherwise. The structure is unchanged today apart from the renames in §4.
+Line numbers below refer to `b7ac7ac` unless marked otherwise. This section is history: §4.7 lists what has changed.
 
 ### 3.1 Control flow (`src/main.py`)
 
@@ -197,35 +197,50 @@ Line numbers below refer to `b7ac7ac` unless marked otherwise. The structure is 
 
 ---
 
+### 4.7 Refactor of 2026-12-30: the code as it is now
+
+| Module | Now |
+|---|---|
+| `ephemeris.py` (new) | The only source of satellite states: `get_states(sats, times_et, epoch_et)` returns (T, N, 3) position and velocity, Moon-centred J2000, km and km/s. Vectorized two-body Kepler; SPK reading will go here. Also holds the SPICE loader, the time grid, the `IAU_MOON` rotation and `GEOMETRY_VERSION`. |
+| `roi_coverage.py` | Sites fixed in `IAU_MOON`. `CoverageConfig` carries the epoch and the shared time grid. |
+| `isl_performance.py`, `network_performance.py` | ISL files are named by a hash of their inputs. Links use the receiver's hardware, are capped by `max_rate_bps`, and are limited to `crosslink_terminals` per satellite, chosen by `_select_isl_links` (connect-first with repair; see `TODOS.md`). A satellite is an Earth relay only while its DTE payload works and it can see Earth. |
+| `dte_performance.py` | Per-satellite Earth range, direction and occultation. `earth_visibility_mask` returns (T, N) in the order of `sats`. DTE duty factors are computed per constellation. |
+| `pnt_performance.py` | East/north/up per user and timestep. Singular geometry reports no fix, and sigma is capped at 1e6 m. |
+| `main.py` | A network, DTE, PNT or cost error stops the run and keeps finished rows, instead of scoring 0%. |
+| Removed | `orbit_utils.py`, `migrate_isl_cache.py`, `plot/dust_comparison.py`, the dust model, both `$TMPDIR` caches, `MOON_ROT_RATE_RAD_S` |
+
+**Config changes**
+- `sim_settings.epoch` (UTC) is required. `dte_settings` no longer takes an epoch, duration or step; leftovers raise an error.
+- Inclination and RAAN are measured in the Moon's axes (`IAU_MOON`) at the epoch, not Earth's equator.
+- `crosslink_terminals` now affects routing as well as power. It is 3 in the lunar config; leaving it out means 1.
+- Enabling `dust` raises an error.
+
+**Baseline for `simple_lunar_config.yaml`**
+
+| Metric | Before | Now | Main cause |
+|---|---|---|---|
+| u2u P50 / % ≥ 10 Mbps | 37.8 Gbps / 89.7 % | 1 Gbps / 89.6 % | placeholder proximity cap |
+| u2d P50 / % ≥ 10 Mbps | 55.2 Gbps / 94.8 % | 1 Gbps / 94.8 % | placeholder proximity cap |
+| DTE P50 | 503.5 Mbps | 508.6 Mbps | per-satellite range |
+| PNT P50 | 56.9 m | 51.1 m | per-user, per-step axes |
+| Wet mass / launches | 4,365 kg / 0.41 | 4,711 kg / 0.43 | 3 ISL terminals instead of 1 |
+
+The tracked sanity-check CSV (§4.5) predates this refactor and shows the "Before" values.
+
+**Verification.** Two independent verifiers recomputed the results with separate code and found no wrong numbers. This covered orbit states, sites, DTE, PNT, link budgets, routing, link selection, Monte Carlo, and sweep and variants modes. It did not cover the cost and power formulas, `plot/`, Windows, or whether two-body orbits are good enough.
+
+---
+
 ## 5. Current state and known loose ends
 
-These are small things found during the summary that are **not** tracked in `TODOS.md`:
+Open bugs, limitations and next steps are in `TODOS.md`: "Next up", "Known limitations that remain", then §4. Only small leftovers are listed here.
 
-- `widest_path_dte.py:398` gets the **Moon** radius (`moon_R_km`) but passes it to Mars occultation checks (`blocked_by_mars`, `hub_occultation_mask`), so the module's occultation results are wrong. Fix or retire it with the module (TODOS "Mars-only legacy modules").
-- Remaining Mars references (`grep -i mars`):
-  - `widest_path_dte.py`: about 56 hits, all Mars logic.
-  - `presets.py`: dust bins and the mass regression.
+- **README.** The section under "PREVIOUS README" is historical; leave it alone.
+- **Mars content still in the code:**
+  - `widest_path_dte.py` and `plot/plot_lagrange_geometry.py`: Mars logic, to be retired. `widest_path_dte.py` passes the Moon's radius to Mars occultation checks, so its occultation results are wrong.
+  - `presets.py`: the dry-mass regression, and a 5 dB "atmospheric" term in the `optical` proximity preset.
   - `cost.py`: orbit insertion and Mars-transfer launch limits.
-  - `throughput.py`: `MARS_DUST_DIELECTRIC`.
-  - `monte_carlo.py`: dust.
-  - `network_performance.py`: the `MARS_DUST_BINS` import and use (`:60`, `:298`), and two docstrings that name it (`:38`, `:293`).
-  - `main.py`: the `MARS_DUST_BINS` import.
-  - `plot/plot_lagrange_geometry.py`.
-- Areostationary assumptions (17,031 km), which `grep mars` misses: `plot/classify_archetypes.py`, `dte_trades.py`, `comms_trades.py`, `csv_to_variants.py`.
-
-**Physics limitations that block trusting lunar numbers** are spread across `TODOS.md` §3 (latent defects) and its top-of-file "Known limitations" block. Together:
-
-- J2000 Earth-equator frame, not lunar (§3 item 7).
-- `Time.now()` epoch for coverage and ISL, against a fixed DTE epoch, on separate time grids (§3 items 3, 9).
-- PNT ENU frame fixed at t=0 (§3 item 5).
-- ISL edges ignore the receiver and have no terminal limit (§3 item 6).
-- Caches are not keyed on body, propagator or epoch (§3 item 1).
-- ISL cache IDs omit ω and ν (§3 item 2).
-- DTE geometry is computed from the Moon's centre (§3 item 8).
-- Relay sinks are not gated on Earth visibility (§4 item 8).
-- Mars cost model (§4 item 9).
-- Uncapped rates (§4 item 5).
-- Runtime dominated by uncached DTE propagation (§4 item 7).
+- **Areostationary assumptions (17,031 km),** which `grep mars` misses: `plot/classify_archetypes.py`, `dte_trades.py`, `comms_trades.py`, `csv_to_variants.py`, `compare_deterministic_mc.py`.
 
 ---
 
@@ -233,7 +248,7 @@ These are small things found during the summary that are **not** tracked in `TOD
 
 | Section | Contents |
 |---|---|
-| Top | Clean-up refactors beyond the bare-bones conversion (Mars-only modules, dust, Walker RAAN spacing) and the "Known limitations" list |
+| Top | Clean-up items, the ISL link-selection rule, "Scrapped TODOs" (what not to work on), "Next up" (speed, sweep fixes, config checks) and "Known limitations" |
 | §1 | Bottom line. Most important: everything is two-body; the downstream code consumes state vectors, so build the propagation seam (§4 item 7) |
 | §2 | Module inventory and lunar reusability |
 | §3 | Latent defects to fix before trusting results. Item 4 is resolved (struck through); numbers are kept so cross-references stay valid |
@@ -243,7 +258,7 @@ These are small things found during the summary that are **not** tracked in `TOD
 | §7 | Open decisions, mostly the user's to make |
 | §8 | Reference values (verify before citing) |
 
-**Suggested next step:** the §3 defects and §4 item 1 (`CentralBody` object), then the §4 item 7 propagation seam. That is the critical path.
+**Suggested next step:** the speed work and sweep fixes under "Next up", then SPK reading in `ephemeris.get_states` (§4 item 7).
 
 ---
 
@@ -251,7 +266,8 @@ These are small things found during the summary that are **not** tracked in `TOD
 
 - **No commits** unless explicitly asked. The user reviews diffs and commits themselves. When asked to prepare a commit, show the prospective commit first.
 - **Leave `configurations/meliora-reference/` untouched.**
-- During the bare-bones phase the user said **not to modify `src/`** beyond that scope. The branch is now named `chore/invasive-refactor`, which suggests that restriction may no longer hold. **Confirm scope with the user before editing `src/`.**
+- `src/` may be edited for the refactor (approved 2026-12-29). Leave changes uncommitted for review.
+- Leave the README section under "PREVIOUS README" unedited; record changes in "Revisions from forked Repo".
 - When a question says "Don't write anything", answer only.
 - Write only in the files the user names. Report suggested edits to other files rather than making them.
 - For precise partial commits, the user prefers hunk-level staging. Interactive `git add -p` is unavailable to agents.

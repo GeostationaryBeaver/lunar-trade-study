@@ -13,6 +13,7 @@ A comprehensive trade study tool for lunar satellite constellations and surface 
 - SPICE lookups (body radius, Earth position) now query the Moon instead of Mars
 - time keys `duration_sols` / `steps_sols` renamed to `duration_lunar_days` / `steps_lunar_days` (lunar sidereal days)
 - removed the Mars `dust` settings from `configurations/simple_lunar_config.yaml`, since the Moon has no atmosphere to suspend dust in the signal path. A simple fixed loss margin will replace them in the future (e.g., for dust settling on surface terminals)
+- propagation and link model refactored: `src/ephemeris.py` is now the single source of satellite states, using a built-in two-body solver, so `poliastro` was removed from the key packages and `requirements.txt`. All modules share one epoch and time grid, sites are fixed to the Moon, and ISLs and data rates are limited. See `agent_summary.md` §4.7 for details
 
 # Key Packages
 
