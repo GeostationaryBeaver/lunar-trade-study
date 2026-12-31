@@ -5,6 +5,13 @@ from constants import C, BOLTZMANN_CONSTANT, PLANCK_CONSTANT
 from presets import LinkParams
 
 
+def _apply_rate_cap(data_rate_bps: float, p: LinkParams) -> float:
+    """Limit a link-budget rate to the terminal's max_rate_bps, if it has one."""
+    if p.max_rate_bps is None:
+        return data_rate_bps
+    return min(data_rate_bps, p.max_rate_bps)
+
+
 def estimate_data_rate(
     distance_m: float, p: LinkParams, additional_losses_db: float = 0.0
 ) -> dict:
@@ -15,6 +22,8 @@ def estimate_data_rate(
     models based on which parameters are set in LinkParams:
         - If photons_per_bit is set -> optical model
         - If noise_temp_K and required_ebn0_db are set -> RF model
+
+    Both models limit the result to p.max_rate_bps when it is set.
 
     Args:
         distance_m: Link distance in meters
@@ -92,7 +101,7 @@ def estimate_data_rate_optical(
     rx_photons_per_sec = pr_w / photon_energy_j
 
     # Data rate from photon budget: R = photons_received / photons_per_bit
-    data_rate_bps = rx_photons_per_sec / p.photons_per_bit
+    data_rate_bps = _apply_rate_cap(rx_photons_per_sec / p.photons_per_bit, p)
 
     return {
         "data_rate_bps": data_rate_bps,
@@ -157,7 +166,7 @@ def estimate_data_rate_fspl(
     n0_dbw_per_hz = 10 * math.log10(n0_w_per_hz)
 
     data_rate_db_hz = pr_dbw - p.required_ebn0_db - n0_dbw_per_hz
-    data_rate_bps = 10 ** (data_rate_db_hz / 10)
+    data_rate_bps = _apply_rate_cap(10 ** (data_rate_db_hz / 10), p)
     return {
         "data_rate_bps": data_rate_bps,
         "data_rate_kBps": data_rate_bps / 8 / 1_000,

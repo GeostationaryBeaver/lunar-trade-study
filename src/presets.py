@@ -32,6 +32,17 @@ class LinkParams:
     required_ebn0_db: Optional[float] = None  # Required Eb/N0 for target BER
     # Optical link parameter (photon-counting model)
     photons_per_bit: Optional[float] = None  # Receiver sensitivity in photons/bit
+    # Modem/hardware ceiling on the data rate (bps). None = no ceiling modelled.
+    max_rate_bps: Optional[float] = None
+
+
+# --- Data-rate caps ---
+# PLACEHOLDERS WITHOUT A SOURCE: round numbers chosen to stop short lunar links from
+# returning Tbps. Replace them once terminals are sized (see TODOS.md section 4 item 5).
+# Presets that do not reference one of these are uncapped.
+PLACEHOLDER_MAX_RATE_KA_BPS = 1e9  # any Ka-band link
+PLACEHOLDER_MAX_RATE_OPTICAL_DTE_BPS = 1e9
+PLACEHOLDER_MAX_RATE_OPTICAL_ISL_BPS = 10e9
 
 
 # --- Proximity (surface-to-orbiter, rover-to-rover) ---
@@ -85,6 +96,7 @@ PROXIMITY_PRESETS = {
         beams_per_terminal=1,
         noise_temp_K=470.0,
         required_ebn0_db=3.0,
+        max_rate_bps=PLACEHOLDER_MAX_RATE_KA_BPS,
     ),
     # Ka-band proximity compact (Iiyama 2025: 40cm/10W <-> 40cm)
     # Ref: Iiyama Figure 6 - >125 Mbps @ 3.5k km (RGT), >50 Mbps @ 20k km (areo)
@@ -99,6 +111,7 @@ PROXIMITY_PRESETS = {
         beams_per_terminal=1,
         noise_temp_K=470.0,
         required_ebn0_db=3.0,
+        max_rate_bps=PLACEHOLDER_MAX_RATE_KA_BPS,
     ),
     # X-band proximity compact (40cm/10W <-> 40cm, symmetric)
     # Consistent with ka_band_compact but at X-band frequency
@@ -168,6 +181,7 @@ CROSSLINK_PRESETS = {
         beams_per_terminal=1,
         noise_temp_K=470.0,
         required_ebn0_db=3.0,
+        max_rate_bps=PLACEHOLDER_MAX_RATE_KA_BPS,
     ),
     # Optical ISL (Tesat LCT135-class, coherent detection)
     # Ref: Tesat LCT135 datasheet - 135mm aperture, 2.2W, 1064nm, homodyne BPSK
@@ -183,6 +197,7 @@ CROSSLINK_PRESETS = {
         derating_factor_linear=2.0,  # 3 dB (link margin, no atmosphere)
         beams_per_terminal=1,
         photons_per_bit=23.0,  # Coherent detection, calibrated to Tesat LCT135
+        max_rate_bps=PLACEHOLDER_MAX_RATE_OPTICAL_ISL_BPS,
     ),
 }
 
@@ -210,6 +225,7 @@ DTE_PRESETS = {
         beams_per_terminal=1,
         noise_temp_K=40.0,  # DSN low-noise Ka-band receiver
         required_ebn0_db=3.0,
+        max_rate_bps=PLACEHOLDER_MAX_RATE_KA_BPS,
     ),
     # Optical DTE (DSOC-class)
     # Ref: Biswas et al. 2017 (IEEE ICSOS) - 4W laser, 22cm aperture, 5.1m Hale Telescope
@@ -224,6 +240,7 @@ DTE_PRESETS = {
         derating_factor_linear=1.2,  # ~0.8 dB atmospheric/pointing losses
         beams_per_terminal=1,
         photons_per_bit=2.0,  # SNSPD per Chang et al. 2024 (~1.5-3.4 @ high rates)
+        max_rate_bps=PLACEHOLDER_MAX_RATE_OPTICAL_DTE_BPS,
     ),
     # Optical DTE scaled for 100 Mbps at conjunction (worst-case 400M km)
     # Same DSOC architecture with increased power to meet threshold at max distance
@@ -237,6 +254,7 @@ DTE_PRESETS = {
         derating_factor_linear=1.2,  # ~0.8 dB (unchanged)
         beams_per_terminal=1,
         photons_per_bit=2.0,  # SNSPD (unchanged)
+        max_rate_bps=PLACEHOLDER_MAX_RATE_OPTICAL_DTE_BPS,
     ),
     # Lunar Ka-band DTE (small-sat class, sized for ~384,000 km Earth-Moon range)
     # The deep-space presets above are calibrated to Mars range and give ~Tbps at the
@@ -246,8 +264,7 @@ DTE_PRESETS = {
     #   - 0.5 m spacecraft dish @ 55% eff, 5 W RF
     #   - 18 m ground station @ 60% eff (commercial/NSN-class rather than DSN 34 m)
     #   - T_sys 100 K, Eb/N0 3 dB, ~5 dB implementation loss (same derating as ka_band)
-    # Performance: ~455 Mbps @ 406,000 km (apogee), higher at perigee. Uncapped: no
-    # modem/rate ceiling is modelled (see TODOS.md §4 item 5).
+    # Performance: ~455 Mbps @ 406,000 km (apogee), higher at perigee.
     "ka_lunar_dte": LinkParams(
         wavelength_m=0.01153,  # 26 GHz (c / 26e9)
         tx_power_w=5.0,  # small-sat Ka SSPA
@@ -257,6 +274,7 @@ DTE_PRESETS = {
         beams_per_terminal=1,
         noise_temp_K=100.0,  # ground Ka receiver incl. atmosphere (clear sky)
         required_ebn0_db=3.0,
+        max_rate_bps=PLACEHOLDER_MAX_RATE_KA_BPS,
     ),
 }
 

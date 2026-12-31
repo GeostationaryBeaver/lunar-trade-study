@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import argparse
 import csv
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -232,19 +232,7 @@ def _extra_loss_linear_from_db(losses_db: List[float]) -> float:
 
 def _copy_with_margin(p: LinkParams, margin_linear: float) -> LinkParams:
     """Create a copy of LinkParams with modified derating factor."""
-    return LinkParams(
-        wavelength_m=p.wavelength_m,
-        tx_power_w=p.tx_power_w,
-        tx_effective_aperture_m2=p.tx_effective_aperture_m2,
-        rx_effective_aperture_m2=p.rx_effective_aperture_m2,
-        derating_factor_linear=margin_linear,
-        beams_per_terminal=getattr(p, "beams_per_terminal", 1),
-        # RF parameters (may be None for optical)
-        noise_temp_K=getattr(p, "noise_temp_K", None),
-        required_ebn0_db=getattr(p, "required_ebn0_db", None),
-        # Optical parameter (may be None for RF)
-        photons_per_bit=getattr(p, "photons_per_bit", None),
-    )
+    return replace(p, derating_factor_linear=margin_linear)
 
 
 # ---------------------------- Core computation ----------------------------
