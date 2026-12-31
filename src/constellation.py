@@ -386,6 +386,23 @@ def reject_enabled_dust(cfg: Dict[str, Any]) -> None:
         )
 
 
+def check_crosslink_terminals(cfg: Dict[str, Any]) -> None:
+    """Raise if a spacecraft with an ISL payload has an unusable terminal count.
+
+    The count may be left out, which means the default in power.py. It is ignored
+    for spacecraft without an ISL payload.
+    """
+    for sc in cfg.get("spacecraft") or []:
+        if (sc.get("crosslink_comms") or "none") == "none":
+            continue
+        n = sc.get("crosslink_terminals", 0)
+        if not isinstance(n, int) or isinstance(n, bool) or n < 0:
+            raise ValueError(
+                f"Spacecraft {sc.get('id')!r}: crosslink_terminals must be a whole "
+                f"number >= 0, got {n!r}."
+            )
+
+
 def _parse_spacecraft_list(cfg: Dict[str, Any]) -> List[Spacecraft]:
     out: List[Spacecraft] = []
     for s in cfg.get("spacecraft", []) or []:
@@ -598,6 +615,7 @@ def load_from_yaml_auto(
 ) -> Union[Constellation, List[Constellation]]:
     cfg = load_yaml(path)
     reject_enabled_dust(cfg)
+    check_crosslink_terminals(cfg)
     mode = (cfg.get("mode") or "manual").lower()
     if mode == "manual":
         return parse_constellation_from_yaml(cfg)

@@ -42,7 +42,7 @@ spacecraft:
     bus: XL
     proximity_comms: ka_band
     crosslink_comms: optical
-    crosslink_terminals: 1
+    crosslink_terminals: 3
     dte_comms: ka_lunar_dte
     pnt_payload: gnss_10m
 

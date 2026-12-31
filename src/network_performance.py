@@ -22,7 +22,8 @@ At each timestep and for each source user:
 
   - Build a graph with:
       user  sats via proximity links
-      sats  sats via ISL links
+      sats  sats via ISL links, at most crosslink_terminals per satellite
+         (chosen to connect the network first, then for speed)
 
   - For user-to-user: find widest path to any sat visible to destination user
   - For user-to-DTE: find widest path to any DTE-capable satellite
@@ -38,6 +39,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from datetime import datetime
+from itertools import product
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 import heapq
@@ -54,6 +56,7 @@ from ephemeris import (
     orbit_elements,
     satellite_ids,
 )
+from power import CROSSLINK_TERMINALS_DEFAULT
 from presets import PROXIMITY_PRESETS, CROSSLINK_PRESETS, LinkParams
 from throughput import combine_link_params, estimate_data_rate
 from isl_performance import export_isl_primitives
@@ -276,6 +279,178 @@ def _link_params_for_sat(
 
 
 # ---------------------------------------------------------------------------
+# ISL graph
+# ---------------------------------------------------------------------------
+
+
+def _isl_terminals_by_sat(
+    constel: Constellation, raw_cfg: Dict[str, Any]
+) -> Dict[str, int]:
+    """Number of crosslink terminals on each satellite.
+
+    A missing crosslink_terminals means CROSSLINK_TERMINALS_DEFAULT, as in power.py.
+    The count is only read for spacecraft that have an ISL payload; the others get 0.
+    """
+    by_spacecraft = {
+        str(sc["id"]): int(sc.get("crosslink_terminals", CROSSLINK_TERMINALS_DEFAULT))
+        for sc in raw_cfg.get("spacecraft") or []
+        if sc.get("id") and (sc.get("crosslink_comms") or "none") != "none"
+    }
+    shell_to_sc = _shell_to_spacecraft_id(constel)
+    terminals: Dict[str, int] = {}
+    for s in constel.to_satellite_dicts():
+        sc_id = shell_to_sc.get(str(s.get("shell_name", ""))) or s.get("spacecraft_id")
+        terminals[str(s.get("name", ""))] = by_spacecraft.get(str(sc_id), 0)
+    return terminals
+
+
+@dataclass(frozen=True)
+class IslLink:
+    """A candidate two-way ISL between satellites i < j at one timestep."""
+
+    i: int
+    j: int
+    cap_ij_bps: float
+    cap_ji_bps: float
+    range_km: float
+
+
+def _candidate_isl_links(
+    feasible_t: np.ndarray,
+    range_km_t: np.ndarray,
+    pair_params: Dict[Tuple[int, int], Tuple[LinkParams, LinkParams]],
+    isl_losses_db: float,
+) -> List[IslLink]:
+    """Links with line of sight and non-zero capacity in both directions.
+
+    pair_params maps (i, j) with i < j to the link parameters for i->j and j->i.
+    Pairs without a working, compatible terminal at both ends are left out of it.
+    """
+    links: List[IslLink] = []
+    for (i, j), (p_ij, p_ji) in pair_params.items():
+        d_km = float(range_km_t[i, j])
+        if not feasible_t[i, j] or d_km <= 0.0:
+            continue
+        cap_ij, cap_ji = (
+            float(estimate_data_rate(d_km * 1e3, p, isl_losses_db)["data_rate_bps"])
+            for p in (p_ij, p_ji)
+        )
+        if min(cap_ij, cap_ji) > 0.0:
+            links.append(IslLink(i, j, cap_ij, cap_ji, d_km))
+    return links
+
+
+def _link_priority(link: IslLink) -> Tuple[float, float, int, int]:
+    """Sort key: fastest slower direction first, then shorter range, then indices."""
+    return (-min(link.cap_ij_bps, link.cap_ji_bps), link.range_km, link.i, link.j)
+
+
+def _free_terminals(links: List[IslLink], terminals: List[int]) -> List[int]:
+    """Terminals left on each satellite once these links are formed."""
+    free = list(terminals)
+    for link in links:
+        free[link.i] -= 1
+        free[link.j] -= 1
+    return free
+
+
+def _components(links: List[IslLink], n: int) -> List[int]:
+    """Label each of n satellites with the connected component it belongs to."""
+    label = list(range(n))
+    for link in links:
+        old, new = label[link.i], label[link.j]
+        if old != new:
+            label = [new if x == old else x for x in label]
+    return label
+
+
+def _fill_free_terminals(
+    chosen: List[IslLink],
+    ordered: List[IslLink],
+    terminals: List[int],
+    only_joining: bool,
+) -> List[IslLink]:
+    """Add links in the given order wherever both ends have a free terminal.
+
+    With only_joining, a link is added only if it joins two separate components.
+    """
+    chosen = list(chosen)
+    taken = set(chosen)
+    free = _free_terminals(chosen, terminals)
+    label = _components(chosen, len(terminals))
+    for link in ordered:
+        if link in taken or free[link.i] <= 0 or free[link.j] <= 0:
+            continue
+        a, b = label[link.i], label[link.j]
+        if only_joining and a == b:
+            continue
+        chosen.append(link)
+        free[link.i] -= 1
+        free[link.j] -= 1
+        if a != b:
+            label = [b if x == a else x for x in label]
+    return chosen
+
+
+def _join_by_swap(
+    forest: List[IslLink], ordered: List[IslLink], terminals: List[int]
+) -> Optional[List[IslLink]]:
+    """
+    Reduce the number of components of a stuck forest by one swap, if one works.
+
+    Tries each link between two components. An end with no free terminal first gives
+    up one of its links; the pieces are then rejoined with whatever terminals are
+    free. Returns the first improved forest, or None if no single swap helps.
+    """
+    rank = {link: k for k, link in enumerate(ordered)}
+    label = _components(forest, len(terminals))
+    free = _free_terminals(forest, terminals)
+    for bridge in ordered:
+        if label[bridge.i] == label[bridge.j]:
+            continue
+        options = [
+            [None] if free[end] > 0 else [k for k in forest if end in (k.i, k.j)]
+            for end in (bridge.i, bridge.j)
+        ]
+        drops = [{k for k in pair if k is not None} for pair in product(*options)]
+        # Give up the slowest links first.
+        drops.sort(key=lambda d: sorted(-rank[k] for k in d))
+        for drop in drops:
+            trial = [k for k in forest if k not in drop] + [bridge]
+            trial = _fill_free_terminals(trial, ordered, terminals, only_joining=True)
+            # A forest with one more link has one component fewer.
+            if len(trial) > len(forest):
+                return trial
+    return None
+
+
+def _select_isl_links(links: List[IslLink], terminals: List[int]) -> List[IslLink]:
+    """
+    Choose which links to form when each satellite has few terminals.
+
+    A link uses one terminal at each end. Links are considered in _link_priority order:
+
+      1. Connect: accept a link only if it joins two separate groups of satellites.
+         If groups remain that some link could still join, try swapping links.
+      2. Strengthen: give the remaining free terminals to the fastest unused links.
+
+    Taking the fastest links alone would favour short links inside a cluster and could
+    leave clusters cut off from each other.
+
+    This is a heuristic. Finding a spanning tree with limited links per satellite is
+    NP-hard in general, so a connected result is not guaranteed even where one exists.
+    """
+    ordered = sorted(
+        (k for k in links if terminals[k.i] > 0 and terminals[k.j] > 0),
+        key=_link_priority,
+    )
+    forest = _fill_free_terminals([], ordered, terminals, only_joining=True)
+    while (better := _join_by_swap(forest, ordered, terminals)) is not None:
+        forest = better
+    return _fill_free_terminals(forest, ordered, terminals, only_joining=False)
+
+
+# ---------------------------------------------------------------------------
 # Widest-path routing
 # ---------------------------------------------------------------------------
 
@@ -480,6 +655,20 @@ def run_network_throughput_for_constellation(
     prox_params_by_sat = _link_params_for_sat(prox_mode_by_sat, PROXIMITY_PRESETS)
     cross_params_by_sat = _link_params_for_sat(cross_mode_by_sat, CROSSLINK_PRESETS)
 
+    # ISL terminals per satellite, and the link parameters of every usable pair
+    terminals_by_sat = _isl_terminals_by_sat(constel, raw_cfg)
+    isl_terminals = [terminals_by_sat.get(str(sid), 0) for sid in sat_ids_isl]
+    isl_params = [cross_params_by_sat.get(str(sid)) for sid in sat_ids_isl]
+    isl_pair_params: Dict[Tuple[int, int], Tuple[LinkParams, LinkParams]] = {}
+    for i in range(S):
+        for j in range(i + 1, S):
+            if isl_params[i] is None or isl_params[j] is None:
+                continue
+            p_ij = combine_link_params(tx=isl_params[i], rx=isl_params[j])
+            p_ji = combine_link_params(tx=isl_params[j], rx=isl_params[i])
+            if p_ij is not None and p_ji is not None:
+                isl_pair_params[(i, j)] = (p_ij, p_ji)
+
     # DTE sink mask
     is_dte_sat_idx = np.zeros(S, dtype=bool)
     for sat_id, is_dte in is_dte_by_sat.items():
@@ -498,34 +687,12 @@ def run_network_throughput_for_constellation(
     for t_idx in range(T):
         # Build ISL adjacency for this timestep
         isl_caps_by_sat: Dict[int, List[Tuple[int, float]]] = {}
-        feas_t = feasible[t_idx]
-        rng_t = range_km[t_idx]
-
-        for i in range(S):
-            sat_i = sat_ids_isl[i]
-            if sat_i not in cross_params_by_sat:
-                continue
-            lp_i = cross_params_by_sat[sat_i]
-            for j in range(S):
-                if i == j or not feas_t[i, j]:
-                    continue
-                sat_j = sat_ids_isl[j]
-                if sat_j not in cross_params_by_sat:
-                    continue
-                d_km = float(rng_t[i, j])
-                if d_km <= 0.0:
-                    continue
-                lp_ij = combine_link_params(tx=lp_i, rx=cross_params_by_sat[sat_j])
-                if lp_ij is None:
-                    continue
-                res = estimate_data_rate(
-                    distance_m=d_km * 1e3,
-                    p=lp_ij,
-                    additional_losses_db=isl_losses_db,
-                )
-                cap_bps = float(res.get("data_rate_bps", 0.0))
-                if cap_bps > 0.0:
-                    isl_caps_by_sat.setdefault(i, []).append((j, cap_bps))
+        candidates = _candidate_isl_links(
+            feasible[t_idx], range_km[t_idx], isl_pair_params, isl_losses_db
+        )
+        for link in _select_isl_links(candidates, isl_terminals):
+            isl_caps_by_sat.setdefault(link.i, []).append((link.j, link.cap_ij_bps))
+            isl_caps_by_sat.setdefault(link.j, []).append((link.i, link.cap_ji_bps))
 
         # Build per-user proximity capacities and compute routing
         # Cache usersat capacities for destination lookup
