@@ -8,8 +8,8 @@ For each constellation in a YAML config, estimate:
   1. User-to-User relay throughput: Can surface users communicate with each other
      at the required data rate (e.g., 10 Mbps) via the satellite constellation?
 
-  2. User-to-DTE-sat throughput: Can surface users reach DTE-capable satellites
-     at the required data rate to utilize the Earth trunk?
+  2. User-to-DTE-sat throughput: Can surface users reach a DTE-capable satellite
+     that can see Earth at that moment, at the required data rate?
 
 Both metrics use:
   - Proximity links (user  orbiter) from roi_coverage.py + PROXIMITY_PRESETS
@@ -26,7 +26,8 @@ At each timestep and for each source user:
          (chosen to connect the network first, then for speed)
 
   - For user-to-user: find widest path to any sat visible to destination user
-  - For user-to-DTE: find widest path to any DTE-capable satellite
+  - For user-to-DTE: find widest path to any DTE-capable satellite that can
+    see Earth at that timestep
 
   - The throughput is the path's bottleneck (min edge capacity along path).
 """
@@ -50,6 +51,7 @@ import yaml
 from constellation import Constellation, load_from_yaml_auto
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 from constants import MOON_RADIUS_KM
+from dte_performance import DteSettings, earth_visibility_mask
 from ephemeris import (
     GEOMETRY_VERSION,
     MOON_MU_KM3_S2,
@@ -592,6 +594,7 @@ def run_network_throughput_for_constellation(
     raw_cfg: Dict[str, Any],
     cov_cfg: CoverageConfig,
     threshold_mbps: float,
+    dte_emin_deg: float,
     prox_losses_db: float = 0.0,
     isl_losses_db: float = 0.0,
 ) -> ConstellationNetworkMetrics:
@@ -604,6 +607,8 @@ def run_network_throughput_for_constellation(
         raw_cfg: Raw YAML config dict
         cov_cfg: Coverage configuration
         threshold_mbps: Threshold for both user-to-user and user-to-DTE metrics
+        dte_emin_deg: How far above the Moon's limb Earth must be for a satellite to
+            count as an Earth relay (dte_settings.emin_deg)
         prox_losses_db: Additional proximity link losses
         isl_losses_db: Additional ISL losses
 
@@ -669,7 +674,7 @@ def run_network_throughput_for_constellation(
             if p_ij is not None and p_ji is not None:
                 isl_pair_params[(i, j)] = (p_ij, p_ji)
 
-    # DTE sink mask
+    # DTE hardware mask
     is_dte_sat_idx = np.zeros(S, dtype=bool)
     for sat_id, is_dte in is_dte_by_sat.items():
         if is_dte:
@@ -679,6 +684,16 @@ def run_network_throughput_for_constellation(
 
     if not np.any(is_dte_sat_idx):
         print(f"[network] WARNING: {constel_id!r} has no DTE-capable satellites.")
+
+    # Earth relays at each timestep: working DTE hardware and Earth in view. The
+    # visibility columns follow sats_raw, so match satellites by name.
+    earth_visible = earth_visibility_mask(sats_raw, cov_cfg, dte_emin_deg)
+    if earth_visible.shape != (T, len(sats_raw)):
+        raise RuntimeError(
+            f"Earth visibility has shape {earth_visible.shape}, expected {(T, len(sats_raw))}."
+        )
+    column = {sid: k for k, sid in enumerate(satellite_ids(sats_raw))}
+    is_sink = is_dte_sat_idx & earth_visible[:, [column[str(s)] for s in sat_ids_isl]]
 
     # --- Step 4: Compute throughput samples ---
     user_to_user_samples: List[float] = []
@@ -735,7 +750,7 @@ def run_network_throughput_for_constellation(
             cap_to_dte = _widest_path_to_sinks(
                 user_to_sat_caps=user_to_sat_caps,
                 isl_caps_by_sat=isl_caps_by_sat,
-                is_sink=is_dte_sat_idx,
+                is_sink=is_sink[t_idx],
                 S=S,
             )
             user_to_dte_samples.append(cap_to_dte)
@@ -899,6 +914,7 @@ def main() -> None:
     )
 
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
+    dte_settings = DteSettings.from_yaml(cfg_path)
 
     # Load constellation(s)
     obj = load_from_yaml_auto(str(cfg_path))
@@ -915,6 +931,7 @@ def main() -> None:
             raw_cfg=raw_cfg,
             cov_cfg=cov_cfg,
             threshold_mbps=local_threshold_mbps,
+            dte_emin_deg=dte_settings.emin_deg,
             prox_losses_db=prox_losses_db,
             isl_losses_db=isl_losses_db,
         )

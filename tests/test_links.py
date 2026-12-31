@@ -317,8 +317,11 @@ def test_choice_does_not_depend_on_input_order_or_labels():
 # user A sees only satellite 0 and user B only the last. Only the last has DTE.
 
 
-def _run_network(monkeypatch, ranges, terminals, failed=(), spacecraft=None, blocked=(), **losses):
-    """Metrics for the line above. ranges maps (i, j) to km; blocked pairs lack line of sight."""
+def _run_network(monkeypatch, ranges, terminals, failed=(), spacecraft=None, blocked=(),
+                 earth_hidden=(), isl_order=None, **losses):
+    """Metrics for the line above. ranges maps (i, j) to km; blocked pairs lack line of sight.
+
+    isl_order lists the satellites in the order the ISL file stores them."""
     from constellation import Constellation, Shell
 
     n = 1 + max(max(k) for k in ranges)
@@ -344,15 +347,19 @@ def _run_network(monkeypatch, ranges, terminals, failed=(), spacecraft=None, blo
     for (i, j), d in ranges.items():
         feasible[0, i, j] = feasible[0, j, i] = (i, j) not in blocked
         range_km[0, i, j] = range_km[0, j, i] = d
+    order = list(isl_order or range(n))
     vis = [[[{"sat_id": ids[k], "rho_km": 1000.0}]] for k in (0, n - 1)]
     monkeypatch.setattr(net, "simulate_visible_ephemerides_roi",
                         lambda *a, **k: (vis, None, {"user_points": [0, 1]}))
     monkeypatch.setattr(net, "_ensure_isl_npz",
-                        lambda *a, **k: (feasible, range_km, {"sat_ids": ids}))
+                        lambda *a, **k: (feasible[:, order][:, :, order], range_km[:, order][:, :, order],
+                                         {"sat_ids": [ids[k] for k in order]}))
+    visible = np.array([[i not in earth_hidden for i in range(n)]])
+    monkeypatch.setattr(net, "earth_visibility_mask", lambda *a, **k: visible)
     return net.run_network_throughput_for_constellation(
         cfg_path=None, constel=Constellation(shells=shells), raw_cfg=cfg,
         cov_cfg=SimpleNamespace(duration_lunar_days=1.0, step_s=1.0), threshold_mbps=1.0,
-        **losses,
+        dte_emin_deg=0.0, **losses,
     )
 
 

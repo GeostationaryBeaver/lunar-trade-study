@@ -337,6 +337,7 @@ def run_monte_carlo_for_constellation(
                     raw_cfg=cfg_scn,
                     cov_cfg=cov_cfg,
                     threshold_mbps=threshold_mbps,
+                    dte_emin_deg=dte_settings.emin_deg,
                     prox_losses_db=prox_losses_db,
                     isl_losses_db=isl_losses_db,
                 )
