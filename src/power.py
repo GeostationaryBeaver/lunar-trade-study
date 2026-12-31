@@ -324,7 +324,7 @@ def run_power_for_constellation(
             raise ValueError("Each spacecraft entry must have an 'id'.")
 
         prox_mode = sc.get("proximity_comms", "none")
-        cross_mode = sc.get("crosslink_comms", "none")
+        cross_mode = sc.get("crosslink_comms") or "none"  # a blank value means none
         dte_mode = sc.get("dte_comms", "none")
         pnt_mode = sc.get("pnt_payload", "none")
 

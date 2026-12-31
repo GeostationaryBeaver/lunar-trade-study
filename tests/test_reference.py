@@ -248,5 +248,6 @@ def test_a_failed_dte_duty_factor_stops_the_run(module, monkeypatch, tmp_path):
     monkeypatch.setattr(module, "compute_dte_visibility_fractions", fail)
     monkeypatch.setattr("sys.argv", ["prog", str(config)])
     monkeypatch.chdir(tmp_path)
-    with pytest.raises(ValueError, match="no Earth position"):
+    # main wraps the error to add the constellation
+    with pytest.raises((ValueError, RuntimeError), match="no Earth position"):
         module.main()

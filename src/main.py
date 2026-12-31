@@ -204,6 +204,21 @@ def _estimate_runtime(
         return f"~{total_seconds / 3600:.1f} hours"
 
 
+def _evaluation_error(
+    module: str, constel_id: str, sample_idx: Optional[int], cause: Exception
+) -> RuntimeError:
+    """
+    Error that stops the run. A failed evaluation must never be scored as 0%.
+
+    sample_idx is None for work done once per constellation.
+    """
+    sample = "" if sample_idx is None else f", sample {sample_idx}"
+    return RuntimeError(
+        f"{module} evaluation failed for constellation {constel_id}{sample}: "
+        f"{type(cause).__name__}: {cause}"
+    )
+
+
 # ---------------------------- Core MC loop ----------------------------
 
 
@@ -219,7 +234,6 @@ def run_monte_carlo_for_constellation(
     threshold_mbps: float,
     pnt_threshold_m: float,
     mc_enabled: bool = True,
-    verbose: bool = True,
 ) -> ConstellationResult:
     """
     Run Monte Carlo simulation for one constellation.
@@ -238,13 +252,16 @@ def run_monte_carlo_for_constellation(
     satellite_names = [str(s.get("name", "")) for s in sat_dicts]
 
     # Compute baseline cost (deterministic, no failures)
-    budgets, cost_summary = run_cost_for_constellation(
-        constel=constel,
-        config=raw_cfg,
-        cfg_path=cfg_path,
-        cov_cfg=cov_cfg,
-        f_dte_by_sat=f_dte_by_sat,
-    )
+    try:
+        budgets, cost_summary = run_cost_for_constellation(
+            constel=constel,
+            config=raw_cfg,
+            cfg_path=cfg_path,
+            cov_cfg=cov_cfg,
+            f_dte_by_sat=f_dte_by_sat,
+        )
+    except Exception as e:
+        raise _evaluation_error("cost", constel_id, None, e) from e
 
     # Count satellites per spacecraft
     spacecraft_counts: Dict[str, int] = {}
@@ -282,7 +299,6 @@ def run_monte_carlo_for_constellation(
     u2d_pcts: List[float] = []
     dte_pcts: List[float] = []
     pnt_pcts: List[float] = []
-    errors: List[str] = []
 
     # Raw samples for flattening across MC (MC mode only)
     u2u_all_samples: List[np.ndarray] = []
@@ -345,12 +361,7 @@ def run_monte_carlo_for_constellation(
                         net_metrics.user_to_dte_pct_ge_threshold,
                     )
             except Exception as e:
-                errors.append(f"Network sample {sample_idx}: {e}")
-                u2u_pcts.append(0.0)
-                u2d_pcts.append(0.0)
-                if not mc_enabled:
-                    det_u2u = (0.0, 0.0, 0.0, 0.0)
-                    det_u2d = (0.0, 0.0, 0.0, 0.0)
+                raise _evaluation_error("network", constel_id, sample_idx, e) from e
 
             # DTE performance
             try:
@@ -373,10 +384,7 @@ def run_monte_carlo_for_constellation(
                         dte_metrics.pct_time_ge_threshold,
                     )
             except Exception as e:
-                errors.append(f"DTE sample {sample_idx}: {e}")
-                dte_pcts.append(0.0)
-                if not mc_enabled:
-                    det_dte = (0.0, 0.0, 0.0, 0.0)
+                raise _evaluation_error("DTE", constel_id, sample_idx, e) from e
 
             # PNT performance
             try:
@@ -400,14 +408,7 @@ def run_monte_carlo_for_constellation(
                         pnt_metrics.pct_time_meet_threshold,
                     )
             except Exception as e:
-                errors.append(f"PNT sample {sample_idx}: {e}")
-                pnt_pcts.append(0.0)
-                if not mc_enabled:
-                    det_pnt = (0.0, 0.0, 0.0, 0.0)
-
-    # Report errors summary if any occurred
-    if errors and verbose:
-        print(f"    [WARN] {len(errors)} errors during MC (first: {errors[0]})")
+                raise _evaluation_error("PNT", constel_id, sample_idx, e) from e
 
     # Compute percentiles for MC mode (threshold percentages)
     u2u_p0, u2u_p50, u2u_p100 = _percentiles(u2u_pcts)
@@ -799,7 +800,7 @@ def _parse_args() -> argparse.Namespace:
         description="Run Monte Carlo trade study for lunar constellation architectures."
     )
     p.add_argument("config", type=str, help="YAML configuration file")
-    p.add_argument("--quiet", action="store_true", help="Suppress per-sample warnings")
+    p.add_argument("--quiet", action="store_true", help="No effect; accepted so older commands still run")
     return p.parse_args()
 
 
@@ -809,8 +810,6 @@ def main() -> None:
 
     if not cfg_path.is_file():
         raise FileNotFoundError(f"Config not found: {cfg_path}")
-
-    verbose = not args.quiet
 
     # Load config
     raw_cfg = _load_yaml(cfg_path)
@@ -901,6 +900,13 @@ def main() -> None:
         print(f"    Satellites: {len(constel)}")
         print(f"    Running {mc.n_samples} MC samples...")
 
+        try:
+            f_dte_by_sat = compute_dte_visibility_fractions(
+                constel, cov_cfg, dte_settings
+            )
+        except Exception as e:
+            raise _evaluation_error("DTE duty factor", constel_id, None, e) from e
+
         result = run_monte_carlo_for_constellation(
             constel=constel,
             config_name=this_config_name,
@@ -908,14 +914,11 @@ def main() -> None:
             cfg_path=cfg_path,
             cov_cfg=cov_cfg,
             dte_settings=dte_settings,
-            f_dte_by_sat=compute_dte_visibility_fractions(
-                constel, cov_cfg, dte_settings
-            ),
+            f_dte_by_sat=f_dte_by_sat,
             mc=mc,
             threshold_mbps=threshold_mbps,
             pnt_threshold_m=pnt_threshold_m,
             mc_enabled=original_mc_enabled,
-            verbose=verbose,
         )
 
         results.append(result)
