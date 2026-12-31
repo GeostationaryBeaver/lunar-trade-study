@@ -138,6 +138,25 @@ def _wrap_lon(lon_deg_e: float) -> float:
     return w if w >= 0 else w + 360.0
 
 
+def _enu_axes(lat_deg: float, lon_deg_e: float) -> np.ndarray:
+    """
+    Rows are the unit east, north and up vectors at a site, in Moon-fixed axes.
+
+    North points along the site's own meridian toward the lunar north pole. That
+    keeps it defined at a pole, where the configured longitude picks the meridian:
+    at -90 deg latitude, north points along that longitude.
+    """
+    lat, lon = math.radians(lat_deg), math.radians(lon_deg_e)
+    slat, clat, slon, clon = math.sin(lat), math.cos(lat), math.sin(lon), math.cos(lon)
+    return np.array(
+        [
+            [-slon, clon, 0.0],
+            [-slat * clon, -slat * slon, clat],
+            [clat * clon, clat * slon, slat],
+        ]
+    )
+
+
 def _direct_geodesic(
     lat0_deg: float,
     lon0_deg_e: float,
@@ -145,29 +164,23 @@ def _direct_geodesic(
     distance_km: float,
     radius_km: float,
 ) -> Tuple[float, float]:
-    lat0 = _deg2rad(lat0_deg)
-    lon0 = _deg2rad(lon0_deg_e)
+    """(lat, lon) reached by a great circle from a site, bearing clockwise from north."""
+    # In vector form this also holds at a pole, where the usual formula loses the bearing.
+    east, north, up = _enu_axes(lat0_deg, lon0_deg_e)
     brng = _deg2rad(bearing_deg)
     ang = distance_km / radius_km
-    sin_lat = math.sin(lat0) * math.cos(ang) + math.cos(lat0) * math.sin(
-        ang
-    ) * math.cos(brng)
-    lat = math.asin(max(-1.0, min(1.0, sin_lat)))
-    y = math.sin(brng) * math.sin(ang) * math.cos(lat0)
-    x = math.cos(ang) - math.sin(lat0) * math.sin(lat)
-    dlon = math.atan2(y, x)
-    lon = lon0 + dlon
-    return _rad2deg(lat), _wrap_lon(_rad2deg(lon))
+    x, y, z = math.cos(ang) * up + math.sin(ang) * (
+        math.cos(brng) * north + math.sin(brng) * east
+    )
+    return _rad2deg(math.atan2(z, math.hypot(x, y))), _wrap_lon(_rad2deg(math.atan2(y, x)))
 
 
 def roi_user_points(cfg: CoverageConfig) -> List[Tuple[float, float]]:
+    """The site, then three points at the ROI radius on bearings 0, 120 and 240 deg."""
     lat0, lon0 = cfg.site_lat_deg, cfg.site_lon_deg_e
-    roi_km = cfg.ROI
-    bearings = (0.0, 120.0, 240.0)
     pts = [(lat0, lon0)]
-    for b in bearings:
-        lat, lon = _direct_geodesic(lat0, lon0, b, roi_km, MOON_RADIUS_KM)
-        pts.append((lat, lon))
+    for b in (0.0, 120.0, 240.0):
+        pts.append(_direct_geodesic(lat0, lon0, b, cfg.ROI, MOON_RADIUS_KM))
     return pts
 
 
@@ -175,35 +188,27 @@ def roi_user_points(cfg: CoverageConfig) -> List[Tuple[float, float]]:
 # Geometry helpers
 # ============================
 
-_ZHAT = np.array([0.0, 0.0, 1.0], dtype=float)
-
 
 def _site_states(
     points: List[Tuple[float, float]], times_et: np.ndarray
-) -> Tuple[np.ndarray, np.ndarray]:
-    """J2000 position (km) and velocity (km/s) of (lat, lon) surface points, each (T, U, 3)."""
-    lat, lon = np.deg2rad(np.array(points, dtype=float)).T
-    fixed = MOON_RADIUS_KM * np.stack(
-        [np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], axis=1
-    )
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Surface points in J2000 at each time.
+
+    Returns:
+        r_site (T, U, 3) km, v_site (T, U, 3) km/s, and enu (T, U, 3, 3), whose rows
+        are the unit east, north and up vectors
+    """
+    enu_fixed = np.array([_enu_axes(lat, lon) for lat, lon in points])  # (U, 3, 3)
+    r_fixed = MOON_RADIUS_KM * enu_fixed[:, 2]
     rot, rot_dot = moon_fixed_to_j2000(times_et)
-    return fixed @ rot.transpose(0, 2, 1), fixed @ rot_dot.transpose(0, 2, 1)
+    rot_t = rot.transpose(0, 2, 1)
+    return (
+        r_fixed @ rot_t,
+        r_fixed @ rot_dot.transpose(0, 2, 1),
+        enu_fixed[None] @ rot_t[:, None],
+    )
 
-
-def _enu_basis_at_site(r_site: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    # up (U): radial
-    up = r_site / np.linalg.norm(r_site)
-    # north (N): projection of Z onto tangent plane
-    k_proj = _ZHAT - np.dot(_ZHAT, up) * up
-    nrm = np.linalg.norm(k_proj)
-    if nrm < 1e-12:
-        # At poles, define north arbitrarily along X in tangent plane
-        north = np.array([1.0, 0.0, 0.0])
-    else:
-        north = k_proj / nrm
-    east = np.cross(north, up)
-    east = east / np.linalg.norm(east)
-    return east, north, up
 
 def _off_nadir_deg(r_sat: np.ndarray, r_site: np.ndarray) -> float:
     nadir_hat = -r_sat / np.linalg.norm(r_sat)
@@ -233,7 +238,7 @@ def simulate_visible_ephemerides_roi(
     Returns
       vis: nested list [U][T] -> list of dicts (one per visible satellite)
       times: astropy Time array (len=T) if return_times else None
-      meta: dict with helpers (e.g., sat_index->ids, user_points list)
+      meta: dict with helpers (user_points, sat_meta, per-step ENU axes, ...)
     """
     # ----------- ingest & basic checks -----------
     sats = list(sat_dicts)
@@ -254,7 +259,7 @@ def simulate_visible_ephemerides_roi(
     r_sat, v_sat = get_states(sats, times_et, epoch_et=epoch_et)
 
     # ----------- site states -----------
-    r_site, v_site = _site_states(user_pts, times_et)
+    r_site, v_site, enu = _site_states(user_pts, times_et)
 
     # ----------- build visibility & geometry -----------
     vis: List[List[List[Dict[str, Any]]]] = [
@@ -287,7 +292,7 @@ def simulate_visible_ephemerides_roi(
             e_hat = rho_vec / nz[:, None]  # (N,3)
 
             # elevation / azimuth per sat
-            east, north, up = _enu_basis_at_site(r_u)
+            east, north, up = enu[ti, ui]
             sin_el = e_hat @ up
             sin_el = np.clip(sin_el, -1.0, 1.0)
             elev = np.degrees(np.arcsin(sin_el))  # (N,)
@@ -346,6 +351,7 @@ def simulate_visible_ephemerides_roi(
 
     meta = {
         "user_points": user_pts,
+        "enu": enu,  # (T, U, 3, 3): rows are east, north, up in J2000
         "sat_meta": sat_meta_full,
         "epoch": epoch,
         "step_s": float(cfg.step_s),

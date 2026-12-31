@@ -9,6 +9,7 @@ Key assumptions:
 - CSAC clock (no clock bias state) - state is [E,N,U] only
 - No atmosphere - no elevation-dependent weighting
 - DEM vertical prior augments horizontal geometry
+- E, N and U are each user's own axes, turning with the Moon at every timestep
 - Elevation mask (from coverage) handles terrain blockage
 
 Outputs:
@@ -67,34 +68,6 @@ class PntMetrics:
 
     # Raw samples (meters) for MC aggregation - optional
     sigma2d_samples_m: Optional[np.ndarray] = None
-
-
-# ---------- Geometry helpers ----------
-
-
-def _east_north_up(
-    lat_deg: float, lon_deg_e: float
-) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """ENU basis at site. Moon-centered inertial to local topocentric."""
-    lat = np.deg2rad(lat_deg)
-    lon = np.deg2rad(lon_deg_e % 360.0)
-    up = np.array(
-        [np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], dtype=float
-    )
-    north = np.array(
-        [-np.sin(lat) * np.cos(lon), -np.sin(lat) * np.sin(lon), np.cos(lat)],
-        dtype=float,
-    )
-    east = np.cross(north, up)
-    east /= np.linalg.norm(east)
-    return east, north, up
-
-
-def _e_hat_to_enu(
-    e_hat: np.ndarray, E: np.ndarray, N: np.ndarray, U: np.ndarray
-) -> np.ndarray:
-    """Transform inertial LOS unit vector to ENU components."""
-    return np.array([np.dot(e_hat, E), np.dot(e_hat, N), np.dot(e_hat, U)], dtype=float)
 
 
 # ---------- Covariance estimation ----------
@@ -181,9 +154,7 @@ def _compute_pnt_timeseries(
     sigma_range_by_sat: Dict[int, float],
     sigma_U_by_sat: Dict[int, float],
     sat_index_by_id: Dict[str, int],
-    E: np.ndarray,
-    N: np.ndarray,
-    U: np.ndarray,
+    enu: np.ndarray,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Compute per-user, per-timestep PNT accuracy.
@@ -194,7 +165,7 @@ def _compute_pnt_timeseries(
         sigma_range_by_sat: ranging accuracy per satellite index
         sigma_U_by_sat: DEM vertical prior per satellite index
         sat_index_by_id: map sat_id -> satellite index
-        E, N, U: ENU basis vectors
+        enu: (T, U, 3, 3) east, north, up unit vectors (rows) per timestep and user
 
     Returns:
         sigma2d[u, t]: horizontal position uncertainty (U x T)
@@ -226,7 +197,7 @@ def _compute_pnt_timeseries(
                     continue
 
                 ehat = np.asarray(d["e_hat"], dtype=float)
-                eh_enu.append(_e_hat_to_enu(ehat, E, N, U))
+                eh_enu.append(enu[t, u] @ ehat)
 
                 # Use worst-case (max) sigma across visible sats (conservative)
                 sr = sigma_range_by_sat[si]
@@ -324,9 +295,6 @@ def run_pnt_for_constellation(
     # Build sat_id -> global index mapping
     sat_index_by_id = {m["sat_id"]: i for i, m in enumerate(meta.get("sat_meta", []))}
 
-    # Fixed ENU frame at central site (use site center for all users - small ROI approximation)
-    E, N, U = _east_north_up(cov_cfg.site_lat_deg, cov_cfg.site_lon_deg_e)
-
     # Compute per-user, per-timestep PNT accuracy
     sigma2d, sigma3d, n_sats = _compute_pnt_timeseries(
         vis=vis,
@@ -334,9 +302,7 @@ def run_pnt_for_constellation(
         sigma_range_by_sat=sigma_range_by_sat,
         sigma_U_by_sat=sigma_U_by_sat,
         sat_index_by_id=sat_index_by_id,
-        E=E,
-        N=N,
-        U=U,
+        enu=meta["enu"],
     )
 
     n_users, n_timesteps = sigma2d.shape
