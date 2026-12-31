@@ -362,6 +362,30 @@ def load_yaml(path: Union[str, Path]) -> Dict[str, Any]:
         return yaml.safe_load(f) or {}
 
 
+def reject_enabled_dust(cfg: Dict[str, Any]) -> None:
+    """Fail loudly if a config still asks for the removed Mars dust model.
+
+    Covers both schemas the model used: ``enabled`` and the older
+    ``prob_global_storm``. A disabled or empty block is ignored. Called by
+    load_from_yaml_auto so that every CLI that takes a config checks it.
+    """
+    dust_cfg = (cfg.get("monte_carlo") or {}).get("dust")
+    if not dust_cfg:
+        return
+    if not isinstance(dust_cfg, dict):
+        enabled = True
+    elif "enabled" in dust_cfg:
+        enabled = bool(dust_cfg["enabled"])
+    else:
+        enabled = float(dust_cfg.get("prob_global_storm") or 0.0) > 0.0
+    if enabled:
+        raise ValueError(
+            "monte_carlo.dust is enabled, but the Mars dust model has been removed "
+            "(the Moon has no atmosphere). Delete the dust block or set "
+            "dust.enabled: false."
+        )
+
+
 def _parse_spacecraft_list(cfg: Dict[str, Any]) -> List[Spacecraft]:
     out: List[Spacecraft] = []
     for s in cfg.get("spacecraft", []) or []:
@@ -573,6 +597,7 @@ def load_from_yaml_auto(
     path: Union[str, Path],
 ) -> Union[Constellation, List[Constellation]]:
     cfg = load_yaml(path)
+    reject_enabled_dust(cfg)
     mode = (cfg.get("mode") or "manual").lower()
     if mode == "manual":
         return parse_constellation_from_yaml(cfg)

@@ -3,7 +3,7 @@
 compare_deterministic_mc.py
 
 Compare deterministic and Monte Carlo results to understand
-how dust and failures affect architecture rankings.
+how failures affect architecture rankings.
 
 Usage:
     python compare_deterministic_mc.py <deterministic.csv> <mc.csv>

@@ -327,9 +327,6 @@ def mc_settings_default() -> MonteCarloSettings:
         prob_isl_failure=0.0,
         prob_dte_failure=0.0,
         prob_pnt_failure=0.0,
-        dust_enabled=False,
-        dust_storm_multiplier=1.0,
-        dust_percentile=50,
     )
 
 
@@ -355,8 +352,6 @@ def run_mc_timestep(
     for s in range(N_MC_SAMPLES):
         events = sample_failures_for_satellites(
             satellite_names=ALL_NODE_NAMES,
-            n_users=1,
-            n_timesteps=1,
             mc=mc,
             rng=rng,
         )

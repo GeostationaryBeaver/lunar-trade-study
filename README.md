@@ -12,6 +12,7 @@ A comprehensive trade study tool for lunar satellite constellations and surface 
 - `configurations/simple_lunar_config.yaml` created to hold bare-bones lunar constellation for validation
 - SPICE lookups (body radius, Earth position) now query the Moon instead of Mars
 - time keys `duration_sols` / `steps_sols` renamed to `duration_lunar_days` / `steps_lunar_days` (lunar sidereal days)
+- removed the Mars `dust` settings from `configurations/simple_lunar_config.yaml`, since the Moon has no atmosphere to suspend dust in the signal path. A simple fixed loss margin will replace them in the future (e.g., for dust settling on surface terminals)
 
 # Key Packages
 

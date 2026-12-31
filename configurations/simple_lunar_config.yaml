@@ -34,10 +34,6 @@ monte_carlo:
   prob_dte_failure: 0.05          # Per-satellite probability the DTE payload fails (if spacecraft survives)
   prob_pnt_failure: 0.05          # Per-satellite probability the PNT payload fails (if spacecraft survives)
 
-  dust:
-    enabled: false
-    storm_multiplier: 1.0  # 1.0 = MSL stats, 2.0 = 2x storm probability
-
 
 
 # Define spacecrafts

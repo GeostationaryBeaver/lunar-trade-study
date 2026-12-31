@@ -21,24 +21,13 @@ Routing model (widest path)
 At each timestep and for each source user:
 
   - Build a graph with:
-      user  sats via proximity links (with atmospheric dust losses)
-      sats  sats via ISL links (no dust, above atmosphere)
+      user  sats via proximity links
+      sats  sats via ISL links
 
   - For user-to-user: find widest path to any sat visible to destination user
   - For user-to-DTE: find widest path to any DTE-capable satellite
 
   - The throughput is the path's bottleneck (min edge capacity along path).
-
-Dust modeling
--------------
-Atmospheric dust affects only proximity links (surface  satellite).
-ISL links are entirely in space above the dust layer (~50-60 km max).
-
-When dust_conditions array is provided (from Monte Carlo):
-  - dust_conditions[user_idx, timestep_idx] indexes into MARS_DUST_BINS
-  - Atmospheric losses computed using tau_670 and r_bar_um from that bin
-  - RF links use atmospheric_losses_rf_db()
-  - Optical proximity links use atmospheric_losses_optical_db()
 """
 
 from __future__ import annotations
@@ -57,12 +46,8 @@ import yaml
 
 from constellation import Constellation, load_from_yaml_auto
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
-from presets import PROXIMITY_PRESETS, CROSSLINK_PRESETS, LinkParams, MARS_DUST_BINS
-from throughput import (
-    estimate_data_rate,
-    atmospheric_losses_rf_db,
-    atmospheric_losses_optical_db,
-)
+from presets import PROXIMITY_PRESETS, CROSSLINK_PRESETS, LinkParams
+from throughput import estimate_data_rate
 from isl_performance import export_isl_primitives
 
 
@@ -276,43 +261,6 @@ def _link_params_for_sat(
 
 
 # ---------------------------------------------------------------------------
-# Atmospheric dust losses for proximity links
-# ---------------------------------------------------------------------------
-
-
-def _compute_prox_dust_loss_db(
-    elev_deg: float,
-    wavelength_m: float,
-    dust_bin_idx: int,
-) -> float:
-    """Compute atmospheric loss in dB for a proximity link given dust conditions.
-
-    Args:
-        elev_deg: Elevation angle in degrees
-        wavelength_m: Link wavelength in meters
-        dust_bin_idx: Index into MARS_DUST_BINS
-
-    Returns:
-        Atmospheric attenuation in dB
-    """
-    dust = MARS_DUST_BINS[dust_bin_idx]
-
-    # Optical links (wavelength < 1 mm)
-    if wavelength_m < 1e-3:
-        return atmospheric_losses_optical_db(elev_deg, dust.tau_670)
-
-    # RF links
-    # Convert wavelength to meters for the RF loss function
-    # r_bar_um is the mean particle radius in microns
-    return atmospheric_losses_rf_db(
-        elev_deg=elev_deg,
-        wavelength_m=wavelength_m,
-        optical_depth=dust.tau_670,
-        particle_size_microns=dust.r_bar_um,
-    )
-
-
-# ---------------------------------------------------------------------------
 # Widest-path routing
 # ---------------------------------------------------------------------------
 
@@ -456,7 +404,6 @@ def run_network_throughput_for_constellation(
     threshold_mbps: float,
     prox_losses_db: float = 0.0,
     isl_losses_db: float = 0.0,
-    dust_conditions: Optional[np.ndarray] = None,
 ) -> ConstellationNetworkMetrics:
     """
     Compute network throughput metrics for one constellation.
@@ -467,9 +414,8 @@ def run_network_throughput_for_constellation(
         raw_cfg: Raw YAML config dict
         cov_cfg: Coverage configuration
         threshold_mbps: Threshold for both user-to-user and user-to-DTE metrics
-        prox_losses_db: Additional proximity link losses (non-dust)
+        prox_losses_db: Additional proximity link losses
         isl_losses_db: Additional ISL losses
-        dust_conditions: Optional (U, T) array of dust bin indices from Monte Carlo
 
     Returns:
         ConstellationNetworkMetrics with both useruser and userDTE metrics
@@ -536,7 +482,7 @@ def run_network_throughput_for_constellation(
     user_to_dte_samples: List[float] = []
 
     for t_idx in range(T):
-        # Build ISL adjacency for this timestep (no dust, above atmosphere)
+        # Build ISL adjacency for this timestep
         isl_caps_by_sat: Dict[int, List[Tuple[int, float]]] = {}
         feas_t = feasible[t_idx]
         rng_t = range_km[t_idx]
@@ -569,20 +515,13 @@ def run_network_throughput_for_constellation(
         user_sat_caps_cache: List[Dict[int, float]] = []
 
         for u in range(U):
-            # Get dust bin for this (user, timestep)
-            if dust_conditions is not None:
-                dust_bin_idx = int(dust_conditions[u, t_idx])
-            else:
-                dust_bin_idx = 0  # P25 (clearest) when no dust specified
-
-            # Build user  sat capacities with dust losses
+            # Build user  sat capacities
             user_to_sat_caps: Dict[int, float] = {}
             vis_list = vis[u][t_idx]
 
             for entry in vis_list:
                 sat_id = str(entry.get("sat_id"))
                 rho_km = float(entry.get("rho_km", 0.0))
-                elev_deg = float(entry.get("elev_deg", 15.0))
 
                 if rho_km <= 0.0:
                     continue
@@ -595,18 +534,10 @@ def run_network_throughput_for_constellation(
                 if isl_idx is None:
                     continue
 
-                # Compute atmospheric dust loss
-                dust_loss_db = _compute_prox_dust_loss_db(
-                    elev_deg=elev_deg,
-                    wavelength_m=lp_prox.wavelength_m,
-                    dust_bin_idx=dust_bin_idx,
-                )
-                total_prox_loss_db = prox_losses_db + dust_loss_db
-
                 res = estimate_data_rate(
                     distance_m=rho_km * 1e3,
                     p=lp_prox,
-                    additional_losses_db=total_prox_loss_db,
+                    additional_losses_db=prox_losses_db,
                 )
                 cap_bps = float(res.get("data_rate_bps", 0.0))
                 if cap_bps > 0.0:
@@ -802,7 +733,6 @@ def main() -> None:
             threshold_mbps=local_threshold_mbps,
             prox_losses_db=prox_losses_db,
             isl_losses_db=isl_losses_db,
-            dust_conditions=None,  # CLI mode: no dust (use Monte Carlo for dust)
         )
         rows.append(metrics)
 

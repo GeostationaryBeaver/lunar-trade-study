@@ -64,7 +64,6 @@ from monte_carlo import (
     sample_failures_for_satellites,
     apply_events_to_constellation_and_config,
 )
-from presets import MARS_DUST_BINS
 
 
 # ---------------------------- Data structures ----------------------------
@@ -273,10 +272,6 @@ def run_monte_carlo_for_constellation(
 
     n_sats = len(constel)
 
-    # Get timing info for dust sampling
-    n_users = 4  # ROI: center + 3 perimeter
-    n_timesteps = _compute_timesteps(cov_cfg)
-
     # Get losses from config
     sim_settings = raw_cfg.get("sim_settings", {})
     prox_losses_db = sum(float(x) for x in (sim_settings.get("prox_losses", []) or []))
@@ -304,15 +299,11 @@ def run_monte_carlo_for_constellation(
     det_pnt = (0.0, 0.0, 0.0, 0.0)
 
     for sample_idx in range(mc.n_samples):
-        # Sample failures and dust for each individual satellite
-        # Use deterministic dust (fixed percentile) when MC is disabled
+        # Sample failures for each individual satellite
         events = sample_failures_for_satellites(
             satellite_names=satellite_names,
-            n_users=n_users,
-            n_timesteps=n_timesteps,
             mc=mc,
             rng=rng,
-            deterministic_dust=not mc_enabled,
         )
 
         # Apply failures to config
@@ -324,7 +315,7 @@ def run_monte_carlo_for_constellation(
 
         # Suppress stdout from sub-modules during MC runs
         with suppress_stdout():
-            # Network performance (with dust)
+            # Network performance
             try:
                 net_metrics = run_network_throughput_for_constellation(
                     cfg_path=cfg_path,
@@ -334,7 +325,6 @@ def run_monte_carlo_for_constellation(
                     threshold_mbps=threshold_mbps,
                     prox_losses_db=prox_losses_db,
                     isl_losses_db=isl_losses_db,
-                    dust_conditions=events.dust_conditions if mc.dust_enabled else None,
                 )
                 u2u_pcts.append(net_metrics.user_to_user_pct_ge_threshold)
                 u2d_pcts.append(net_metrics.user_to_dte_pct_ge_threshold)
@@ -364,7 +354,7 @@ def run_monte_carlo_for_constellation(
                     det_u2u = (0.0, 0.0, 0.0, 0.0)
                     det_u2d = (0.0, 0.0, 0.0, 0.0)
 
-            # DTE performance (no dust - above atmosphere)
+            # DTE performance
             try:
                 dte_metrics = run_dte_for_constellation(
                     constel=constel_scn,
@@ -389,7 +379,7 @@ def run_monte_carlo_for_constellation(
                 if not mc_enabled:
                     det_dte = (0.0, 0.0, 0.0, 0.0)
 
-            # PNT performance (no dust - RF based)
+            # PNT performance
             try:
                 pnt_metrics = run_pnt_for_constellation(
                     constel=constel_scn,
@@ -829,18 +819,11 @@ def main() -> None:
     # Load settings
     mc = MonteCarloSettings.from_yaml_dict(raw_cfg)
     original_mc_enabled = mc.enabled  # Track for CSV output format
-    original_dust_enabled = mc.dust_enabled  # Track for deterministic dust runs
-    original_dust_percentile = mc.dust_percentile
 
     if not mc.enabled:
-        if mc.dust_enabled:
-            print(
-                f"[main] Monte Carlo disabled, dust enabled. Running single deterministic evaluation with P{mc.dust_percentile} dust."
-            )
-        else:
-            print(
-                "[main] Monte Carlo disabled in config. Running single deterministic evaluation."
-            )
+        print(
+            "[main] Monte Carlo disabled in config. Running single deterministic evaluation."
+        )
         mc = MonteCarloSettings(
             enabled=True,
             n_samples=1,
@@ -850,9 +833,6 @@ def main() -> None:
             prob_isl_failure=0.0,
             prob_dte_failure=0.0,
             prob_pnt_failure=0.0,
-            dust_enabled=original_dust_enabled,  # Preserve dust setting
-            dust_storm_multiplier=1.0,
-            dust_percentile=original_dust_percentile,
         )
 
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
@@ -891,12 +871,6 @@ def main() -> None:
     print(f"  PNT accuracy: {pnt_threshold_m:.1f} m")
     print()
     print(f"MC settings:")
-    print(f"  Dust enabled: {mc.dust_enabled}")
-    if mc.dust_enabled:
-        if original_mc_enabled:
-            print(f"  Storm multiplier: {mc.dust_storm_multiplier}")
-        else:
-            print(f"  Dust percentile: P{mc.dust_percentile} (deterministic)")
     print(f"  Spacecraft failure prob: {mc.prob_spacecraft_failure:.1%}")
     print("=" * 60)
     print()
