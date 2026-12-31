@@ -17,6 +17,7 @@ from constants import LUNAR_DAY_SECONDS, MOON_RADIUS_KM
 from constellation import Constellation, Shell, Spacecraft
 from ephemeris import get_states
 from isl_performance import SatSatVisibilityOpts, compute_sat_sat_visibility
+import power
 from pnt_performance import run_pnt_for_constellation
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 
@@ -176,3 +177,14 @@ def test_dte_uses_each_satellites_own_visibility_and_range(monkeypatch, emin):
 def test_earth_visibility_mask_columns(emin):
     mask = dte.earth_visibility_mask(FLEET.to_satellite_dicts(), cov(), emin)
     np.testing.assert_array_equal(mask, REF["earth_margin_deg"] >= emin)
+
+
+# ---------- duty factors ----------
+
+
+def test_proximity_duty_factor_averages_over_every_satellite(monkeypatch):
+    # At this mask some satellites are never seen; they must still count, as 0
+    seen = (REF["elev_deg"] >= 45.0).any(axis=0).mean(axis=0)  # per satellite
+    assert np.any(seen == 0) and np.any(seen > 0)
+    f = power.compute_proximity_visibility_per_shell_for_constellation(constellation(WALKER), cov(45.0))
+    assert f == {"W": pytest.approx(seen.mean())}

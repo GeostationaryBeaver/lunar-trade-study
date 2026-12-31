@@ -33,6 +33,7 @@ from presets import (
 
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 from constellation import load_from_yaml_auto
+from ephemeris import satellite_ids
 from dte_performance import compute_dte_visibility_fractions
 
 # ---------------------------------------------------------------------------
@@ -181,55 +182,21 @@ def compute_proximity_visibility_per_shell_for_constellation(
     if not vis:
         return {sh: 0.0 for sh in shell_names}
 
-    U = len(vis)
     T = len(vis[0])
     if T == 0:
         return {sh: 0.0 for sh in shell_names}
 
-    # per-satellite visibility counts and shell mapping
-    sat_visible_counts: Dict[str, int] = {}
-    sat_shell: Dict[str, str] = {}
-
+    # Timesteps in which each satellite is visible to at least one user
+    visible_steps = {name: 0 for name in satellite_ids(sat_dicts)}
     for ti in range(T):
-        visible_this_t: Dict[str, str] = {}
-        for ui in range(U):
-            # vis[ui][ti] is a list of dicts for visible sats at this time
-            for entry in vis[ui][ti]:
-                sat_id = str(entry["sat_id"])
-                shell_name = str(entry["shell_name"])
-                visible_this_t[sat_id] = shell_name
-        for sat_id, shell_name in visible_this_t.items():
-            sat_visible_counts[sat_id] = sat_visible_counts.get(sat_id, 0) + 1
-            if sat_id in sat_shell and sat_shell[sat_id] != shell_name:
-                raise ValueError(
-                    f"Satellite {sat_id!r} appears in multiple shells: "
-                    f"{sat_shell[sat_id]!r} and {shell_name!r}"
-                )
-            sat_shell[sat_id] = shell_name
+        for sat_id in {str(entry["sat_id"]) for user in vis for entry in user[ti]}:
+            visible_steps[sat_id] += 1
 
-    # per-satellite fractions
-    f_sat: Dict[str, float] = {
-        sat_id: sat_visible_counts.get(sat_id, 0) / float(T)
-        for sat_id in sat_shell.keys()
-    }
-
-    # aggregate per shell: average f_sat over sats in that shell
-    sums: Dict[str, float] = {sh: 0.0 for sh in shell_names}
-    counts: Dict[str, int] = {sh: 0 for sh in shell_names}
-
-    for sat_id, shell_name in sat_shell.items():
-        if shell_name in sums:
-            sums[shell_name] += f_sat[sat_id]
-            counts[shell_name] += 1
-
-    f_prox_shell: Dict[str, float] = {}
-    for sh in shell_names:
-        if counts[sh] > 0:
-            f_prox_shell[sh] = sums[sh] / float(counts[sh])
-        else:
-            f_prox_shell[sh] = 0.0
-
-    return f_prox_shell
+    # Shell averages. Satellites that no user ever sees count as 0.
+    f_by_shell: Dict[str, List[float]] = {sh: [] for sh in shell_names}
+    for sat in sat_dicts:
+        f_by_shell[str(sat["shell_name"])].append(visible_steps[str(sat["name"])] / T)
+    return {sh: sum(f) / len(f) if f else 0.0 for sh, f in f_by_shell.items()}
 
 
 def compute_dte_visibility_per_shell_for_constellation(
