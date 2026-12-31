@@ -35,6 +35,10 @@ from constellation import Constellation, load_from_yaml_auto, resolve_for_pnt
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 
 
+# Reported when there is no position fix, and the largest error ever reported (m)
+NO_FIX_SIGMA_M = 1e6
+
+
 # ---------- Data structures ----------
 
 
@@ -92,6 +96,24 @@ def _build_H_R_moon(
     return H, R
 
 
+def _horizontal_fix_exists(
+    H: np.ndarray, sigma_range_m: float, sigma_U_prior_m: float
+) -> bool:
+    """
+    False when the satellites leave some horizontal direction unobserved.
+
+    That happens when they are all in one vertical plane through the user, for
+    example two satellites at the same point in the sky.
+    """
+    # Information in units of 1/sigma_range^2. H has unit rows, so this is a pure
+    # number of order len(H) whatever the ranging accuracy.
+    G = H.T @ H
+    G[2, 2] += (sigma_range_m / sigma_U_prior_m) ** 2
+    horizontal = G[:2, :2] - np.outer(G[:2, 2], G[2, :2]) / G[2, 2]
+    # 1e-12 means horizontal error over 1e6 times the ranging error: rounding noise
+    return bool(np.linalg.eigvalsh(horizontal)[0] > 1e-12 * len(H))
+
+
 def _covariance_ENU(
     eh_enu: List[np.ndarray],
     sigma_range_m: float,
@@ -112,14 +134,16 @@ def _covariance_ENU(
     """
     m = len(eh_enu)
     if m == 0:
-        return 1e6, 1e6, 0
+        return NO_FIX_SIGMA_M, NO_FIX_SIGMA_M, 0
 
     if m < 2:
         # Insufficient geometry: 1 satellite + DEM constrains vertical only.
         # Horizontal position is underdetermined (infinite uncertainty).
-        return 1e6, 1e6, m
+        return NO_FIX_SIGMA_M, NO_FIX_SIGMA_M, m
 
     H, R = _build_H_R_moon(eh_enu, sigma_range_m)
+    if not _horizontal_fix_exists(H, sigma_range_m, sigma_U_prior_m):
+        return NO_FIX_SIGMA_M, NO_FIX_SIGMA_M, m
 
     try:
         Rinv = np.linalg.inv(R)
@@ -133,16 +157,14 @@ def _covariance_ENU(
     Jp = J + Pprior
 
     # Invert to get position covariance
-    try:
-        C = np.linalg.inv(Jp)
-    except np.linalg.LinAlgError:
-        C = np.linalg.pinv(Jp)
+    C = np.linalg.inv(Jp)
 
     sE, sN, sU = np.sqrt(np.maximum(np.diag(C), 0.0))
     sigma2d = float(np.hypot(sE, sN))
     sigma3d = float(np.linalg.norm([sE, sN, sU]))
 
-    return sigma2d, sigma3d, m
+    # Cap at the no-fix value so that having no fix never ranks above a weak one
+    return min(sigma2d, NO_FIX_SIGMA_M), min(sigma3d, NO_FIX_SIGMA_M), m
 
 
 # ---------- Core computation ----------

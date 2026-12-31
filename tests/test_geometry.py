@@ -4,6 +4,7 @@ import spiceypy as sp
 
 from constants import LUNAR_DAY_SECONDS, MOON_RADIUS_KM
 from dte_performance import _earth_positions_km, _earth_visibility, _los_mask_spherical, earth_visibility_mask
+from pnt_performance import _covariance_ENU
 from ephemeris import get_states, moon_fixed_to_j2000, utc_to_et
 from roi_coverage import (
     CoverageConfig,
@@ -216,3 +217,42 @@ def test_low_orbit_nearly_agrees_with_parallel_rays(et0):
     new = earth_visibility_mask(sats, cfg, 0.0)
     assert new.shape == old.shape == (cfg.n_steps, 5)
     assert 0 < np.mean(new != old) < 0.005
+
+
+# ---------- PNT with too little geometry ----------
+
+
+def los(az, el):
+    az, el = np.radians([az, el])
+    return np.array([np.sin(az) * np.cos(el), np.cos(az) * np.cos(el), np.sin(el)])
+
+
+@pytest.mark.parametrize("sigma_range", [1e-3, 10.0, 1e4])
+@pytest.mark.parametrize("sigma_up", [1e-2, 10.0, 1e4])
+def test_no_fix_when_satellites_share_a_vertical_plane(sigma_range, sigma_up):
+    for sky in (
+        [(0, 45), (0, 45)],
+        [(37, 50), (37, 50)],
+        [(37, 50), (37, 20)],
+        [(37, 50), (217, 20), (37, 80)],
+        [(0, 90), (0, 90)],
+    ):
+        s2d, s3d, n = _covariance_ENU([los(*p) for p in sky], sigma_range, sigma_up)
+        assert (s2d, s3d, n) == (1e6, 1e6, len(sky))
+
+
+def test_weak_but_real_geometry_still_gives_a_fix():
+    # Low satellites 90 deg apart in azimuth: horizontal error is sqrt(2) * sigma
+    s2d, _, _ = _covariance_ENU([los(0, 0), los(90, 0)], 10.0, 10.0)
+    assert s2d == pytest.approx(10 * np.sqrt(2))
+    # 0.1 deg apart: about sqrt(2) * sigma / angle
+    s2d, _, _ = _covariance_ENU([los(0, 0), los(0.1, 0)], 10.0, 10.0)
+    assert s2d == pytest.approx(10 * np.sqrt(2) / np.radians(0.1), rel=1e-3)
+
+
+def test_a_weak_fix_never_reports_worse_than_no_fix():
+    # 1e-5 rad apart in azimuth: the true error is about 1.4e6 m
+    s2d, s3d, _ = _covariance_ENU([los(0, 0), los(np.degrees(1e-5), 0)], 10.0, 10.0)
+    assert (s2d, s3d) == (1e6, 1e6)
+    s2d, _, _ = _covariance_ENU([los(0, 0), los(np.degrees(1e-4), 0)], 10.0, 10.0)
+    assert s2d == pytest.approx(10 * np.sqrt(2) / 1e-4, rel=1e-3)
