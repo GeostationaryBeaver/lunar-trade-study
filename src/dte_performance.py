@@ -412,23 +412,15 @@ def run_dte_for_constellation(
     )
 
 
-def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
+def compute_dte_visibility_fractions(
+    constel: Constellation, cov_cfg: CoverageConfig, dte_settings: DteSettings
+) -> Dict[str, float]:
     """
-    Compute DTE visibility fractions for power calculations.
+    Fraction of the time each satellite of one constellation can see Earth.
 
     Returns:
-        {sat_id: fraction_of_time_visible_to_earth}
+        {sat_id: fraction}, for satellites that carry a DTE payload
     """
-    cfg_path = Path(config_path)
-    cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
-    dte_settings = DteSettings.from_yaml(cfg_path)
-
-    # Load constellation
-    constellations = load_from_yaml_auto(cfg_path)
-    if not isinstance(constellations, list):
-        constellations = [constellations]
-    constel = constellations[0]
-
     # Resolve DTE hardware
     sats_all = constel.to_satellite_dicts()
     resolved = resolve_for_dte(sats_all, allow_none=True, strict=True)

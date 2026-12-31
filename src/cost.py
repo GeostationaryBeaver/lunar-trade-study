@@ -34,7 +34,7 @@ import yaml
 
 from roi_coverage import CoverageConfig
 from constellation import load_from_yaml_auto
-from dte_performance import compute_dte_visibility_fractions
+from dte_performance import DteSettings, compute_dte_visibility_fractions
 from power import SpacecraftPower, run_power_for_constellation
 from presets import DRY_MASS_INTERCEPT_KG, DRY_MASS_SLOPE_KG_PER_KW
 
@@ -296,12 +296,7 @@ def main() -> None:
     # Coverage config (shared across constellations in this config)
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
 
-    # Precompute DTE per-satellite fractions for the whole config
-    try:
-        f_dte_by_sat = compute_dte_visibility_fractions(str(cfg_path))
-    except Exception as exc:  # defensive
-        print(f"[cost] WARNING: DTE visibility computation failed: {exc}")
-        f_dte_by_sat = {}
+    dte_settings = DteSettings.from_yaml(cfg_path)
 
     # Load constellation(s) (sweep or single)
     obj = load_from_yaml_auto(str(cfg_path))
@@ -315,7 +310,9 @@ def main() -> None:
             config=config,
             cfg_path=cfg_path,
             cov_cfg=cov_cfg,
-            f_dte_by_sat=f_dte_by_sat,
+            f_dte_by_sat=compute_dte_visibility_fractions(
+                constel, cov_cfg, dte_settings
+            ),
         )
 
         print(f"[cost] Config: {cfg_path.name}  Constellation: {identifier}")

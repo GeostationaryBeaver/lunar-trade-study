@@ -877,14 +877,6 @@ def main() -> None:
     # Initialize SPICE once
     ensure_spice_initialized()
 
-    # Compute DTE visibility fractions (for power/cost calculations)
-    print("[main] Computing DTE visibility fractions...")
-    try:
-        f_dte_by_sat = compute_dte_visibility_fractions(str(cfg_path))
-    except Exception as e:
-        print(f"[main] WARNING: DTE visibility failed: {e}")
-        f_dte_by_sat = {}
-
     # Run MC for each constellation
     results: List[ConstellationResult] = []
     start_time = time.time()
@@ -916,7 +908,9 @@ def main() -> None:
             cfg_path=cfg_path,
             cov_cfg=cov_cfg,
             dte_settings=dte_settings,
-            f_dte_by_sat=f_dte_by_sat,
+            f_dte_by_sat=compute_dte_visibility_fractions(
+                constel, cov_cfg, dte_settings
+            ),
             mc=mc,
             threshold_mbps=threshold_mbps,
             pnt_threshold_m=pnt_threshold_m,

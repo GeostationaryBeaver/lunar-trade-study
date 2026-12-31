@@ -34,7 +34,7 @@ from presets import (
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 from constellation import load_from_yaml_auto
 from ephemeris import satellite_ids
-from dte_performance import compute_dte_visibility_fractions
+from dte_performance import DteSettings, compute_dte_visibility_fractions
 
 # ---------------------------------------------------------------------------
 # Global constants
@@ -206,8 +206,8 @@ def compute_dte_visibility_per_shell_for_constellation(
     Return DTE duty factors per shell for a single constellation:
         {shell_name: f_dte}
 
-    We assume compute_dte_visibility_fractions(config_path) has already been
-    called for the whole config, returning {sat_name: f_sat}. Here we:
+    f_dte_by_sat is compute_dte_visibility_fractions() for this same
+    constellation: {sat_name: f_sat}. Here we:
       - map sat_name -> shell_name via the constellation's satellites
       - average per shell.
     """
@@ -229,10 +229,7 @@ def compute_dte_visibility_per_shell_for_constellation(
     counts: Dict[str, int] = {sh: 0 for sh in shell_names}
 
     for sat_name, f_sat in f_dte_by_sat.items():
-        shell = name_to_shell.get(sat_name)
-        if shell is None:
-            # This satellite belongs to some other constellation in the sweep
-            continue
+        shell = name_to_shell[sat_name]
         sums[shell] += float(f_sat)
         counts[shell] += 1
 
@@ -485,12 +482,7 @@ def main() -> None:
     # Coverage config (shared across constellations in this config)
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
 
-    # Precompute DTE per-satellite fractions for the whole config
-    try:
-        f_dte_by_sat = compute_dte_visibility_fractions(str(cfg_path))
-    except Exception as exc:  # defensive
-        print(f"[power] WARNING: DTE visibility computation failed: {exc}")
-        f_dte_by_sat = {}
+    dte_settings = DteSettings.from_yaml(cfg_path)
 
     # Load constellation(s) (sweep or single)
     obj = load_from_yaml_auto(str(cfg_path))
@@ -504,7 +496,9 @@ def main() -> None:
             config=config,
             cfg_path=cfg_path,
             cov_cfg=cov_cfg,
-            f_dte_by_sat=f_dte_by_sat,
+            f_dte_by_sat=compute_dte_visibility_fractions(
+                constel, cov_cfg, dte_settings
+            ),
         )
 
         print(f"[power] Config: {cfg_path.name}  Constellation: {identifier}")

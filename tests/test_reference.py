@@ -11,8 +11,11 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import yaml
 
+import cost
 import dte_performance as dte
+import main
 from constants import LUNAR_DAY_SECONDS, MOON_RADIUS_KM
 from constellation import Constellation, Shell, Spacecraft
 from ephemeris import get_states
@@ -188,3 +191,62 @@ def test_proximity_duty_factor_averages_over_every_satellite(monkeypatch):
     assert np.any(seen == 0) and np.any(seen > 0)
     f = power.compute_proximity_visibility_per_shell_for_constellation(constellation(WALKER), cov(45.0))
     assert f == {"W": pytest.approx(seen.mean())}
+
+
+def test_dte_duty_factors_belong_to_the_right_satellites():
+    f = dte.compute_dte_visibility_fractions(FLEET, cov(), dte.DteSettings(30.0, "sum", [], 10.0))
+    names = [s["name"] for s in FLEET.to_satellite_dicts()]
+    expected = (REF["earth_margin_deg"] >= 30.0).mean(axis=0)
+    assert f == pytest.approx(dict(zip(names, expected)))
+
+
+@pytest.mark.parametrize("module", [main, power, cost])
+def test_sweeps_use_each_constellations_own_dte_duty_factor(module, monkeypatch, tmp_path):
+    raw = yaml.safe_load(Path("configurations/simple_lunar_config.yaml").read_text())
+    raw["mode"] = "sweep"
+    raw["sim_settings"]["duration_lunar_days"] = 0.05
+    raw["shells"][0].update(altitude_km=[500, 20000], planes=1, sats_per_plane=2)
+    path = tmp_path / "sweep.yaml"
+    path.write_text(yaml.safe_dump(raw))
+
+    driver = {
+        main: "run_monte_carlo_for_constellation",
+        power: "run_power_for_constellation",
+        cost: "run_cost_for_constellation",
+    }[module]
+    used = []
+
+    class Done(Exception):
+        pass
+
+    def record(**kwargs):
+        used.append((kwargs["constel"].shells[0].altitude_km, kwargs["f_dte_by_sat"]))
+        if len(used) == 2:
+            raise Done
+        return real(**kwargs)
+
+    real = getattr(module, driver)
+    monkeypatch.setattr(module, driver, record)
+    monkeypatch.setattr("sys.argv", ["prog", str(path)])
+    if module is main:  # main writes its CSV and ISL cache under the working directory
+        monkeypatch.chdir(tmp_path)
+    with pytest.raises(Done):
+        module.main()
+
+    # The Moon hides a much smaller part of the sky from 20000 km than from 500 km
+    assert [alt for alt, _ in used] == [500, 20000]
+    low, high = (np.mean(list(f.values())) for _, f in used)
+    assert low < 0.95 < high
+
+
+@pytest.mark.parametrize("module", [main, power, cost])
+def test_a_failed_dte_duty_factor_stops_the_run(module, monkeypatch, tmp_path):
+    def fail(*args):
+        raise ValueError("no Earth position")
+
+    config = Path("configurations/simple_lunar_config.yaml").resolve()
+    monkeypatch.setattr(module, "compute_dte_visibility_fractions", fail)
+    monkeypatch.setattr("sys.argv", ["prog", str(config)])
+    monkeypatch.chdir(tmp_path)
+    with pytest.raises(ValueError, match="no Earth position"):
+        module.main()
