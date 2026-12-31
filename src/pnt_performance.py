@@ -257,7 +257,7 @@ def run_pnt_for_constellation(
         raw_cfg: Raw YAML config dict (with spacecraft definitions for failure handling)
         cov_cfg: Coverage configuration
         threshold_m: Horizontal accuracy threshold in meters (compared to sigma_2D)
-        n_workers: Parallelism for coverage computation
+        n_workers: Unused; kept so existing callers still work
 
     Returns:
         PntMetrics dataclass with accuracy statistics
@@ -314,7 +314,6 @@ def run_pnt_for_constellation(
     vis, times, meta = simulate_visible_ephemerides_roi(
         sats,
         cov_cfg,
-        n_workers=n_workers,
         store_vectors=True,
         return_times=True,
     )
@@ -478,12 +477,6 @@ def _parse_args() -> argparse.Namespace:
     )
     p.add_argument("config_file", type=str, help="Path to YAML constellation config")
     p.add_argument(
-        "--n-workers",
-        type=str,
-        default="auto",
-        help="Parallelism: 0, 1, 2, ..., -1 or 'auto'",
-    )
-    p.add_argument(
         "--save-csv",
         action="store_true",
         help="Write pnt_metrics CSV to results/pnt_runs/",
@@ -522,7 +515,6 @@ def main() -> None:
             raw_cfg=raw_cfg,
             cov_cfg=cov_cfg,
             threshold_m=threshold_m,
-            n_workers=args.n_workers,
         )
 
         print(f"\n=== PNT accuracy for {metrics.constellation_id} ===")

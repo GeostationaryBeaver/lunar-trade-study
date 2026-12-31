@@ -10,7 +10,7 @@ prox_performance.py -Â Proximity throughput using ROI ephemerides
 - Prints using Constellation.identifier and writes ONE CSV (if --save-csv).
 
 Usage
-  python prox_performance.py <config.yaml> --threshold-mbps 10 --n-workers auto --save-csv
+  python prox_performance.py <config.yaml> --threshold-mbps 10 --save-csv
 """
 
 from __future__ import annotations
@@ -39,12 +39,6 @@ def _parse_args() -> argparse.Namespace:
         description="Compute best-link proximity throughput per ROI user point using config-defined instruments."
     )
     p.add_argument("config_file", type=str, help="Path to YAML constellation config")
-    p.add_argument(
-        "--n-workers",
-        type=str,
-        default="auto",
-        help="Parallelism: 0, 1, 2, ..., -1 (all cores) or 'auto'",
-    )
     p.add_argument(
         "--threshold-mbps",
         type=float,
@@ -342,7 +336,6 @@ def main() -> None:
         vis, _times, meta = simulate_visible_ephemerides_roi(
             sats,
             cov_cfg,
-            n_workers=args.n_workers,
             store_vectors=False,
             return_times=False,
         )

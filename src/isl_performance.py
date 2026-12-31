@@ -2,51 +2,20 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, Iterable, Iterator, List, Optional, Tuple, Union
-import logging, math, os, json, hashlib, tempfile
-from multiprocessing import cpu_count
-from concurrent.futures import ProcessPoolExecutor, as_completed
+from typing import Dict, Iterator, List, Optional, Tuple, Union
+import logging, math, os, json
 from datetime import datetime, timezone
 
 import numpy as np
 
 # === Strict imports (no numeric literals) ===
 from constants import MOON_RADIUS_KM, LUNAR_DAY_SECONDS, C
-from orbit_utils import create_orbit
+from ephemeris import get_states, satellite_ids
 from roi_coverage import CoverageConfig
 
 logger = logging.getLogger(__name__)
 if not logger.handlers:
     logging.basicConfig(level=logging.INFO)
-
-# -------------------------
-# Small ephemeris cache (by orbital signature and time grid)
-# -------------------------
-_CACHE_DIR = os.path.join(tempfile.gettempdir(), "moon_2body_isl_ephem_cache_v2")
-os.makedirs(_CACHE_DIR, exist_ok=True)
-
-
-def _sat_signature(s: Dict[str, any]) -> tuple:
-    """Only fields that affect propagation."""
-    return (
-        round(float(s["altitude_km"]), 9),
-        round(float(s.get("eccentricity", 0.0)), 9),
-        round(float(s["inclination_deg"]), 9),
-        round(float(s.get("raan_deg", 0.0)), 9),
-        round(float(s.get("arg_perigee_deg", 0.0)), 9),
-        round(float(s.get("true_anomaly_deg", 0.0)), 9),
-    )
-
-
-def _make_cache_key(sat_dicts: Iterable[Dict[str, any]], step_s: float, T: int) -> str:
-    sats_list = sorted([_sat_signature(s) for s in sat_dicts])
-    key_obj = {"v": "isl-moon-2body-v2", "sats": sats_list, "step_s": float(step_s), "T": int(T)}
-    return hashlib.sha1(json.dumps(key_obj, sort_keys=True).encode()).hexdigest()
-
-
-def _states_path(key: str) -> str:
-    return os.path.join(_CACHE_DIR, f"{key}_states.npz")  # r_sat, v_sat (T,U,3)
-
 
 # -------------------------
 # Time grid (shared semantics with coverage)
@@ -104,127 +73,6 @@ def _pairwise_visibility_one_step(
 
 
 # -------------------------
-# State propagation (dedupe + cache)
-# -------------------------
-def _auto_workers(n_sats: int, n_steps: int) -> int:
-    W = n_sats * n_steps
-    if W < 200_000:
-        return 0
-    if W < 1_000_000:
-        return min(4, max(1, cpu_count() - 1))
-    return max(1, cpu_count() - 1)
-
-
-def _propagate_positions_km(
-    sat_dicts: List[Dict[str, any]],
-    t_grid_s: np.ndarray,
-    *,
-    n_workers: Union[int, str] = "auto",
-    dtype: str = "float32",
-) -> Tuple[np.ndarray, List[str]]:
-    """Return R_km: (S,T,3) and sat_ids list."""
-    sats = list(sat_dicts)
-    if not sats:
-        raise ValueError("sat_dicts is empty")
-
-    # dedupe identical orbits
-    sig_to_idxs: Dict[tuple, List[int]] = {}
-    for i, s in enumerate(sats):
-        sig_to_idxs.setdefault(_sat_signature(s), []).append(i)
-
-    unique_sigs: List[tuple] = list(sig_to_idxs.keys())
-    rep_idxs: List[int] = [idxs[0] for idxs in sig_to_idxs.values()]
-    sats_unique = [sats[i] for i in rep_idxs]
-    U = len(sats_unique)
-    T = len(t_grid_s)
-
-    key = _make_cache_key(
-        sats_unique,
-        float(np.mean(np.diff(t_grid_s)))
-        if T > 1
-        else float(t_grid_s[0] if T else 0.0),
-        T,
-    )
-    states_path = _states_path(key)
-
-    loaded = False
-    if os.path.exists(states_path):
-        try:
-            z = np.load(states_path)
-            r_sat_unique = z["r_sat"]
-            v_sat_unique = z["v_sat"]
-            loaded = r_sat_unique.shape == (T, U, 3) and v_sat_unique.shape == (T, U, 3)
-        except Exception:
-            loaded = False
-
-    if not loaded:
-
-        def _prop_one(s: Dict[str, any]) -> Tuple[np.ndarray, np.ndarray]:
-            """Propagate one satellite over the time grid; return (R,T,3) and (V,T,3) in km / km/s."""
-            from astropy.time import TimeDelta
-            from astropy import units as u
-
-            # Build params dict expected by orbit_utils.create_orbit
-            params = {
-                "altitude_km": float(s["altitude_km"]),
-                "eccentricity": float(s.get("eccentricity", 0.0)),
-                "inclination_deg": float(s["inclination_deg"]),
-                "raan_deg": float(s.get("raan_deg", 0.0)),
-                "arg_perigee_deg": float(s.get("arg_perigee_deg", 0.0)),
-                "true_anomaly_deg": float(s.get("true_anomaly_deg", 0.0)),
-            }
-
-            orb = create_orbit(params)
-
-            R = np.zeros((T, 3), dtype=dtype)
-            V = np.zeros((T, 3), dtype=dtype)
-            for ti, tsec in enumerate(t_grid_s):
-                dt = TimeDelta(float(tsec), format="sec")
-                ss = orb.propagate(dt)
-                R[ti, :] = ss.r.to(u.km).value
-                V[ti, :] = ss.v.to(u.km / u.s).value
-            return R, V
-
-        W = _auto_workers(U, T) if n_workers == "auto" else int(n_workers)
-        if W and W > 0:
-            r_list: List[np.ndarray] = [None] * U  # type: ignore
-            v_list: List[np.ndarray] = [None] * U  # type: ignore
-            with ProcessPoolExecutor(max_workers=W) as ex:
-                futs = {ex.submit(_prop_one, s): k for k, s in enumerate(sats_unique)}
-                for fut in as_completed(futs):
-                    k = futs[fut]
-                    R, V = fut.result()
-                    r_list[k] = R
-                    v_list[k] = V
-            r_sat_unique = np.stack(r_list, axis=1)
-            v_sat_unique = np.stack(v_list, axis=1)
-        else:
-            r_chunks, v_chunks = [], []
-            for s in sats_unique:
-                R, V = _prop_one(s)
-                r_chunks.append(R)
-                v_chunks.append(V)
-            r_sat_unique = np.stack(r_chunks, axis=1)
-            v_sat_unique = np.stack(v_chunks, axis=1)
-
-        try:
-            np.savez_compressed(states_path, r_sat=r_sat_unique, v_sat=v_sat_unique)
-        except Exception:
-            pass
-
-    # expand to all satellites
-    R_km_full = np.zeros((len(sats), T, 3), dtype=r_sat_unique.dtype)
-    sig_to_u = {sig: ui for ui, sig in enumerate(unique_sigs)}
-    for sig, idxs in sig_to_idxs.items():
-        u = sig_to_u[sig]
-        for i in idxs:
-            R_km_full[i, :, :] = r_sat_unique[:, u, :]
-
-    sat_ids = [str(s.get("name", f"sat_{i}")) for i, s in enumerate(sats)]
-    return R_km_full, sat_ids
-
-
-# -------------------------
 # Public API
 # -------------------------
 @dataclass(frozen=True)
@@ -240,8 +88,6 @@ def compute_sat_sat_visibility(
     sat_dicts: List[Dict[str, any]],
     cfg: CoverageConfig,
     *,
-    n_workers: Union[int, str] = "auto",
-    dtype: str = "float32",
     opts: Optional[SatSatVisibilityOpts] = None,
     epsilon_m: float = 1.0,
 ) -> Union[
@@ -277,10 +123,9 @@ def compute_sat_sat_visibility(
     T = t_grid.shape[0]
     epoch_iso = datetime.now(timezone.utc).isoformat()
 
-    R_km_ST3, sat_ids = _propagate_positions_km(
-        sat_dicts, t_grid, n_workers=n_workers, dtype=dtype
-    )
-    S = R_km_ST3.shape[0]
+    sat_ids = satellite_ids(sat_dicts)
+    r_km, _ = get_states(sat_dicts, t_grid, epoch_et=0.0)  # (T,S,3)
+    S = r_km.shape[1]
     eps_km = float(epsilon_m) * 1e-3
 
     meta: Dict[str, any] = {
@@ -301,7 +146,7 @@ def compute_sat_sat_visibility(
             Tuple[float, np.ndarray, Optional[np.ndarray], Optional[np.ndarray]]
         ]:
             for ti in range(T):
-                R_t = R_km_ST3[:, ti, :]
+                R_t = r_km[ti]
                 feasible, rng = _pairwise_visibility_one_step(
                     R_t, float(MOON_RADIUS_KM), eps_km
                 )
@@ -319,7 +164,7 @@ def compute_sat_sat_visibility(
     tau_all = np.zeros((T, S, S), dtype=float) if opts.return_tau else None
 
     for ti in range(T):
-        R_t = R_km_ST3[:, ti, :]
+        R_t = r_km[ti]
         feasible, rng = _pairwise_visibility_one_step(
             R_t, float(MOON_RADIUS_KM), eps_km
         )
@@ -343,9 +188,8 @@ def export_isl_primitives(
     include_feasible: bool = True,
     include_range: bool = True,
     include_tau: bool = True,
-    n_workers: Union[int, str] = "auto",
-    dtype: str = "float32",
     epsilon_m: float = 1.0,
+    extra_meta: Optional[Dict[str, any]] = None,
 ) -> Dict[str, any]:
     """
     Writes NPZ with:
@@ -360,9 +204,10 @@ def export_isl_primitives(
         return_range=include_range, return_tau=include_tau, materialize=True
     )
     (feas_all, rng_all, tau_all), t_grid, meta = compute_sat_sat_visibility(
-        sat_dicts, cfg, n_workers=n_workers, dtype=dtype, opts=opts, epsilon_m=epsilon_m
+        sat_dicts, cfg, opts=opts, epsilon_m=epsilon_m
     )
 
+    meta.update(extra_meta or {})
     degree = feas_all.sum(axis=2, dtype=np.int32)
 
     payload = {"t_grid": t_grid.astype(np.float64), "degree": degree.astype(np.int32)}
@@ -377,7 +222,14 @@ def export_isl_primitives(
     payload["meta_json"] = np.array(meta_json)
 
     os.makedirs(os.path.dirname(out_npz_path) or ".", exist_ok=True)
-    np.savez_compressed(out_npz_path, **payload)
+    # Write then rename, so an interrupted run never leaves a partial file behind
+    tmp_path = f"{out_npz_path}.{os.getpid()}.tmp.npz"
+    try:
+        np.savez_compressed(tmp_path, **payload)
+        os.replace(tmp_path, out_npz_path)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
 
     with open(out_npz_path + ".meta.json", "w", encoding="utf-8") as f:
         f.write(meta_json)

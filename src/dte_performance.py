@@ -31,27 +31,19 @@ import yaml
 import spiceypy as sp
 
 from constellation import Constellation, load_from_yaml_auto, resolve_for_dte
-from orbit_utils import create_orbit
+from ephemeris import (  # SPICE names are re-exported for widest_path_dte.py and plot/
+    INERTIAL_FRAME,
+    ensure_spice_initialized,
+    get_states,
+    satellite_ids,
+)
 from throughput import estimate_data_rate
 from presets import LinkParams
 from constants import LUNAR_DAY_SECONDS
 
 # ---------------------------- Constants ----------------------------
 
-INERTIAL_FRAME = "J2000"
 ABERRATION = "LT+S"
-
-# Module-level flag to track SPICE initialization
-_SPICE_INITIALIZED = False
-
-# SPICE kernel configuration
-SPICE_DIR = Path("spice")
-SPICE_KERNELS = {
-    "naif0012.tls": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/naif0012.tls",
-    "pck00011.tpc": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc",
-    "de440s.bsp": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/de440s.bsp",
-}
-
 
 # ---------------------------- Data structures ----------------------------
 
@@ -138,73 +130,6 @@ class DteMetrics:
 # ---------------------------- SPICE helpers ----------------------------
 
 
-def _download_kernel(name: str, url: str, dest: Path) -> None:
-    """Download a SPICE kernel from NAIF if not present."""
-    import urllib.request
-    import sys
-
-    if dest.exists():
-        return
-
-    print(f"[dte] Downloading SPICE kernel: {name} (first run only)")
-    dest.parent.mkdir(parents=True, exist_ok=True)
-
-    try:
-        with urllib.request.urlopen(url, timeout=120) as response:
-            total_size = response.getheader("Content-Length")
-            total_size = int(total_size) if total_size else None
-
-            downloaded = 0
-            chunk_size = 64 * 1024  # 64 KB chunks
-
-            with open(dest, "wb") as f:
-                while True:
-                    chunk = response.read(chunk_size)
-                    if not chunk:
-                        break
-                    f.write(chunk)
-                    downloaded += len(chunk)
-
-                    if total_size:
-                        pct = 100 * downloaded / total_size
-                        mb_down = downloaded / (1024 * 1024)
-                        mb_total = total_size / (1024 * 1024)
-                        sys.stdout.write(
-                            f"\r[dte]   {mb_down:.1f}/{mb_total:.1f} MB ({pct:.0f}%)"
-                        )
-                        sys.stdout.flush()
-
-            if total_size:
-                print()  # Newline after progress
-        print(f"[dte] Saved: {dest}")
-    except Exception as e:
-        # Clean up partial download
-        if dest.exists():
-            dest.unlink()
-        raise RuntimeError(f"Failed to download {name} from {url}: {e}")
-
-
-def ensure_spice_initialized() -> None:
-    """Load SPICE kernels, downloading from NAIF if not present."""
-    global _SPICE_INITIALIZED
-    if _SPICE_INITIALIZED:
-        return
-
-    # Download any missing kernels
-    for name, url in SPICE_KERNELS.items():
-        dest = SPICE_DIR / name
-        _download_kernel(name, url, dest)
-
-    # Load kernels
-    try:
-        sp.furnsh(str(SPICE_DIR / "naif0012.tls"))  # Leapseconds
-        sp.furnsh(str(SPICE_DIR / "pck00011.tpc"))  # Planetary constants
-        sp.furnsh(str(SPICE_DIR / "de440s.bsp"))  # Ephemeris
-        _SPICE_INITIALIZED = True
-    except Exception as e:
-        raise RuntimeError(f"Failed to load SPICE kernels: {e}")
-
-
 def _moon_mean_radius_km() -> float:
     """Get Moon mean radius from SPICE PCK."""
     ensure_spice_initialized()
@@ -266,19 +191,19 @@ def _los_mask_spherical(
     return cos_alpha >= -cos_thresh
 
 
-# ---------------------------- Propagation ----------------------------
+# ---------------------------- Time grid ----------------------------
 
 
 def _time_grid_et(
     epoch_iso_utc: str, duration_s: float, step_s: float
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Create time grids for propagation.
+    Create the DTE time grid.
 
     Returns:
         (rel_times_s, times_et): relative seconds and SPICE ET
     """
-    from astropy.time import Time, TimeDelta
+    from astropy.time import Time
 
     ensure_spice_initialized()
 
@@ -290,31 +215,6 @@ def _time_grid_et(
     times_et = et0 + rel_times_s.astype(float)
 
     return rel_times_s, times_et
-
-
-def _propagate_positions_km(
-    sats: List[Dict[str, Any]], times_s: np.ndarray
-) -> Tuple[np.ndarray, List[str]]:
-    """
-    Propagate satellite positions.
-
-    Returns:
-        (R, sat_ids): R is (S, T, 3) positions in km
-    """
-    from astropy.time import TimeDelta
-
-    T = len(times_s)
-    R = np.zeros((len(sats), T, 3), dtype=float)
-    ids: List[str] = []
-
-    for i, s in enumerate(sats):
-        orb = create_orbit(s)
-        for k, dt in enumerate(times_s):
-            st = orb.propagate(TimeDelta(dt, format="sec"))
-            R[i, k, :] = st.r.to("km").value
-        ids.append(str(s.get("name", s.get("sat_id", f"sat{i}"))))
-
-    return R, ids
 
 
 # ---------------------------- Link budget helpers ----------------------------
@@ -370,7 +270,7 @@ def run_dte_for_constellation(
     moon_R_km = _moon_mean_radius_km()
 
     # Time grid
-    rel_times_s, times_et = _time_grid_et(
+    _, times_et = _time_grid_et(
         dte_settings.epoch_iso_utc,
         dte_settings.duration_s,
         dte_settings.step_s,
@@ -439,8 +339,8 @@ def run_dte_for_constellation(
             samples_mbps=np.zeros(T, dtype=float),
         )
 
-    # Propagate positions
-    R_km, sat_ids = _propagate_positions_km(sats_kept, rel_times_s)
+    r_km, _ = get_states(sats_kept, times_et, epoch_et=times_et[0])
+    sat_ids = satellite_ids(sats_kept)
 
     # Precompute margin
     extra_loss_lin = _extra_loss_linear_from_db(dte_settings.losses_db)
@@ -453,7 +353,7 @@ def run_dte_for_constellation(
 
     for ti, et in enumerate(times_et):
         u_e, dist_km = _earth_direction_and_range_from_moon(et)
-        los = _los_mask_spherical(R_km[:, ti, :], u_e, moon_R_km, dte_settings.emin_deg)
+        los = _los_mask_spherical(r_km[ti], u_e, moon_R_km, dte_settings.emin_deg)
         d_m = dist_km * 1e3
 
         # Evaluate rate per sat
@@ -538,7 +438,7 @@ def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
     moon_R_km = _moon_mean_radius_km()
 
     # Time grid
-    rel_times_s, times_et = _time_grid_et(
+    _, times_et = _time_grid_et(
         dte_settings.epoch_iso_utc,
         dte_settings.duration_s,
         dte_settings.step_s,
@@ -559,15 +459,15 @@ def compute_dte_visibility_fractions(config_path: str) -> Dict[str, float]:
     if not sats_kept:
         return {}
 
-    # Propagate
-    R_km, sat_ids = _propagate_positions_km(sats_kept, rel_times_s)
+    r_km, _ = get_states(sats_kept, times_et, epoch_et=times_et[0])
+    sat_ids = satellite_ids(sats_kept)
     S = len(sat_ids)
 
     # Compute visibility
     los_time = np.zeros((S, T), dtype=bool)
     for ti, et in enumerate(times_et):
         u_e, _ = _earth_direction_and_range_from_moon(et)
-        los = _los_mask_spherical(R_km[:, ti, :], u_e, moon_R_km, dte_settings.emin_deg)
+        los = _los_mask_spherical(r_km[ti], u_e, moon_R_km, dte_settings.emin_deg)
         los_time[:, ti] = los
 
     return {sat_ids[i]: float(los_time[i].sum() / T) for i in range(S)}

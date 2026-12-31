@@ -34,6 +34,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 from dataclasses import dataclass
 from datetime import datetime
@@ -46,6 +47,13 @@ import yaml
 
 from constellation import Constellation, load_from_yaml_auto
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
+from constants import MOON_RADIUS_KM
+from ephemeris import (
+    GEOMETRY_VERSION,
+    MOON_MU_KM3_S2,
+    orbit_elements,
+    satellite_ids,
+)
 from presets import PROXIMITY_PRESETS, CROSSLINK_PRESETS, LinkParams
 from throughput import estimate_data_rate
 from isl_performance import export_isl_primitives
@@ -94,68 +102,74 @@ def _load_yaml(path: Path) -> Dict[str, Any]:
         return yaml.safe_load(f) or {}
 
 
-def _geometry_only_id(constel_id: str) -> str:
+def _isl_cache_key(sats_raw: List[Dict[str, Any]], cov_cfg: CoverageConfig) -> str:
     """
-    Extract geometry-only portion of constellation_id by stripping spacecraft IDs.
+    Hash of everything the ISL geometry depends on.
 
-    This allows ISL cache reuse when same geometry is run with different payloads.
-
-    Example:
-    Input: S1(17031km_e0.0_0deg_R190_1x2F0C60_AREO_SAT)_S2(15000km_e0.0_55deg_R190_1x5F0_WALKER_KA)
-    Output: S1(17031km_e0.0_0deg_R190_1x2F0C60)_S2(15000km_e0.0_55deg_R190_1x5F0)
+    Payloads are left out on purpose, so a payload sweep reuses one file. The
+    order of the satellites matters because the stored arrays are indexed by it.
     """
-    import re
+    content = {
+        "version": GEOMETRY_VERSION,
+        "body": [MOON_RADIUS_KM, MOON_MU_KM3_S2],
+        "duration_lunar_days": float(cov_cfg.duration_lunar_days),
+        "step_s": float(cov_cfg.step_s),
+        "sats": list(zip(satellite_ids(sats_raw), map(orbit_elements, sats_raw))),
+    }
+    return hashlib.sha256(json.dumps(content).encode("utf-8")).hexdigest()
 
-    # Remove spacecraft_id suffix from each shell (pattern: _SPACECRAFT_ID) before closing paren
-    return re.sub(r"_[A-Z][A-Z0-9_]*\)", ")", constel_id)
+
+def _isl_npz_path_for(cache_key: str) -> Path:
+    """Cache file for one ISL geometry."""
+    return Path("results/isl_runs") / f"isl_primitives__{cache_key[:20]}.npz"
 
 
-def _isl_npz_path_for(constel_id: str, cov_cfg: CoverageConfig) -> Path:
-    """Convention for ISL NPZ files.
-
-    Uses geometry-only ID for cache reuse across payload sweeps.
-    Includes duration and step to avoid cache collisions when sim params change.
-    """
-    outdir = Path("results/isl_runs")
-    outdir.mkdir(parents=True, exist_ok=True)
-    # Strip spacecraft IDs so cache is shared across payload sweeps
-    geo_id = _geometry_only_id(constel_id)
-    # Include duration and step in filename to avoid cache collisions
-    dur_str = f"{cov_cfg.duration_lunar_days:.2f}ld"
-    step_str = f"{int(cov_cfg.step_s)}s"
-    fname = f"isl_primitives__{geo_id}__{dur_str}_{step_str}.npz"
-    return outdir / fname
+def _load_isl_npz(
+    npz_path: Path, cache_key: str
+) -> Optional[Tuple[np.ndarray, np.ndarray, Dict[str, Any]]]:
+    """Read a cached NPZ, or return None if it is missing, unreadable or for other inputs."""
+    if not npz_path.is_file():
+        return None
+    try:
+        with np.load(npz_path) as z:
+            meta = json.loads(z["meta_json"].item())
+            feasible = z["feasible"]  # (T,S,S) bool
+            range_km = z["range_km"]  # (T,S,S) float32
+        shape = (meta["shape"]["T"], meta["shape"]["S"], meta["shape"]["S"])
+        if (
+            meta["cache_key"] == cache_key
+            and feasible.shape == shape
+            and range_km.shape == shape
+        ):
+            return feasible, range_km, meta
+        reason = "it was made from different inputs"
+    except Exception as e:  # a damaged file can fail in zipfile, zlib, numpy or json
+        reason = f"it could not be read ({type(e).__name__})"
+    print(f"[network] Ignoring ISL cache {npz_path}: {reason}. Regenerating...")
+    return None
 
 
 def _ensure_isl_npz(
-    npz_path: Path,
     sats_raw: List[Dict[str, Any]],
     cov_cfg: CoverageConfig,
 ) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
-    """Load or generate ISL primitives NPZ."""
-    if not npz_path.is_file():
-        print(f"[network] ISL NPZ not found at {npz_path}. Generating...")
-        npz_path.parent.mkdir(parents=True, exist_ok=True)
+    """Load or generate the ISL primitives for these satellites and this time grid."""
+    cache_key = _isl_cache_key(sats_raw, cov_cfg)
+    npz_path = _isl_npz_path_for(cache_key)
+
+    cached = _load_isl_npz(npz_path, cache_key)
+    if cached is None:
+        print(f"[network] Generating ISL primitives at {npz_path}")
         export_isl_primitives(
             sat_dicts=sats_raw,
             cfg=cov_cfg,
             out_npz_path=str(npz_path),
-            include_feasible=True,
-            include_range=True,
-            include_tau=True,
-            n_workers="auto",
+            extra_meta={"cache_key": cache_key},
         )
-
-    z = np.load(npz_path)
-    if "feasible" not in z or "range_km" not in z or "meta_json" not in z:
-        raise KeyError(f"NPZ {npz_path} missing required keys.")
-
-    feasible = z["feasible"]  # (T,S,S) bool
-    range_km = z["range_km"]  # (T,S,S) float32
-    meta_json = z["meta_json"].item()
-    meta = json.loads(meta_json)
-
-    return feasible, range_km, meta
+        cached = _load_isl_npz(npz_path, cache_key)
+        if cached is None:
+            raise RuntimeError(f"Could not read back the ISL file just written: {npz_path}")
+    return cached
 
 
 # ---------------------------------------------------------------------------
@@ -441,8 +455,7 @@ def run_network_throughput_for_constellation(
     T = len(vis[0])
 
     # --- Step 2: ISL primitives ---
-    npz_path = _isl_npz_path_for(constel_id, cov_cfg)
-    feasible, range_km, meta_isl = _ensure_isl_npz(npz_path, sats_raw, cov_cfg)
+    feasible, range_km, meta_isl = _ensure_isl_npz(sats_raw, cov_cfg)
 
     T_isl = feasible.shape[0]
     if T_isl != T:

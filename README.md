@@ -18,7 +18,7 @@ A comprehensive trade study tool for lunar satellite constellations and surface 
 
 Install with `pip install -r requirements.txt` (tested in Python 3.12.9).
 
-- **Core model (`src/`):** `numpy`, `pyyaml`, `astropy`, `poliastro` (pinned to 0.7.0; it also pulls in `numba`), `spiceypy`
+- **Core model (`src/`):** `numpy`, `pyyaml`, `astropy`, `spiceypy`
 - **Plotting and post-processing (`plot/`):** `matplotlib`, `mplcursors`, `pandas`, `plotly`, `scipy`
 
 # PREVIOUS README FROM THE REPO THIS PROJECT WAS FORKED FROM

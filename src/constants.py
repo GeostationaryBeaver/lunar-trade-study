@@ -5,7 +5,7 @@ PLANCK_CONSTANT = 6.62607015e-34  # Planck constant (J·s)
 C = 299792458  # speed of light (m/s)
 
 # Central body: the Moon (point mass, spherical occluder).
-# Radius matches poliastro.bodies.Moon.R and SPICE pck00011 so the orbit radius
+# Radius matches SPICE pck00011 so the orbit radius
 # and the occultation sphere agree.
 MOON_RADIUS_KM = 1737.4  # mean radius (km)
 
