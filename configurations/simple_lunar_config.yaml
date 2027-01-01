@@ -7,7 +7,7 @@ sim_settings:
   step_s: 200          # Time step (seconds), shared by every module
   site_lat_deg: -85.0
   site_lon_deg_e: 0.0
-  ROI: 500 # km radius
+  ROI: 50 # km radius; the other three users sit this far from the site
   prox_losses: []           # Optional dB loss margin, defaults to [0.0]
   isl_losses: []           # Optional dB loss margin, defaults to [0.0]
   local_throughput_threshold_mbps: 10 # For local and ISL communications.
