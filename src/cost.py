@@ -1,19 +1,19 @@
 """
-Cost and launch-count model for a Mars-orbiting constellation.
+Cost and launch-count model for a lunar constellation.
 
 This module is intentionally simple and low-fidelity.  It uses:
-  * The power model in power.py to get peak electrical power per spacecraft
-    spacecraft.
+  * The power model in power.py to get peak electrical power per spacecraft.
   * A linear regression from peak power (kW) -> dry mass (kg), fitted to Mars
     orbiters, with only the solar-array share resized for the Moon (see presets.py).
-  * A two-burn rocket equation calculation to size propellant:
-      - 1.0 km/s for Mars orbit insertion (MOI), biprop, Isp = 320 s
-      - 0.150 km/s for the rest of life (stationkeeping etc.), hydrazine,
-        Isp = 220 s
-    Propellant residuals are ignored.
+  * The rocket equation to size propellant for 150 m/s per spacecraft over its
+    life, hydrazine, Isp = 220 s. Lunar orbit insertion is not modelled, so
+    masses leave out its propellant. Propellant residuals are ignored.
   * A linear regression from wet mass (kg) -> stowed volume (m^3).
-  * Simple mass and volume limits for a Falcon-Heavy-class launcher to
-    Trans-Mars Injection (TMI), already including packing efficiency.
+  * Simple mass and volume limits for one Falcon-Heavy-class launcher. The
+    mass limit equals the published payload to Mars of an expendable Falcon Heavy,
+    so it has no packing allowance. Capacity to the Moon should be higher, but the
+    masses here leave out insertion propellant, so the limit may not be safe.
+    Sweeping over rockets is planned; see TODOS.md, "Deployment rockets".
 
 The result is an estimate of:
   - Per-spacecraft mass/volume per spacecraft
@@ -45,15 +45,15 @@ from presets import DRY_MASS_INTERCEPT_KG, DRY_MASS_SLOPE_KG_PER_KW
 # Gravity at sea level on Earth, for the rocket equation
 G0_M_S2 = 9.80665
 
-# delta-v budget at Mars (spacecraft-provided)
-DELTA_V_MOI_M_S = 1_000.0  # Mars Orbit Insertion
-DELTA_V_STATIONKEEP_M_S = 150.0  # Remaining life (stationkeeping etc.)
+# delta-v carried by every spacecraft. Lunar orbit insertion is not included.
+# Placeholder until each bus has its own value; see TODOS.md, "Satellite buses".
+DELTA_V_M_S = 150.0
 
 # Propulsion performance
-ISP_MOI_S = 320.0  # s, biprop for MOI
-ISP_STATIONKEEP_S = 220.0  # s, monoprop hydrazine for rest of life
+ISP_S = 220.0  # s, monoprop hydrazine
 
-# Launch vehicle limits (Falcon Heavy-class, to TMI), including packing eff.
+# Launch vehicle limits (Falcon Heavy-class). The mass limit is for a Mars transfer; see the module
+# docstring. The volume limit has no source.
 LV_MASS_LIMIT_KG = 16_800.0
 LV_VOLUME_LIMIT_M3 = 120.0
 
@@ -78,8 +78,6 @@ class SpacecraftMassBudget:
     peak_power_w: float
     dry_mass_kg: float
 
-    prop_mass_moi_kg: float
-    prop_mass_stationkeep_kg: float
     prop_mass_total_kg: float
 
     wet_mass_kg: float
@@ -123,33 +121,10 @@ def dry_mass_from_power(total_power_w: float) -> float:
     return DRY_MASS_INTERCEPT_KG + DRY_MASS_SLOPE_KG_PER_KW * power_kw
 
 
-def propellant_masses_kg(dry_mass_kg: float) -> Tuple[float, float, float, float]:
-    """
-    Apply the rocket equation for two burns:
-
-      1) MOI:     delta-v = 1.0 km/s, Isp = 320 s
-      2) Remainder life: delta-v = 150 m/s, Isp = 220 s
-
-    Returns:
-      (m_prop_moi, m_prop_stationkeep, m_prop_total, m_wet)
-    """
-    m_struct = max(dry_mass_kg, 0.0)
-
-    # Stationkeeping burn (second, smaller burn)
-    frac_station = math.exp(DELTA_V_STATIONKEEP_M_S / (G0_M_S2 * ISP_STATIONKEEP_S))
-    m_before_station = m_struct * frac_station
-    m_prop_station = m_before_station - m_struct
-
-    # MOI burn (first, larger burn). After MOI we still carry the
-    # stationkeeping propellant, so final mass for MOI is m_before_station.
-    frac_moi = math.exp(DELTA_V_MOI_M_S / (G0_M_S2 * ISP_MOI_S))
-    m_before_moi = m_before_station * frac_moi
-    m_prop_moi = m_before_moi - m_before_station
-
-    m_prop_total = m_prop_moi + m_prop_station
-    m_wet = m_struct + m_prop_total
-
-    return m_prop_moi, m_prop_station, m_prop_total, m_wet
+def propellant_mass_kg(dry_mass_kg: float) -> float:
+    """Propellant for DELTA_V_M_S from the rocket equation, ending at the dry mass."""
+    mass_ratio = math.exp(DELTA_V_M_S / (G0_M_S2 * ISP_S))
+    return max(dry_mass_kg, 0.0) * (mass_ratio - 1.0)
 
 
 def volume_from_wet_mass_m3(wet_mass_kg: float) -> float:
@@ -161,7 +136,8 @@ def mass_budget_for_spacecraft(sp: SpacecraftPower) -> SpacecraftMassBudget:
     """Compute full mass & volume budget for one spacecraft template."""
     dry_kg = dry_mass_from_power(sp.peak_power_w)
 
-    m_prop_moi, m_prop_station, m_prop_total, m_wet = propellant_masses_kg(dry_kg)
+    prop_kg = propellant_mass_kg(dry_kg)
+    m_wet = dry_kg + prop_kg
     vol_m3 = volume_from_wet_mass_m3(m_wet)
 
     return SpacecraftMassBudget(
@@ -169,9 +145,7 @@ def mass_budget_for_spacecraft(sp: SpacecraftPower) -> SpacecraftMassBudget:
         bus=sp.bus,
         peak_power_w=sp.peak_power_w,
         dry_mass_kg=dry_kg,
-        prop_mass_moi_kg=m_prop_moi,
-        prop_mass_stationkeep_kg=m_prop_station,
-        prop_mass_total_kg=m_prop_total,
+        prop_mass_total_kg=prop_kg,
         wet_mass_kg=m_wet,
         volume_m3=vol_m3,
     )
