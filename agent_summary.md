@@ -1,22 +1,22 @@
 # Agent Summary: Lunar Trade Study
 
-The entry point for coding agents. Current through commit `a66c904` on `chore/invasive-refactor` (2026-12-31). If `git log a66c904..HEAD` shows newer commits, check them first.
+The entry point for coding agents. These documents describe the **uncommitted working tree on top of `c9795ad`**, branch `chore/invasive-refactor`, 2026-12-31. `git status` and `git diff HEAD` show those changes. If `git log c9795ad..HEAD` lists commits, check whether they are these changes or newer ones.
 
 ## Start here
 
-**Purpose.** This repo scores lunar satellite constellations for the RASC-AL competition. A YAML config describes one or more constellations. `src/main.py` computes user-to-user and user-to-relay throughput, direct-to-Earth (DTE) links, positioning (PNT), mass and launches, and writes one CSV row per constellation. Orbits are two-body Kepler for now.
+**Purpose.** This repo scores lunar satellite constellations for the RASC-AL competition. A YAML config describes one or more constellations, on any mix of orbits. `src/main.py` computes user-to-user and user-to-relay throughput, direct-to-Earth (DTE) links, positioning (PNT), mass and launches, and writes one CSV row per constellation. Orbits are two-body Kepler for now.
 
 **Run and test,** from the repo root, in the conda env `Astro_SP`:
 
 ```
-conda run -n Astro_SP python -m pytest -q                                              # 158 tests, about 4 s
+conda run -n Astro_SP python -m pytest -q                                              # 321 tests, about 8 s
 conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml       # about 12 s, prints at the end
 ```
 
 **Reading order**
 1. This file: §4 for the code, §7 for how the user works.
 2. [`TODOS.md`](TODOS.md), from the top through "Known limitations that remain": what to do next, and what not to.
-3. [`for_agents/DECISIONS.md`](for_agents/DECISIONS.md), before changing any modelling choice. It starts with the questions that are still open.
+3. [`for_agents/DECISIONS.md`](for_agents/DECISIONS.md), before changing any modelling choice. It starts with what is still open.
 4. [`for_agents/README.md`](for_agents/README.md), before changing geometry, links or speed-critical code. It lists the checks and the timings.
 5. The code: `src/main.py`, then `src/ephemeris.py`, then the module you need (§4.2).
 
@@ -45,7 +45,7 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
   2. low-maintenance frozen orbits
   3. orbits that exploit or survive the uneven lunar gravity field
   4. comms (orbiter–orbiter, orbiter–base, orbiter–rover, orbiter–Earth) and imaging performance
-- **Status.** The pipeline runs end to end for two-body orbits, with lunar frames, one shared time grid, limited ISLs and placeholder rate caps. Halo, frozen and other non-Kepler orbits, sourced comms hardware, a lunar cost model and imaging are not built.
+- **Status.** The pipeline runs end to end for any mix of two-body orbits, with lunar frames, one shared time grid, limited ISLs and placeholder rate caps. New orbit types can be plugged in (§4.3), but Kepler is the only one built. Not built: multi-body and lunar-gravity dynamics, sourced comms hardware, a lunar cost model and imaging.
 
 ---
 
@@ -71,7 +71,7 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
 | `for_agents/` | Settled decisions, independent checks and benchmarks |
 | `configurations/simple_lunar_config.yaml` | The baseline, and the only config in `configurations/` that runs |
 | `configurations/meliora-reference/` | 116 original Mars configs. They use old time keys and will not load |
-| `plot/` | CSV plotting scripts from the Mars study. Not checked against the current output |
+| `plot/` | CSV plotting scripts from the Mars study. **Many misread current results without an error** (§5) |
 | `results/` | One tracked pre-refactor CSV and `basic_conversion.png`, the first validation table. Both show old values (§8) |
 
 ---
@@ -80,9 +80,9 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
 
 ### 4.1 Control flow in `main.py`
 
-1. Load the config: `MonteCarloSettings`, `CoverageConfig`, `DteSettings`, then `constellation.load_from_yaml_auto`.
+1. Load the config: `MonteCarloSettings`, `CoverageConfig`, `DteSettings`, then `constellation.load_from_yaml_auto`, which checks the config, builds every design and prints a banner for low orbits.
 2. For each constellation, compute how often each satellite sees Earth, then power, mass and launches. These don't depend on failures.
-3. For each Monte Carlo sample, draw failures and pass them on as `satellite_overrides` in a copy of the config. Then run network, DTE and PNT. Geometry is recomputed every sample, except the ISL line-of-sight file.
+3. For each Monte Carlo sample, draw failures and pass them on as `satellite_overrides` in a copy of the config. Then run network, DTE and PNT. Geometry is recomputed every sample, except the ISL line-of-sight file. ISLs are held from one timestep to the next, so the steps must run in order.
 4. Append one CSV row. An evaluation error stops the run and keeps the finished rows.
 
 With `monte_carlo.enabled: false`, it runs one sample without failures.
@@ -91,16 +91,18 @@ With `monte_carlo.enabled: false`, it runs one sample without failures.
 
 | Module | Role |
 |---|---|
-| `ephemeris.py` | The only source of satellite states. `get_states(sats, times_et, epoch_et)` returns position and velocity, each (T, N, 3), Moon-centred J2000, in km and km/s. Also the SPICE loader, `time_grid`, the `IAU_MOON` rotation, the Moon's GM and `GEOMETRY_VERSION` |
+| `ephemeris.py` | The only source of satellite states. `STATE_SOURCES` holds one function per orbit type. `get_states(sats, times_et, epoch_et)` returns position and velocity, each (T, N, 3), Moon-centred J2000, in km and km/s. Also the SPICE loader, `time_grid`, the `IAU_MOON` rotation, the Moon's GM and `GEOMETRY_VERSION` |
 | `constants.py` | Moon radius, lunar day, physical constants |
-| `constellation.py` | `Shell`, `Spacecraft`, `Constellation`, YAML modes and preset lookup |
+| `orbits.py` | `Orbit`, `KeplerOrbit`, `ORBIT_TYPES`, phase conversions and the periapsis limits. The only place that interprets an orbit's config |
+| `fill.py` | Places satellites: `even_phases` and `FILL_METHODS` within one plane, `walker_layout` across planes |
+| `constellation.py` | `Plane`, `Shell`, `Spacecraft`, `Constellation`, the config checks, modes, `constellation_id` and preset lookup |
 | `roi_coverage.py` | `CoverageConfig`. Four users: the site, plus three points at the ROI radius. `simulate_visible_ephemerides_roi` returns a list of dicts per user and timestep |
 | `isl_performance.py` | Satellite-to-satellite line of sight past a spherical Moon, with range and light time |
-| `network_performance.py` | The ISL cache, ISL selection (`_select_isl_links`) and widest-path routing |
+| `network_performance.py` | The ISL cache, ISL selection (`_update_isl_links`, which calls `_select_isl_links`) and widest-path routing |
 | `dte_performance.py` | Earth range, Earth visibility (`earth_visibility_mask`) and DTE rates |
 | `pnt_performance.py` | Horizontal position error from weighted least squares, with a terrain height prior and no clock state |
 | `throughput.py` | RF and optical link budgets. `combine_link_params` merges the two ends of an ISL |
-| `presets.py` | Link, PNT and bus presets, rate caps and the dry-mass regression |
+| `presets.py` | Link, PNT and bus presets, the recipe for adding an ISL type (`CROSSLINK_PRESETS`), rate caps and the dry-mass regression |
 | `power.py`, `cost.py` | Payload power, then mass, volume and a fractional launch count. Still Mars-based |
 | `monte_carlo.py` | Failure draws per satellite and per payload |
 | `prox_performance.py` | Standalone user-to-satellite rates; `main.py` does not use it |
@@ -108,14 +110,48 @@ With `monte_carlo.enabled: false`, it runs one sample without failures.
 
 ### 4.3 Config schema
 
-`simple_lunar_config.yaml` is the commented example.
+The top of `src/constellation.py` describes the format, and `simple_lunar_config.yaml` is the commented example. This one sweeps two inclinations and two relay counts, so it gives four designs. To run it, copy the baseline config and replace its `mode`, `orbits` and `shells`:
 
-- **`mode`:** `manual` (one constellation), `sweep` (list-valued shell fields, all combinations) or `variants` (named shell sets, with an optional `spacecraft_sweep`).
+```yaml
+mode: sweep
+orbits:
+  polar: {sma_km: 2237.4, ecc: 0, inc_deg: [85, 90]}
+  south_ellipse: {sma_km: 6540, ecc: 0.6, inc_deg: 56.2, raan_deg: 30, argp_deg: 90}
+shells:
+  - {name: LOW, orbit: polar, spacecraft: SAT_1, phases: [0, 0.25, 0.5, 0.75]}
+  - {name: RELAYS, orbit: south_ellipse, spacecraft: SAT_1, fill: {method: even, sats: [3, 4]}}
+```
+
+**Orbits**
+- `sma_km` is measured from the Moon's centre. Angles use the Moon's axes at the epoch. `type` defaults to `kepler`, the only type so far.
+- Frozen orbits are entered as ordinary Kepler elements. The two-body model keeps every orbit fixed, so it can't show that a frozen orbit is better than an unstable one.
+- Periapsis altitude below 12 km is rejected. From 12 to 20 km the design runs, but is flagged in the output and the CSV.
+- **To add an orbit type,** follow the steps at the top of `src/orbits.py`.
+
+**Shells.** Each has a `name`, an `orbit`, a `spacecraft` and exactly one placement:
+
+| Placement | Meaning |
+|---|---|
+| `phases` | Fractions of a period since periapsis, from 0 up to 1. Works for any orbit that repeats |
+| `true_anomalies_deg` | The same as angles. Kepler orbits only |
+| `fill` | Spaces `sats` satellites evenly in time in one plane |
+| `planes` | A list of planes you choose, each with a `raan_offset_deg` and one of the three above |
+| `walker` | Also spreads the planes around the Moon's pole. Refused below 150 km periapsis |
+
+Planes are never spread unless the config asks for `walker`. A shell is spherical only if `ecc` is exactly 0; the output and the CSV say which.
+
+**Modes**
+- `manual`: one design. Lists of options raise an error.
+- `sweep`: orbit elements, `orbit`, `spacecraft`, and values in `fill` or `walker` may be lists. Every combination runs. An orbit shared by two shells varies once. Values inside `planes` can't be swept.
+- `variants`: named designs, each with its own `shells`. Lists expand as in a sweep. `spacecraft_sweep` puts each listed type on every shell.
+
+**Other sections**
 - **`sim_settings`:** `epoch` (UTC), `duration_lunar_days`, `step_s`, `site_lat_deg`, `site_lon_deg_e`, `ROI` and `emin_deg` are required. Losses and the two thresholds are optional.
 - **`dte_settings`:** only `dte_throughput_threshold_mbps` is required. Time keys here raise an error.
 - **`monte_carlo`:** every key in the example is required, even when it is disabled. An enabled `dust` block raises an error.
-- **`spacecraft`:** each entry has an `id`, preset names and `crosslink_terminals`. That count limits ISLs as well as setting power; leaving it out means 1. A misspelled key is not reported.
-- **`shells`:** `altitude_km` is the semi-major axis minus the Moon's radius. Inclination and RAAN use the Moon's axes at the epoch. Use `spacecraft_id`; the parser also accepts a `spacecraft_ids` list, but the cost model then stops the run.
+- **`spacecraft`:** each entry has an `id`, preset names and `crosslink_terminals`. That count limits ISLs as well as setting power; leaving it out means 1. **Leaving out a payload key means "no such payload",** with no warning.
+
+**Errors at load.** Unknown or repeated keys, unknown payload names, settings out of range, studies with no designs, and two satellites that start in the same place all stop the run.
 
 ### 4.4 Output and units
 
@@ -123,26 +159,34 @@ With `monte_carlo.enabled: false`, it runs one sample without failures.
 - **With it off,** only the pooled columns are written.
 - **`u2u`** is user to user. **`u2d`** is user to a satellite that can see Earth; it is not user to Earth.
 - A PNT value of 1,000,000 m means no fix.
+- **`constellation_id`** is a readable label plus a hash, e.g. `low_polar_15xSAT_1-5ef28f22`. The hash covers orbits, positions and each spacecraft's settings. It leaves out `sim_settings` and the numbers inside presets. The order of shells and satellites changes it.
+- **`low_periapsis`** is True if any shell's orbit is below 20 km.
+- **`shell_<n>_*`** columns describe each shell: orbit elements, periapsis and apoapsis altitude, `spherical`, and `layout`, which lists each plane's RAAN offset and phases. **Read these instead of parsing `constellation_id`.**
+- **`spacecraft_<n>_*`** columns cover as many spacecraft types as the largest design uses.
 
 ### 4.5 Tests
 
 | File | Covers |
 |---|---|
+| `test_constellation.py` | Config format, sweeps, variants, labels, periapsis limits and rejected mistakes |
+| `test_fill.py` | Even filling and `walker` |
+| `test_orbit_types.py` | A made-up non-Kepler type, run end to end |
+| `test_isl_hold.py` | When ISLs change, and to what |
 | `test_ephemeris.py` | Kepler states, time grid, ISL cache |
 | `test_geometry.py` | Frames, sites, Earth visibility, PNT geometry |
-| `test_links.py` | Link budgets, ISL selection, terminal limits, dust guard |
+| `test_links.py` | Link budgets, connect-first selection, terminal limits, dust guard |
 | `test_earth_relays.py` | Relays count only while they see Earth |
 | `test_reference.py` | Geometry against values computed without this repo |
-| `test_main.py` | `main.py` end to end |
+| `test_main.py` | `main.py` end to end, and the CSV columns |
 
 ### 4.6 Baseline to compare against
 
-`simple_lunar_config.yaml`: 15 satellites at 500 km, 85° inclination, 1 lunar day at 200 s, no Monte Carlo. Rerun on 2026-12-31.
+`simple_lunar_config.yaml`: 15 satellites in 3 planes at about 500 km (e = 0.001), 85° inclination, 1 lunar day at 200 s, no Monte Carlo. Rerun on 2026-12-31. The uncommitted changes did not move these numbers.
 
 | Metric | P50 | Share meeting threshold |
 |---|---|---|
-| u2u | 1,000 Mbps, set by the placeholder cap | 89.6% |
-| u2d | 1,000 Mbps, set by the placeholder cap | 94.8% |
+| u2u | 1,000 Mbps, set by the placeholder cap | 89.64% |
+| u2d | 1,000 Mbps, set by the placeholder cap | 94.82% |
 | DTE | 508.61 Mbps | 100.0% |
 | PNT | 51.09 m | 0.0% |
 
@@ -150,7 +194,15 @@ Wet mass is 4,711 kg and launches are 0.43. `DECISIONS.md` "How the baseline mov
 
 ### 4.7 What the December refactor changed
 
-Commits `1c3bfc3..81a286e`. Reasons and evidence are in `DECISIONS.md`.
+**Uncommitted, on top of `c9795ad`:**
+
+- **Config format.** Named `orbits`, and `shells` that place satellites on them. The Walker-style shells format is gone.
+- **Orbit types** can be added without changing the rest of `src/`.
+- **Low orbits** are rejected or flagged, and bad configs stop at load.
+- **Output.** `constellation_id` covers the whole design, and the CSV describes every shell.
+- **ISLs** are held until one is lost, instead of being chosen again at every step.
+
+**Committed,** `1c3bfc3..81a286e`. Reasons and evidence for both are in `DECISIONS.md`.
 
 - **One propagator.** `ephemeris.get_states` replaced three poliastro loops, `orbit_utils.py` and both temporary state caches.
 - **One epoch and time grid,** set in `sim_settings`.
@@ -162,7 +214,7 @@ Commits `1c3bfc3..81a286e`. Reasons and evidence are in `DECISIONS.md`.
 - **Errors stop the run** instead of scoring 0%.
 - **Removed:** the Mars dust model, `migrate_isl_cache.py` and `plot/dust_comparison.py`.
 
-Independent checks found no wrong numbers in orbit states, sites, DTE, PNT, links, routing or Monte Carlo. They did not cover the cost and power formulas, `plot/`, Windows, or whether two-body orbits are good enough.
+Independent checks found no wrong numbers in orbit states, sites, DTE, PNT, links, routing or Monte Carlo. The checks in `for_agents/` also pass on the uncommitted tree. They did not cover the cost and power formulas, `plot/`, Windows, or whether two-body orbits are good enough.
 
 ---
 
@@ -172,7 +224,7 @@ Open bugs and limitations are in `TODOS.md`. These are easy to miss:
 
 - **`presets.py`:** the dry-mass regression, a 5 dB "atmospheric" term in the `optical` proximity preset, and Mars-range comments.
 - **`cost.py`:** orbit insertion Δv and launch limits to Mars transfer.
-- **`plot/`:** orbit classes keyed on 17,031 km in `classify_archetypes.py`, `dte_trades.py` and `compare_deterministic_mc.py`. Several scripts also parse constellation ID strings. `plot_lagrange_geometry.py` is Mars logic, to be retired.
+- **`plot/`:** orbit classes keyed on 17,031 km in `classify_archetypes.py`, `dte_trades.py` and `compare_deterministic_mc.py`. These and several others also parse the old `constellation_id` text, so they misread new results; see `TODOS.md`, "Fix before running sweeps". `plot_lagrange_geometry.py` is Mars logic, to be retired.
 
 ---
 
@@ -180,7 +232,7 @@ Open bugs and limitations are in `TODOS.md`. These are easy to miss:
 
 | Section | Contents |
 |---|---|
-| Top | Clean-up, the ISL rule, scrapped work, **"Next up"** and known limitations |
+| Top | Clean-up, ISL follow-ups, scrapped work, **"Next up"** and known limitations |
 | §1 | Main conclusions of the original assessment |
 | §2 | What each layer still needs |
 | §3 | Defects found in the original code. Nearly all are fixed |
@@ -192,7 +244,7 @@ Open bugs and limitations are in `TODOS.md`. These are easy to miss:
 
 Other files cite these section and item numbers, so don't renumber them.
 
-**Suggested next step:** the speed work, which doesn't depend on the open questions. Then the sweep fixes, once the user has settled them, and then SPK reading in `ephemeris.get_states` (§4 item 7).
+**Suggested next step:** once the user has reviewed the uncommitted changes, the speed work. Fix the `plot/` scripts before plotting a sweep. Then add an SPK orbit type (§4 item 7).
 
 ---
 
@@ -215,6 +267,7 @@ Other files cite these section and item numbers, so don't renumber them.
 
 - **2026-12-22 to 12-29, bare-bones conversion** (`b7ac7ac..1c3bfc3`). Mars constants, SPICE lookups and time keys became lunar. `coverage.py` became `roi_coverage.py`, because its name shadowed a package numba looks for. The `ka_lunar_dte` preset and the lunar config were added. Mars results and generated plots were deleted, and the original configs moved to `meliora-reference/`.
 - **2026-12-30 to 12-31, refactor** (`1c3bfc3..81a286e`). See §4.7.
-- **2026-12-31, `for_agents/` added** (`a66c904`).
+- **2026-12-31, `for_agents/` added** (`a66c904`), documents reorganized (`da3faa9`), and the Moon's GM switched to NAIF's value (`3ad20d6`).
+- **2026-12-31, arbitrary orbits and held ISLs** (uncommitted, on top of `c9795ad`). See §4.7.
 
 **Old results still in the repo.** `results/main_runs/trade_study_results_simple_lunar_config_20261229_013430.csv` and `results/basic_conversion.png` predate the refactor. They show u2u near 38 Gbps, PNT 56.9 m and 4,365 kg. Don't compare new runs with them; use §4.6.

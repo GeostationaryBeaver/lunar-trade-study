@@ -1,17 +1,15 @@
 # Decisions from the lunar refactor (2026-12-29 to 2026-12-31)
 
-These cover commits `1c3bfc3..81a286e`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
+These cover commits `1c3bfc3..c9795ad` and the uncommitted changes on top of them. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
 
 ## Open: do not treat as decided
 
-Under discussion with the user as of 2026-12-31. `TODOS.md` "Next up" has details on most of them.
+As of 2026-12-31. `TODOS.md` §7 lists the larger study decisions, such as figures of merit and sites.
 
-- How a config should describe arbitrary orbits and initial positions
-- What `constellation_id` should contain
-- The crash with more than 5 spacecraft types
-- Variants mode skipping designs that mix ISL types
-- What counts as an invalid design, including studies with no designs
-- Whether to set a minimum periapsis
+- Specifications for the real ISL types, which the user will supply
+- Whether and how to charge a setup delay when an ISL changes
+- A better `fill` method, and how to space satellites on cyclers and other unusual orbits
+- Whether a sweep should skip a rejected orbit instead of stopping
 
 ## Orbits
 
@@ -19,8 +17,24 @@ Under discussion with the user as of 2026-12-31. `TODOS.md` "Next up" has detail
 |---|---|---|---|
 | Halo, cycler and frozen orbits are generated offline as SPICE SPK files plus a manifest. The trade study only reads them, through `ephemeris.get_states` | One place to add an orbit source; no orbit design inside the sweep | `TODOS.md` "Scrapped TODOs" and §5 | User, 12-29 |
 | Kepler stays as the backend for tests and simple orbits | It is easy to check independently | `check_geometry.py` agrees to about 1e-7 km | Agent proposed, user approved the plan, 12-29 |
+| Orbit types are pluggable, through `ORBIT_TYPES` in `orbits.py` and `STATE_SOURCES` in `ephemeris.py`. A type that reads files must put a hash of their contents in `state_inputs` | The user wants multi-body orbits to fit without changes elsewhere. The hash stops saved ISL files and labels from being reused after a trajectory file changes | `tests/test_orbit_types.py` runs a made-up non-Kepler type end to end. A one-off check also ran a real SPK file; it is not in the repo | User's goal, agent's design, 12-31 |
+| Frozen orbits are ordinary Kepler inputs, with no type of their own | The right elements are all the config needs | **The two-body model keeps every orbit fixed.** It can't show that a frozen orbit is better than an unstable one, or that a low orbit is sensitive to its plane. That needs `orbit_gen/` | User, 12-31 |
+| Periapsis altitude below 12 km is rejected. From 12 to 20 km it is allowed, but flagged in the output and the CSV | The highest lunar peaks are about 11 km, and LRO flew as low as about 20 km | `MIN_PERIAPSIS_ALT_KM` and `WARN_PERIAPSIS_ALT_KM` in `orbits.py`. Altitude is above the mean radius, 1737.4 km | User, 12-31 |
 | Three-body and lunar-gravity dynamics will live in a separate `orbit_gen/` directory that writes SPK files. `src/` only reads states. No `CentralBody` class | That class would only have held the Moon's constants. Multi-body motion needs Earth, Moon and often Sun gravity together, which is the generator's job. `src/` may still need Earth's position for geometry, e.g. Earth blocking a cycler's link | `TODOS.md` §5 | User, 12-31. `orbit_gen/` is not built yet |
 | Moon GM is 4902.8001184575496 km³/s², `BODY301_GM` in NAIF's `gm_de440.tpc` | Matches the DE440 ephemeris that the generated orbits will use | Replaced poliastro's 4902.79981. Satellites move by at most 0.11 km over one lunar day. To change it, edit `ephemeris.py` and `oracle.py`, then run `geometry/make_reference.py --write`. Saved ISL files refresh themselves, because GM is part of their key | User, 12-31 |
+
+## Constellations and configs
+
+| Decision | Reason | Evidence | Who, when |
+|---|---|---|---|
+| Configs name `orbits` and place satellites on them with `shells`. The Walker-style shells format is removed | The study must handle arbitrary orbits, including non-Keplerian ones | `agent_summary.md` §4.3 | User, 12-31 |
+| Planes are never spread in RAAN unless the config asks for `walker`, which is refused below 150 km periapsis | Low orbits are sensitive to the plane they are in. The user's sites are near the south pole, and a sweep may contain no Walker shells at all | `WALKER_MIN_PERIAPSIS_ALT_KM` in `fill.py` | User, 12-31 |
+| A position is a phase: a fraction of one period | It also works for halos and cyclers, which have no true anomaly | `orbits.py` | Agent, 12-31 |
+| `fill` spaces satellites evenly in time within one plane. **Tentative** | Each satellite passes every point of the orbit at equal intervals, and satellites on an ellipse don't bunch near periapsis. It is a sensible start, not an optimum | To swap it, add a function to `FILL_METHODS` in `fill.py` | User asked for a tentative method; agent chose this one, 12-31 |
+| `walker` spreads planes over 360° of RAAN, or 180° when 360° would put planes nearly on top of each other | On a polar orbit, planes 180° apart coincide | `fill.walker_layout` | Agent, 12-31 |
+| A shell with any eccentricity above 0 is called non-spherical, in docstrings, output and CSV | It has no single altitude, which matters when reading results | `Shell.is_spherical`. The baseline, at e = 0.001, is non-spherical | User, 12-31 |
+| `constellation_id` is a readable label plus a hash of the design. The CSV has columns for every shell and as many spacecraft types as needed | Designs that differed only in argument of periapsis or position used to share a label, and more than 5 types crashed the writer | `agent_summary.md` §4.4 | Agent, 12-31 |
+| Config mistakes, studies with no designs, and two satellites in one place stop the run | They used to score 0%, or finish with an empty CSV | `tests/test_constellation.py` | Agent, 12-31 |
 
 ## Time and frames
 
@@ -51,26 +65,60 @@ Under discussion with the user as of 2026-12-31. `TODOS.md` "Next up" has detail
 | The cap is the lower of the two ends, applied after losses | A cap limits the hardware, not the link budget | `throughput.py` | Agent, 12-30 |
 | Bands must match within 5%, and both directions must work | Different bands cannot talk; a link uses a terminal at each end | `BAND_TOLERANCE` | Agent, 12-30 |
 | Caps: 1 Gbps for Ka-band and optical DTE, 10 Gbps for optical ISLs | Stop short lunar links from returning Tbps | **Placeholders with no source.** They flatten throughput percentiles; see `TODOS.md` | User approved, by 12-30 |
+| All satellites use one ISL type for now, and more can be added. Designs that mix types are allowed | The user will supply specifications later. Variants mode used to drop mixed designs without saying so | The recipe is above `CROSSLINK_PRESETS` in `presets.py` | User, 12-31 |
 | A missing `crosslink_terminals` means 1 | Matches `power.py` | `CROSSLINK_TERMINALS_DEFAULT` | Agent, 12-30 |
 | Dust is removed, and a config that enables it stops with an error. A fixed loss margin will replace it | The Moon has no atmosphere to hold dust in the signal path | `93a0cb3`. Ka-band moved by less than 0.001 dB | User, 12-29 to 12-30 |
 
-### Choosing ISLs: connect-first, 3 terminals (user, 12-29)
+### Choosing ISLs: keep until break, longest-lasting first (user, 12-31)
 
-The rule is in `TODOS.md`, "ISL link selection". It is a modelling stand-in, not standard practice. A fixed +Grid pattern is the usual research baseline. Starlink's real method was not found in the sources checked. The user plans light optimizations later.
+Each satellite has at most `crosslink_terminals` ISLs, 3 for now (user, 12-29). The rule is `_update_isl_links` in `network_performance.py`:
 
-Share of timesteps in which the network splits, for the 15-satellite baseline with 200 failure draws, every 100th step:
+1. Hold the current links until one is lost, or until the satellites with working terminals are not all connected.
+2. Then choose again, with held links first and the rest in order of how long they will stay in view.
+3. Accept links that join separate groups, and swap links if that joins more. Then fill the spare terminals.
+
+A held link that still works is given up only if that leaves fewer separate groups. This exception is an agent's choice (12-31), made because a connected network matters more than avoiding a switch. The user has been told but has not ruled on it.
+
+**The three schemes considered.** All of them connect the network first:
+
+| Scheme | Idea | Name in `link_rules.py` |
+|---|---|---|
+| **A, in use** | Keep until break; choose the longest-lasting links first | `current` |
+| B | Keep until break; choose the fastest links first | `hold_fastest` |
+| C | Choose at every step, but replace a held link only with one at least twice as fast | `twice_as_fast` |
+| Old rule | Choose at every step, fastest first | `connect_first` |
+
+**Why A:** it changes links least, and it doesn't need regular orbital planes, so it suits mixed fleets. All three connected the network as well as the old rule at 3 terminals.
+
+**New links per satellite per hour,** counted at both ends, without failures:
+
+| Case | Old rule | A | B | C |
+|---|---|---|---|---|
+| Baseline, 3 terminals | 11.0 | 2.1 | 3.7 | 3.7 |
+| Baseline, 2 terminals | 12.9 | 1.2 | 1.8 | 2.4 |
+| Mixed two-body fleet, from the research run | 7.6 | 1.0 | 1.4 | 4.7 (Ka-band run) |
+
+**Share of timesteps in which the network splits,** for the baseline with 200 failure draws, every 100th step:
 
 | Rule | 3 terminals | 2 terminals | Mix of 1, 2 and 3 |
 |---|---|---|---|
-| Strongest-first | 8.12% | 99.63% | 83.79% |
+| Strongest-first | 8.13% | 99.63% | 83.79% |
 | In-plane first (only roughly +Grid) | 0.39% | 97.48% | 73.83% |
-| Connect-first without repair | 0% | 11.79% | 68.54% |
-| **Connect-first with repair (in use)** | **0%** | **0.10%** | **22.43%** |
+| Old rule | 0% | 0.10% | 22.43% |
+| **A, in use** | **0%** | **0%** | **20.13%** |
+| B and C | 0% | 0.03% | 20.39% |
 | Cannot be connected by any rule | 0% | 0% | 17.21% |
 
-- **At 3 terminals, every rule gives the same throughput,** because of the 1 Gbps proximity cap. The choice matters for connectivity, and with fewer terminals.
-- **Switching, with no failures and 3 terminals,** in new links per satellite per hour: 11.0 for the current rule, 9.1 strongest-first, 4.6 in-plane, 3.7 for the `sticky` prototype in `link_rules.py`, which keeps existing links first. `sticky` never split the network at 2 or 3 terminals without failures, so it is a good first optimization to try.
-- **Limits:** one 3×5 constellation at 500 km. Don't apply these numbers to halo or mixed fleets. The mixed column depends on which random mix is drawn.
+- **Scores don't change yet.** Repointing is still instant and free, and the 1 Gbps proximity cap hides speed differences at 3 terminals. A setup delay is the natural next step.
+- **Trade-off of A with scarce terminals:** it gives slightly less user-to-user availability than B or C: 84.9% against 85.5% with 1 terminal each, and 85.55% against 85.63% with a random mix of 1 to 3. With 2 or 3 each, all are equal.
+- **No scheme guarantees connectivity.** A swap can also separate two satellites that were joined, if that leaves fewer groups overall.
+- **Limits:** the baseline is one 3×5 constellation. Rules that hold links are only approximate when sampled every 100th step. The mixed-terminal column depends on the random mix. Nothing here was tested on halos.
+- **Standing:** this is a modelling stand-in, not standard practice. A fixed +Grid is the usual research baseline. Starlink's real method was not found.
+- **Sources.** No paper tests exactly A.
+  - [2503.18340](https://arxiv.org/abs/2503.18340): planned link schedules for cislunar networks.
+  - [2501.13280](https://arxiv.org/abs/2501.13280): trades capacity and latency against link changes.
+  - [2604.15528](https://arxiv.org/abs/2604.15528): mainly about the number of hops, but compares links that stay feasible for longer.
+  - [2511.16063](https://arxiv.org/abs/2511.16063): acquisition delays, modelled at 30–60 s in low Earth orbit.
 
 ## Running and speed
 
@@ -84,7 +132,9 @@ Share of timesteps in which the network splits, for the 15-satellite baseline wi
 
 ## Traps
 
-- **Orbits below the surface are accepted.** `altitude_km` is semi-major axis minus the Moon's radius, so 500 km with e = 0.7 has a perilune radius of 671 km, inside the Moon. `check_geometry.py` warns about this; `src/` does not. See `TODOS.md`, "Fix before running sweeps".
+- **Periapsis limits apply to configs only.** `ephemeris.get_states` accepts any bound orbit, even one below the surface.
+- **`altitude_km` in satellite dicts is the semi-major axis minus the Moon's radius.** It is the real altitude only for a circular orbit.
+- **Old and new results can't be matched by `constellation_id`,** because its format changed.
 - **Duty factors change average power only,** not mass or launches.
 
 ## How the baseline moved
@@ -102,6 +152,7 @@ Share of timesteps in which the network splits, for the 15-satellite baseline wi
 | `765a88b` rate caps | 1,000 | 1,000 | 508.61 | 51.11 | 4,365 | 0.41 |
 | `018e384` 1 to 3 ISL terminals | 1,000 | 1,000 | 508.61 | 51.11 | 4,711 | 0.43 |
 | NAIF's Moon GM (12-31) | 1,000 | 1,000 | 508.61 | 51.09 | 4,711 | 0.43 |
+| Uncommitted: new config format, held ISLs (12-31) | 1,000 | 1,000 | 508.61 | 51.09 | 4,711 | 0.43 |
 
 The shares above threshold barely moved: u2u 89.7% to 89.6%, u2d 94.8%, DTE 100%, PNT 0%.
 

@@ -16,21 +16,13 @@ Open work is in "Next up" and §4. Read [`agent_summary.md`](agent_summary.md) f
 - **TODO:** replace the removed Mars dust model with a simple fixed loss margin, e.g. for dust settling on surface terminals. `prox_losses` already accepts a fixed dB value.
 - The `optical` proximity preset still includes a 5 dB "atmospheric" term from Mars. Remove it when the presets are sourced (§4 item 5).
 
-#### Polar Walker RAAN spacing (C)
-*(Scrapped: see "Scrapped TODOs" below.)*
+#### ISL link selection: next steps (C)
+The rule in use, the schemes compared and the measurements are in [`for_agents/DECISIONS.md`](for_agents/DECISIONS.md), "Choosing ISLs".
 
-- **Change:** `Shell.to_satellite_dicts` spaces RAANs by 360°/P (`constellation.py:78`). The method assumes you're only creating walker shells, which doesn't apply to this trade study.
-- TODO: refactor to be representative of the orbits swept in our architecture
-
-#### ISL link selection: optimize the connect-first rule (C)
-- **Decision (2026-12-29):** each satellite keeps at most `crosslink_terminals` ISLs (3 for now), chosen "connect-first". Pass 1 goes through links from strongest to weakest and accepts only those that join satellites not already connected through others. Pass 2 fills the spare terminals with the strongest remaining links. This is a modelling stand-in for an operator who plans links to keep the network connected, not an industry standard or Starlink's known method.
-- **Limitation:** links are chosen again at every timestep, and repointing is treated as instant and free. Real optical terminals need time to slew and acquire.
-- **TODO (later, light optimizations):**
-  - Keep existing links unless a new one is clearly better, to reduce switching. The `sticky` rule in [`for_agents/links/link_rules.py`](for_agents/links/link_rules.py) is a prototype. At 3 terminals it cuts new links per satellite per hour from 11.0 to 3.7. It never split the network at 2 or 3 terminals without failures. Tested on one constellation only.
-  - Charge a setup delay when a satellite changes partners.
-  - Compare against a fixed +Grid-style pattern for regular low-orbit planes, and against planned link schedules (contact plan design) for mixed halo/low-orbit fleets.
-- **No connectivity guarantee.** A small repair step joins stranded satellites when it can. Measured on the 15-satellite config with its failure rates, the network splits in 0% of timesteps with 3 terminals per satellite, 0.1% with 2, and 22.4% with a random mix of 1, 2 and 3 (about a quarter of those splits were avoidable). With mixed counts, a repair can also separate satellites that were joined, though it gains far more connections than it loses.
-- **Speed:** at 40 satellites, a timestep can take tens of ms when terminals are scarce (worst seen 171 ms). It is fast at 3 terminals each.
+- **Charge a setup delay** when a satellite changes partners. This is the natural next step: repointing is instant and free today, so holding links doesn't change scores yet.
+- **Add the real ISL types** once the user supplies specifications. The recipe is above `CROSSLINK_PRESETS` in `presets.py`.
+- **Compare with planned link schedules** (contact plan design) for mixed halo and low-orbit fleets, and with a fixed +Grid for regular low planes.
+- **Speed:** with 1 terminal per satellite, selection is slow at 40 or more satellites: about 13 ms per timestep at 40, or 2.5 minutes per lunar day at 200 s steps. With 2 or 3 terminals it took under 0.1 ms.
 - **Unknowns:** slew and acquisition times for the chosen terminals; whether all terminals should be powered continuously, as `power.py` assumes.
 
 ### Scrapped TODOs: superseded by the ephemeris catalogue
@@ -40,12 +32,10 @@ Open work is in "Next up" and §4. Read [`agent_summary.md`](agent_summary.md) f
 | Scrapped TODO | Where it was | What replaces it |
 |---|---|---|
 | Add body, propagator, and epoch to the `$TMPDIR` state-cache keys | §3 item 1 | **Done:** caches deleted |
-| Add ω and ν to the ISL NPZ filename | §3 item 2 | **Done for Kepler orbits:** the file name is a hash of the elements, epoch, grid, names and `GEOMETRY_VERSION`. Add SPK content hashes when SPKs arrive |
+| Add ω and ν to the ISL NPZ filename | §3 item 2 | **Done for Kepler orbits:** the file name is a hash of the elements, epoch, grid, names and `GEOMETRY_VERSION`. An SPK type must put a content hash in `state_inputs` |
 | Vectorize or cache the poliastro propagation | §4 item 7 | **Done:** loops, `orbit_utils.py` and poliastro removed; `ephemeris.get_states` is the only state source. SPK reading is still to do |
-| Walker RAAN spacing in `Shell.to_satellite_dicts` | "Polar Walker RAAN spacing" above | Shells list catalogue orbit IDs |
-| Relax the `altitude_km` requirement and extend the Kepler identifier | §4 item 7 | Same catalogue-based shells |
 | Update `migrate_isl_cache.py` | §4 item 7 | **Done:** script deleted |
-| Update the `plot/` ID-string parsers and retune the 17,031 km classifiers | §1 item 7, §4 item 7 | Add `family` and `member` CSV columns and read those |
+| Update the `plot/` ID-string parsers and retune the 17,031 km classifiers | §1 item 7, §4 item 7 | Read the CSV's `shell_<n>_*` columns; see "Fix before running sweeps" |
 | Retune the flat insertion and stationkeeping Δv in `cost.py` | §4 item 9 | Per-orbit manifest values. The rest of item 9 still stands |
 | Repair `widest_path_dte.py` and `plot_lagrange_geometry.py`, including the Moon radius used in Mars occultation checks | "Mars-only legacy modules" above | Retire both |
 | Full `CentralBody` object | §4 item 1 | Keep `constants.py`. Three-body and lunar-gravity dynamics go in a separate `orbit_gen/` directory that writes SPK files (§5) |
@@ -55,38 +45,32 @@ Open work is in "Next up" and §4. Read [`agent_summary.md`](agent_summary.md) f
 ### Next up
 
 #### Speed: arrays, geometry reuse, then Numba
-Timings, prototypes and the equivalence check are in [`for_agents/README.md`](for_agents/README.md). A prototype cuts a 15-satellite Monte Carlo sample from 6.53 s to 12 ms, including link selection, once geometry is computed.
+Timings, prototypes and the equivalence check are in [`for_agents/README.md`](for_agents/README.md). A prototype cuts a 15-satellite Monte Carlo sample from 6.29 s to 17 ms, including link selection, once geometry is computed.
 
-Share of a 3-sample Monte Carlo run at 15 satellites, with the ISL file already saved: visibility 41%, ISL capacity 20%, PNT 12%, link selection 7%, routing about 6%. Work in this order:
+Share of a 3-sample Monte Carlo run at 15 satellites, with the ISL file already saved: visibility 40%, ISL capacity 19%, PNT 12%, routing 6.6%, link selection 6.2%, DTE rates 5%. Work in this order:
 
 1. **Visibility.** Return arrays instead of a dict per visible satellite. The rest depends on this. Network and PNT each compute it again in every sample.
 2. **Geometry reuse.** Compute geometry once per constellation and reuse it for every sample, because failures don't move satellites. Link selection must still rerun.
 3. **ISL capacity, then PNT, then DTE rates,** in chunked NumPy. A full (T, S, S) float64 array is 1 GB at 80k steps and 40 satellites. Convert the ISL pair check too: it is slow on the first run, before the ISL file exists.
-4. **Link selection, then routing,** in Numba. Routing is one array-based Dijkstra per source user. Do not use a maximum spanning tree for routing: it needs symmetric capacities. Add `numba` to `requirements.txt`.
+4. **Link selection, then routing,** in Numba. Links are held from step to step, so the steps of one sample must run in order. Routing is one array-based Dijkstra per source user. Do not use a maximum spanning tree for routing: it needs symmetric capacities. Add `numba` to `requirements.txt`.
 5. **Processes across constellations,** only if sweeps are still slow.
 
 Run `for_agents/perf/bench.py check` after each step.
 
 #### Fix before running sweeps
-How to fix these is under discussion with the user. See the open list in [`for_agents/DECISIONS.md`](for_agents/DECISIONS.md) before changing code.
+The earlier items here are fixed: labels, spacecraft columns, mixed ISL types, empty studies and orbits below the surface. Still open:
 
-- **`constellation_id` omits argument of periapsis and true anomaly,** and `config_name` is the same for every sweep row. Designs that differ only in those get identical labels in the CSV. This matters for frozen and halo sweeps.
-- **More than 5 `spacecraft:` entries crashes the CSV writer** and loses the row, even if some entries are unused.
-- **Variants mode silently drops designs that mix ISL types.** The link model now handles mixed types, so the filter may not be needed.
-- **Empty studies exit 0** with an empty CSV.
-- **Orbits that pass below the surface are accepted and scored.** `altitude_km` is the semi-major axis minus the Moon's radius, so 500 km with e = 0.3 reaches about 171 km below the surface. In the baseline config, e = 0.3 with `arg_perigee_deg: 90` still scores 100% user-to-user availability. A short sweep (0.02 lunar days, 1,200 s steps) gave the same 100% for that argument of periapsis at both true anomalies tried, 0° and 45°. What to reject, and any minimum periapsis, is still to be decided.
-
-#### Reject bad configs at load
-These still produce a 0% or empty result with exit code 0:
-- a misspelled spacecraft key such as `dte_comms` or `proximity_comms`, which is treated as "no payload" (the most likely one)
-- `.nan` in a loss list
-- `n_samples: 0` with Monte Carlo on
-
-Also replace the time-key check, which matches substrings: it would reject a future key such as `lifetime_years` and accept `dt_s`.
+- **`plot/` scripts misread new results without an error.** They parse the old `constellation_id` text. For example, `classify_archetypes.py` calls the baseline "Sync Only". `csv_to_variants.py` also writes the old config format. They should read the CSV's `shell_<n>_*` columns. Affected: `classify_archetypes.py`, `comms_trades.py`, `compare_deterministic_mc.py`, `csv_to_variants.py`, `dte_trades.py`, `mc_analysis.py`. Delete `fix_constellation_ids.py`, which only repairs old IDs.
+- **One rejected orbit stops a whole sweep** before anything runs.
+- **Order matters.** Reordering shells or satellites changes the label and the Monte Carlo failure draws, so the same design can score slightly differently.
+- **The same-place check covers only the epoch.** Satellites whose orbits cross later are not checked.
+- **`fill` inside `planes` can't be swept.** Use one config per count, or `variants`.
+- **In variants mode, designs from an orbit sweep share one `config_name`.** Tell them apart by `constellation_id` or the shell columns.
+- **A payload key left out of a spacecraft means "none",** with no warning. Without `dte_comms`, for example, the run finishes with 0% DTE. Misspelled keys and unknown names do raise errors.
 
 ### Known limitations that remain (tracked elsewhere)
 
-- **Two-body orbits only.** No Earth third-body pull and no lunar gravity harmonics, so there are no halo, NRHO, cycler or frozen orbits until SPKs can be read (§4 item 7, §5).
+- **Two-body orbits only.** No Earth third-body pull and no lunar gravity harmonics, so there are no halos, NRHOs or cyclers until SPKs can be read (§4 item 7, §5). Frozen orbits can be entered, but every two-body orbit stays fixed, so the model can't show their benefit or how sensitive low orbits are to their plane.
 - **Mars cost model (§4 item 9).** Δv, launch vehicle, and dry-mass regression; "launches" is relative only.
 - **Placeholder rate caps (§4 item 5).** 1 Gbps for Ka-band and optical DTE, 10 Gbps for optical ISLs, all without a source. In the baseline config every working path hits the 1 Gbps proximity cap, so throughput percentiles cannot rank designs; the percentages above threshold still can. `uhf_electra`, `x_band`, `x_band_compact` and `optical` proximity have no cap.
 - **User-to-DTE is not user-to-Earth.** It ends at a relay that can see Earth and leaves out that relay's own rate to Earth.
@@ -130,8 +114,8 @@ What each module does today is in `agent_summary.md` §4.2.
 
 | Layer | Module(s) | Still needed for the lunar study |
 |---|---|---|
-| Config / design vector | `constellation.py` | Keep the modes. The `Shell` schema must grow an `orbit_type` (§4, item 7). |
-| Propagation | `ephemeris.py` | Read SPK files (§4, item 7). |
+| Config / design vector | `constellation.py`, `orbits.py`, `fill.py` | Takes any mix of orbits. Needs non-Kepler orbit types (§4, item 7) and a better fill method than even spacing. |
+| Propagation | `ephemeris.py` | Add a `STATE_SOURCES` entry that reads SPK files (§4, item 7). |
 | Users | `roi_coverage.py` | Replace the four fixed points with multi-site/class users (§4, item 6) and a terrain mask (item 12). |
 | Link budget | `throughput.py`, `presets.py` | Core reusable. Needs sourced presets and caps, and adaptive modcod (§4, item 5). |
 | Network | `network_performance.py` | Needs latency, capacity sharing and user classes (§4, items 4–6). |
@@ -141,7 +125,7 @@ What each module does today is in `agent_summary.md` §4.2.
 | Monte Carlo | `monte_carlo.py` | Keep failures. Optional lunar outage models (§4, item 2). |
 | Cost | `cost.py`, `power.py`, `presets.py` | Mars Δv, launch vehicle and dry-mass regression; no eclipse model. Rework (§4, item 9). |
 | Anchors | `configurations/meliora-reference/lit_*.yaml` | 9 Mars literature architectures. Pattern to copy for lunar anchors (§4, item 3). |
-| Plots | `plot/*.py` | Mars orbit classes and regex-parsed constellation IDs. Rework labels and parsers. |
+| Plots | `plot/*.py` | Mars orbit classes, and parsers for the old `constellation_id`. Read the shell columns instead. |
 
 ---
 
@@ -150,7 +134,7 @@ What each module does today is in `agent_summary.md` §4.2.
 Found in the original code. Fixed items are kept short, because other files cite their numbers. Open work is in **bold**.
 
 1. Caches not keyed on the physics. *Fixed: temporary caches deleted; the ISL file is named by a hash of its inputs.* `GEOMETRY_VERSION` must still be bumped by hand.
-2. ISL file name omitted argument of periapsis and true anomaly. *Fixed by the same hash.* `constellation_id` still omits them; see "Fix before running sweeps".
+2. ISL file name omitted argument of periapsis and true anomaly. *Fixed by the same hash. `constellation_id` now covers them too.*
 3. No absolute epoch for coverage or ISL. *Fixed: `sim_settings.epoch` is used everywhere.*
 4. Radius and day length defined in several places. *Fixed: `constants.py` is the single source.* The `CentralBody` object is still §4 item 1.
 5. PNT axes fixed in inertial space. *Fixed: computed per user and timestep, including at a pole.*
@@ -240,13 +224,12 @@ Difficulty is relative. Tiers are ordered easiest to hardest, and so are the ite
   - Whether orbital users (e.g. Gateway, landers in descent) are in scope for comms or PNT.
 
 #### 7. The propagation seam: precomputed ephemeris ingestion (H F G, **critical path**)
-*(Partly done: `ephemeris.get_states` is the single state reader, with a Kepler backend. See also "Scrapped TODOs" at the top.)*
+*(Mostly done: `ephemeris.get_states` is the single state reader, and the config, labels and ISL cache accept any orbit type. Only an SPK type is missing.)*
 
 - **Change:**
-  - Read tabulated ephemerides in `get_states`, preferably SPICE SPK files via `spkezr`. Callers should not need to change.
-  - Dispatch on a new `Shell` field `orbit_type: keplerian | ephemeris_file | cr3bp | sh_gravity`. The first non-Kepler type should be **`ephemeris_file`**.
-  - Relax the hard requirement on `altitude_km` (`_normalize_shell_dict` and `_enumerate_shell_options` in `constellation.py`, `orbit_elements` in `ephemeris.py`).
-  - Extend the identifier, add SPK content hashes to `_isl_cache_key`, and update the ID-string parsers in `plot/`: `comms_trades.py`, `mc_analysis.py`, `csv_to_variants.py`, `dte_trades.py`, `classify_archetypes.py`, `fix_constellation_ids.py`, `compare_deterministic_mc.py`.
+  - Add an **`ephemeris_file`** orbit type that reads SPICE SPK files via `spkezr`. Follow the steps at the top of `src/orbits.py`, and put a hash of the file's contents in `state_inputs`. Nothing else in `src/` should need to change.
+  - It must raise if a file doesn't cover the run (§5.4).
+  - Give `for_agents/geometry/oracle.py` its own source for the new states. It already has an SPK writer, `write_spk`.
   - Vectorizing the downstream loops is under "Next up", "Speed".
 - **Why this first:**
   - It decouples **trajectory generation** (hard, specialist, often done once offline in a tool such as GMAT, tudatpy, or a custom CR3BP script) from **architecture evaluation**, which is what this repo is good at.
@@ -254,7 +237,7 @@ Difficulty is relative. Tiers are ordered easiest to hardest, and so are the ite
 - **Unknowns:**
   - **The propagation backend choice.** The candidates are tudatpy, GMAT batch, orekit, or custom scipy. This choice also governs items 10–14.
   - The frame convention for ephemeris files. `get_states` returns Moon-centred J2000 today, and §5.3 specifies J2000.
-  - How Walker-style phasing generalises to non-Kepler families. "Planes × sats/plane × F" means nothing for a halo; you need "family member × phase-along-period".
+  - How a phase maps to a stored trajectory: shift it in time, or correct each phase separately (§5.4). Configs already give positions as phases.
   - **Time step and compute budget.**
     - The step has to resolve the fastest dynamics in the fleet: LLO periods are about 2 h, and an NRHO perilune passage takes only hours.
     - A mixed fleet on one fixed grid therefore needs roughly 30–60 s steps over 27+ days, about 40–80k steps.
@@ -312,7 +295,7 @@ Item 7 is a prerequisite. The two sub-problems differ a lot in difficulty.
 - **Fidelity:**
   - Pure CR3BP is fine for coverage geometry over a few periods.
   - Long-duration realism needs an ephemeris-model correction: multiple shooting in an n-body model with SPICE Earth/Sun/Moon, which is genuinely Tier 3. The alternative is importing published NRHO ephemerides such as Gateway's 9:2.
-- **Phasing:** a family-member × phase-along-period parameter replaces Walker P/S/F.
+- **Phasing:** use the config's `phases` or `fill`. The family member is the named orbit.
 - **New outputs:**
   - **South-pole visibility and dwell fraction.** A southern 9:2 NRHO is visible from the south pole for most of its ≈ 6.5-day period. That is the main argument for NRHO relay and CPNT, so name it as an output, with a terrain caveat (item 12).
 
@@ -414,7 +397,7 @@ This item splits into two halves of very different difficulty.
   - Years-long propagation for lifetime and drift.
   - Practical options: tudatpy, which ships spherical-harmonic lunar gravity models (confirm which fields it bundles); orekit with an ICGEM-format field; GMAT batch runs exported as ephemerides into item 7's `ephemeris_file`; or a custom Pines/Cunningham routine (slowest to build).
 - **Design-space work:**
-  - Frozen-orbit design needs **mean-element** (e, ω) frozen pairs, which the osculating Kepler elements in `Shell` cannot express.
+  - Frozen-orbit design needs **mean-element** (e, ω) frozen pairs, which the osculating elements in `KeplerOrbit` cannot express.
   - The literature identifies a small set of "special" low-orbit inclinations (commonly cited near 27°, 50°, 76° and 86°) where mascon perturbations largely cancel. Verify these against Ramanan & Adimurthy and Folta & Quinn before relying on them.
 - **New metrics:**
   - periselene altitude history and minimum periselene
@@ -538,7 +521,7 @@ One entry per orbit (and per phase, if phases are corrected separately; see §5.
 
 How the trade study uses it:
 - **Orbit-performance fields** replace the two Δv constants in `cost.py`: per-orbit insertion and stationkeeping Δv feed the propellant mass, and eclipse statistics feed the battery/power model (§4 item 9).
-- **Content hash** becomes part of the geometry cache key (`_isl_cache_key` in `network_performance.py`).
+- **Content hash** goes in the orbit type's `state_inputs`, which feeds the geometry cache key and `constellation_id`.
 - **Stability index and SK Δv** become sweep outputs and filters (e.g. "drop orbits above X m/s/yr").
 
 ### 5.4 Interface contract with the trade study
