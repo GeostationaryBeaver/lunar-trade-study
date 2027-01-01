@@ -537,3 +537,13 @@ def test_seeded_failure_draws_use_exactly_the_documented_draws():
                 if expected.uniform() < 0.3:
                     want[k].append(name)
         assert {k: getattr(events, f"failed_{k}") for k in want} == want
+
+
+def test_a_new_isl_type_needs_only_a_preset(monkeypatch):
+    """The recipe in presets.py: add an entry, then name it in the config."""
+    new = replace(OPTICAL, wavelength_m=2 * OPTICAL.wavelength_m, max_rate_bps=5e6)
+    monkeypatch.setitem(CROSSLINK_PRESETS, "new_type", new)
+    use = {i: {"crosslink_comms": "new_type"} for i in range(3)}
+    assert _run_line(monkeypatch, CHAIN, 2, spacecraft=use) == pytest.approx((5.0, 5.0))
+    del use[2]  # the last satellite keeps the incompatible optical type
+    assert _run_line(monkeypatch, CHAIN, 2, spacecraft=use) == (0.0, 0.0)

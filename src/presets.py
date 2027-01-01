@@ -167,6 +167,15 @@ PNT_PRESETS = {
 # - Iiyama et al. 2025 Table 5 & Figure 6: Ka-band ISL with 40cm antennas
 # - Tesat LCT135 datasheet: 1.8 Gbps @ 80k km, 135mm aperture, 2.2W, 1064nm, homodyne BPSK
 # - Coherent detection sensitivity: ~20-25 photons/bit (back-calculated from Tesat performance)
+#
+# ISL TYPES. Each entry below is one type. Every satellite uses the same type for now, but that
+# is a choice made in the config, not a limit in the code. To add a type:
+#   1. Add a LinkParams entry here, with a source for each number. Set photons_per_bit for
+#      optical, or noise_temp_K and required_ebn0_db for RF, and max_rate_bps for the modem.
+#   2. Name it in a spacecraft's `crosslink_comms` in the config. Nothing else has to change.
+# Two satellites link only if their types are compatible; see
+# throughput.combine_link_params for the rule. For example, a 1550 nm terminal can't link to the
+# 1064 nm `optical` type below.
 CROSSLINK_PRESETS = {
     # Ka-band ISL (Iiyama 2025 configuration)
     # Ref: Iiyama Table 5 - 40cm @ 50% eff, 470K system noise, 26.5 GHz

@@ -41,7 +41,7 @@ spacecraft:
   - id: SAT_1
     bus: XL
     proximity_comms: ka_band
-    crosslink_comms: optical
+    crosslink_comms: optical   # ISL type; more can be added in CROSSLINK_PRESETS (src/presets.py)
     crosslink_terminals: 3
     dte_comms: ka_lunar_dte
     pnt_payload: gnss_10m
