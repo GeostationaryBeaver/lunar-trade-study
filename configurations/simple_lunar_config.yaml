@@ -63,6 +63,7 @@ orbits:
 # Place satellites with exactly one of:
 #   phases: [0, 0.25]                       fractions of a period since periapsis
 #   true_anomalies_deg: [0, 90]             the same as angles
+#   fill: {method: even, sats: 4}           spreads them evenly in time along the orbit
 #   planes: [...]                           several planes where you choose each one, as below
 shells:
   - name: SHELL_1

@@ -17,13 +17,14 @@ Config layout (see configurations/simple_lunar_config.yaml):
 Satellites are placed in exactly one of these ways:
     phases               fractions of a period since periapsis
     true_anomalies_deg   the same thing as angles (Kepler orbits only)
-    planes               a list of {raan_offset_deg, and one of the two above}. You choose each
+    fill                 {method: even, sats: 4, start_phase: 0}; spreads them along the orbit
+    planes               a list of {raan_offset_deg, and one of the three above}. You choose each
                          plane. The offset is added to the orbit's RAAN
 
 Modes:
     manual     one design
-    sweep      an orbit element, `orbit` or `spacecraft` may be a list; every
-               combination is run
+    sweep      an orbit element, `orbit`, `spacecraft`, or a value in `fill` may be a list;
+               every combination is run
     variants   named designs under `variants`, each with its own `shells`. Lists are
                expanded as in a sweep. `spacecraft_sweep` puts each listed type on every shell
 
@@ -42,6 +43,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Union
 
 import yaml
 
+from fill import FILL_METHODS
 from orbits import (
     WARN_PERIAPSIS_ALT_KM,
     Orbit,
@@ -69,8 +71,9 @@ _SPACECRAFT_KEYS = (
     "id", "name", "bus", "proximity_comms", "crosslink_comms", "crosslink_terminals", "dte_comms",
     "pnt_payload", "science_instruments",
 )
-_POSITION_KEYS = ("phases", "true_anomalies_deg")  # within one plane
+_POSITION_KEYS = ("phases", "true_anomalies_deg", "fill")  # within one plane
 _LAYOUT_KEYS = (*_POSITION_KEYS, "planes")
+_FILL_KEYS = ("method", "sats", "start_phase")
 _SHELL_KEYS = ("name", "orbit", "spacecraft", *_LAYOUT_KEYS)
 _OLD_SHELL_KEYS = {"altitude_km", "eccentricity", "inclination_deg", "sats_per_plane", "F", "spacecraft_id"}
 
@@ -323,6 +326,8 @@ def _positions(where: str, cfg: Dict[str, Any], orbit: Orbit) -> Tuple[float, ..
     given = [k for k in _POSITION_KEYS if cfg.get(k) is not None]
     if len(given) != 1:
         raise ValueError(f"{where}: give exactly one of {list(_POSITION_KEYS)}.")
+    if given[0] == "fill":
+        return _fill(where, cfg["fill"])
     values = cfg[given[0]]
     if not isinstance(values, list) or not values:
         raise ValueError(f"{where}: {given[0]} must be a non-empty list.")
@@ -342,6 +347,22 @@ def _number(where: str, value: Any) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
         raise ValueError(f"{where}: expected a finite number, got {value!r}.")
     return float(value)
+
+
+def _count(where: str, cfg: Dict[str, Any], key: str) -> int:
+    n = cfg.get(key)
+    if not isinstance(n, int) or isinstance(n, bool) or n < 1:
+        raise ValueError(f"{where}: {key} must be a whole number of at least 1, got {n!r}.")
+    return n
+
+
+def _fill(where: str, cfg: Dict[str, Any]) -> Tuple[float, ...]:
+    where = f"{where}, fill"
+    check_keys(where, cfg, _FILL_KEYS)
+    method = cfg.get("method", "even")
+    if method not in FILL_METHODS:
+        raise ValueError(f"{where}: unknown method {method!r}. Available: {sorted(FILL_METHODS)}.")
+    return FILL_METHODS[method](_count(where, cfg, "sats"), _number(where, cfg.get("start_phase", 0.0)))
 
 
 def parse_shell(cfg: Dict[str, Any], orbit: Orbit) -> Shell:
@@ -364,6 +385,8 @@ def parse_shell(cfg: Dict[str, Any], orbit: Orbit) -> Shell:
             if not isinstance(plane, dict):
                 raise ValueError(f"{here} must be a mapping.")
             check_keys(here, plane, ("raan_offset_deg", *_POSITION_KEYS))
+            if plane.get("fill") is not None and not isinstance(plane["fill"], dict):
+                raise ValueError(f"{here}: fill must be a mapping.")
             offset = _number(here, plane.get("raan_offset_deg", 0.0))
             if offset and not orbit.can_turn:
                 raise ValueError(f"{here}: {orbit.type} orbits can't be turned; give each plane its own shell.")
@@ -385,6 +408,8 @@ def _check_shells(shells: Any, where: str) -> None:
                 "under 'orbits' and refer to it by name; see configurations/simple_lunar_config.yaml."
             )
         check_keys(f"{where}, shell {sh.get('name')!r}", sh, _SHELL_KEYS)
+        if sh.get("fill") is not None and not isinstance(sh["fill"], dict):
+            raise ValueError(f"{where}, shell {sh.get('name')!r}: fill must be a mapping.")
         missing = [k for k in ("name", "orbit", "spacecraft") if sh.get(k) is None]
         if missing:
             raise ValueError(f"{where}, shell {sh.get('name')!r}: missing {missing}.")
@@ -407,6 +432,8 @@ def _orbit_options(cfg: Any) -> List[Any]:
 def _shell_options(sh: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Every combination of one shell's list-valued fields."""
     out = _options(sh, ("orbit", "spacecraft"))
+    if sh.get("fill") is not None:
+        out = [{**option, "fill": value} for option in out for value in _options(sh["fill"], _FILL_KEYS)]
     return out
 
 
@@ -524,7 +551,8 @@ def _load_designs(cfg: Dict[str, Any]) -> Union[Constellation, List[Constellatio
     if mode == "sweep":
         return list(designs)
     used = {name for sh in cfg["shells"] for name in (sh["orbit"] if isinstance(sh["orbit"], list) else [sh["orbit"]])}
-    places = [*cfg["shells"], *(orbits_cfg[n] for n in used if isinstance(orbits_cfg.get(n), dict))]
+    places = [*cfg["shells"], *(sh["fill"] for sh in cfg["shells"] if sh.get("fill"))]
+    places += [*(orbits_cfg[n] for n in used if isinstance(orbits_cfg.get(n), dict))]
     lists = sorted({k for d in places for k, v in d.items() if isinstance(v, list) and not (d in cfg["shells"] and k in _LAYOUT_KEYS)})
     if lists:
         raise ValueError(f"{lists} are lists, which only modes 'sweep' and 'variants' expand.")
