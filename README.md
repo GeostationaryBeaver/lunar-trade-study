@@ -23,7 +23,7 @@ A comprehensive trade study tool for lunar satellite constellations and surface 
 - solar arrays are resized for sunlight at the Moon, and direct-to-Earth terminals for the Earth-Moon distance. Both are placeholders
 - every satellite carries 150 m/s of delta-v. Mars orbit insertion was removed, and lunar orbit insertion is not modelled yet
 - users in `configurations/simple_lunar_config.yaml` are now within 50 km of the site, instead of 500 km
-- requirements moved from each config into `requirements/lunar.yaml`, and results now say whether a design passes each one. The file explains how to add more
+- requirements moved from each config into `requirements/lunar.yaml`, and results now say whether a design passes each one. See "Adding Requirements" below
 
 # Key Packages
 
@@ -31,6 +31,97 @@ Install with `pip install -r requirements.txt` (tested in Python 3.12.9).
 
 - **Core model (`src/`):** `numpy`, `pyyaml`, `astropy`, `spiceypy`
 - **Plotting and post-processing (`plot/`):** `matplotlib`, `mplcursors`, `pandas`, `plotly`, `scipy`
+
+# Adding Requirements
+
+Every design is scored against the requirements in [`requirements/lunar.yaml`](requirements/lunar.yaml). Each config names that file near the top, with a path from the repo root:
+
+```yaml
+requirements: requirements/lunar.yaml
+```
+
+The examples below only show the format. They are not agreed requirements. Please agree on a requirement with the team before adding it, and write other ideas in the file as comments.
+
+## 1. If the model already calculates it
+
+Add an entry at the end of `requirements/lunar.yaml`. No code changes are needed.
+
+```yaml
+  - id: COMM-03
+    name: High-rate user link
+    category: comms
+    metrics: [u2u_mbps]
+    at_least: 50
+    unit: Mbps
+    availability_pct: 90
+    source: Example only
+    placeholder: true
+```
+
+| Metric | Measures | Limit | Unit | `availability_pct` |
+|---|---|---|---|---|
+| `u2u_mbps` | User-to-user data rate | `at_least` | `Mbps` | Required |
+| `u2d_mbps` | Data rate from a user to a satellite that can see Earth | `at_least` | `Mbps` | Required |
+| `dte_mbps` | Satellite-to-Earth data rate | `at_least` | `Mbps` | Required |
+| `pnt_m` | Horizontal position error | `at_most` | `m` | Required |
+| `n_sats` | Number of satellites | `at_most` | `satellites` | Leave out |
+| `launches` | Launches needed; can be a fraction | `at_most` | `launches` | Leave out |
+| `total_dry_mass_kg`, `total_prop_mass_kg`, `total_wet_mass_kg` | Mass of the whole constellation | `at_most` | `kg` | Leave out |
+| `total_volume_m3` | Stowed volume of the whole constellation | `at_most` | `m3` | Leave out |
+
+## 2. If the model can't calculate it yet
+
+This suits science and instrument requirements. Add the entry with `not_yet_modelled: true`, and choose a name for the new metric:
+
+```yaml
+  - id: SCI-01
+    name: Surface image resolution
+    category: science
+    metrics: [image_resolution_m]
+    at_most: 5
+    unit: m
+    source: Example only
+    placeholder: true
+    not_yet_modelled: true
+```
+
+Results show it as `not evaluated` until the model can calculate it. To connect it later:
+
+1. Write the code that calculates the metric, and store the value in a result object, as the modules in `src/` do.
+2. For a new kind of analysis, run it from `src/main.py` and add its result to `outputs` there.
+3. Add one line for the metric to `METRICS` in `src/requirements.py`, saying where its value is stored.
+4. Remove `not_yet_modelled: true`.
+5. Add a test. If you added a new kind of analysis, also add it to `test_every_metric_names_a_real_output` in `tests/test_requirements.py`.
+
+## Fields
+
+| Field | Meaning |
+|---|---|
+| `id` | A unique name made of letters, digits and hyphens. Results use it in column names, so don't change or reuse one |
+| `name`, `category` | A short description, and any word that groups related entries |
+| `metrics` | One or more metrics. With several, the worst one decides |
+| `at_least` or `at_most` | The limit. Give exactly one |
+| `unit` | Must match the metric's unit |
+| `availability_pct` | How often the limit must be met, as a percentage of all users, time steps and Monte Carlo samples together |
+| `source` | Where the number comes from |
+| `placeholder` | `true` until the number has a real source |
+| `not_yet_modelled` | `true` if the model can't calculate the metric yet. Otherwise leave it out |
+| `notes` | Optional |
+
+## Rules and checks
+
+- **Keep at least one requirement each on `u2u_mbps`, `u2d_mbps`, `dte_mbps` and `pnt_m`.** Other result columns need their limits.
+- **Keep the main requirement on a metric first.** The first one in the file sets the limit for the older columns, such as `u2u_pct_threshold`.
+- **Mistakes stop the run** with a message that names the entry. Examples are a repeated `id`, an unknown metric or the wrong unit.
+
+To check a change, run the tests and then the baseline:
+
+```
+python -m pytest -q
+python src/main.py configurations/simple_lunar_config.yaml
+```
+
+The run ends with each requirement's result: `PASS`, `FAIL` or `NOT EVALUATED`. The CSV in `results/main_runs/` has the same in `req_<id>_score` and `req_<id>_status`.
 
 # PREVIOUS README FROM THE REPO THIS PROJECT WAS FORKED FROM
 For now it acts as a useful reference. Credits to **Clayton Lieberman, MIT System Design and Management Thesis, 2026**.
