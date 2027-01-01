@@ -212,6 +212,118 @@ def test_misspelled_settings_raise(load, section):
         load(cfg)
 
 
+@pytest.mark.parametrize(
+    "where, key, value",
+    [
+        ("sim_settings", "emin_deg", float("nan")),
+        ("sim_settings", "local_throughput_threshold_mbps", float("nan")),
+        ("sim_settings", "prox_losses", [float("nan")]),
+        ("sim_settings", "ROI", "500"),
+        ("sim_settings", "ROI", -500),
+        ("sim_settings", "site_lat_deg", 200),
+        ("sim_settings", "emin_deg", 120),
+        ("sim_settings", "prox_losses", 3),
+        ("sim_settings", "positional_accuracy_threshold_m", [10, 20]),
+        ("sim_settings", "local_throughput_threshold_mbps", None),
+        ("monte_carlo", "n_samples", 0),
+        ("monte_carlo", "enabled", "false"),
+        ("monte_carlo", "prob_isl_failure", 5),
+        ("monte_carlo", "prob_isl_failure", float("nan")),
+    ],
+)
+def test_settings_that_would_give_meaningless_scores_raise(load, where, key, value):
+    cfg = config()
+    cfg[where][key] = value
+    with pytest.raises(ValueError, match=key):
+        load(cfg)
+
+
+@pytest.mark.parametrize(
+    "key, value, message",
+    [
+        ("sma_km", [], "no designs"), ("inc_deg", True, "finite number"), ("sma_km", "6540", "finite number"),
+        ("raan_deg", [0, None], "finite number"), ("ecc", -0.1, "ecc"), ("inc_deg", None, "missing"),
+    ],
+)
+def test_bad_orbit_values_raise_in_sweeps(load, key, value, message):
+    cfg = config(mode="sweep")
+    cfg["orbits"]["frozen"][key] = value
+    with pytest.raises(ValueError, match=message):
+        load(cfg)
+
+
+def test_mistakes_in_unused_orbits_raise(load):
+    cfg = config()
+    cfg["orbits"]["spare"] = {"sma_km": 1740, "ecc": 0, "inc_deg": 0}
+    with pytest.raises(ValueError, match="'spare'.*rejected"):
+        load(cfg)
+
+
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (dict(mode="sweep", shells=shell(orbit=[])), "no designs"),
+        (dict(spacecraft_sweep=["SAT_1"]), "ignored"),
+        (dict(shells=shell(name=["A", "B"])), "must be text"),
+        (dict(shells=shell(phases=[float("nan")])), "finite number"),
+        (dict(shells=shell(phases=[True])), "finite number"),
+        (dict(shells=shell(phases=None, planes=[{"raan_offset_deg": None, "phases": [0]}])), "finite number"),
+        (dict(shells=shell(phases=None, planes=[{"raan": 3, "phases": [0]}])), "unknown keys"),
+        (dict(shells=[{"name": "A", "orbit": "frozen", "phases": [0]}]), "missing"),
+    ],
+)
+def test_more_mistakes_raise(load, change, message):
+    with pytest.raises(ValueError, match=message):
+        load(config(**change))
+
+
+def test_bad_variants_raise(load):
+    cfg = config(mode="variants", variants=[{"name": "v", "shells": shell()}])
+    with pytest.raises(ValueError, match="ignored"):
+        load(cfg)
+    del cfg["shells"]
+    assert len(load(cfg)) == 1
+    with pytest.raises(ValueError, match="no designs"):
+        load({**cfg, "spacecraft_sweep": []})
+    with pytest.raises(ValueError, match="unique"):
+        load({**cfg, "variants": cfg["variants"] * 2})
+    with pytest.raises(ValueError, match="unknown keys"):
+        load({**cfg, "variants": [{**cfg["variants"][0], "orbits": {}}]})
+
+
+@pytest.mark.parametrize("key, value", [("id", 1), ("crosslink_comms", ["optical", "ka_band"])])
+def test_payloads_must_be_single_names(load, key, value):
+    cfg = config()
+    cfg["spacecraft"][0][key] = value
+    with pytest.raises(ValueError, match=key):
+        load(cfg)
+    cfg = config()
+    cfg["spacecraft"] *= 2
+    with pytest.raises(ValueError, match="ids must be unique"):
+        load(cfg)
+
+
+def test_repeated_yaml_keys_raise(tmp_path):
+    text = yaml.safe_dump(config()).replace("  low:\n", "  frozen:\n")
+    (tmp_path / "c.yaml").write_text(text)
+    with pytest.raises(ValueError, match="repeated keys.*frozen"):
+        load_from_yaml_auto(tmp_path / "c.yaml")
+
+
+def test_satellites_may_not_start_in_the_same_place(load):
+    with pytest.raises(ValueError, match="'A_p0_s0' and 'B_p0_s0'"):
+        load(config(shells=shell() + shell(name="B", phases=[0, 0.3])))
+    with pytest.raises(ValueError, match="same place"):
+        load(config(shells=shell(phases=None, planes=[{"phases": [0]}, {"raan_offset_deg": 360, "phases": [0]}])))
+    # On a circular equatorial orbit, turning the plane is the same as moving along it
+    cfg = config()
+    cfg["orbits"]["low"]["inc_deg"] = 0
+    cfg["shells"] = [{"name": "A", "orbit": "low", "spacecraft": "SAT_1",
+                      "planes": [{"phases": [0.25]}, {"raan_offset_deg": 90, "phases": [0]}]}]
+    with pytest.raises(ValueError, match="same place"):
+        load(cfg)
+
+
 def test_labels_ignore_rounding_but_not_small_changes(load):
     def label(shells=None, **orbit):
         cfg = config()
@@ -241,3 +353,41 @@ def test_a_nearly_circular_shell_is_not_spherical(load):
     cfg["orbits"]["low"]["ecc"] = 0.001
     cfg["shells"] = shell(orbit="low")
     assert not load(cfg)[0].shells[0].is_spherical
+
+
+def test_yaml_anchors_and_merge_keys_work(tmp_path):
+    cfg = config()
+    del cfg["orbits"]
+    text = yaml.safe_dump(cfg) + """
+orbits:
+  frozen: &base {sma_km: 6540.0, ecc: 0.6, inc_deg: 56.0, raan_deg: 10.0, argp_deg: 90.0}
+  second: &next {<<: *base, inc_deg: 60}
+  third: {<<: [*next], raan_deg: 1.0e+1, ecc: 0.5}
+"""
+    (tmp_path / "c.yaml").write_text(text.replace("orbit: frozen", "orbit: third"))
+    (orbit,) = [sh.orbit for sh in load_from_yaml_auto(tmp_path / "c.yaml").shells]
+    assert (orbit.sma_km, orbit.ecc, orbit.inc_deg, orbit.raan_deg) == (6540, 0.5, 60, 10)
+
+
+def test_ordinary_ways_of_writing_numbers_and_blanks_work(load):
+    cfg = config()
+    cfg["sim_settings"].update(prox_losses=None, isl_losses=[3], emin_deg=15)
+    cfg["dte_settings"].update(emin_deg=100, losses=[])
+    cfg["spacecraft"][0]["crosslink_comms"] = None
+    cfg["orbits"]["frozen"].update(sma_km=6540, raan_deg=-30)
+    assert len(load(cfg)[0]) == 2
+
+
+@pytest.mark.parametrize("key, value", [("dte_comms", "ka_lunar"), ("pnt_payload", None), ("proximity_comms", None)])
+def test_unknown_or_blank_payloads_raise_at_load(load, key, value):
+    cfg = config()
+    cfg["spacecraft"][0][key] = value
+    with pytest.raises(ValueError, match=f"SAT_1.*{key}"):
+        load(cfg)
+
+
+def test_missing_sections_and_bad_modes_raise(load):
+    with pytest.raises(ValueError, match="monte_carlo"):
+        load(config(monte_carlo=None))
+    with pytest.raises(ValueError, match="mode must be"):
+        load(config(mode=["sweep"]))

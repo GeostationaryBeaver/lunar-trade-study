@@ -43,8 +43,11 @@ from itertools import product
 from pathlib import Path
 from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Union
 
+import numpy as np
 import yaml
 
+from constants import MOON_RADIUS_KM
+from ephemeris import _kepler_states
 from fill import FILL_METHODS, walker_layout
 from orbits import (
     WARN_PERIAPSIS_ALT_KM,
@@ -68,6 +71,15 @@ _SECTION_KEYS = {
         "enabled", "n_samples", "random_seed", "prob_spacecraft_failure", "prob_prox_failure",
         "prob_isl_failure", "prob_dte_failure", "prob_pnt_failure", "dust",
     ),
+}
+_LIMITS = {
+    "site_lat_deg": (-90.0, 90.0),
+    "site_lon_deg_e": (-360.0, 360.0),
+    "ROI": (0.0, math.pi * MOON_RADIUS_KM),
+    "emin_deg": (-180.0, 180.0),
+    "local_throughput_threshold_mbps": (0.0, math.inf),
+    "dte_throughput_threshold_mbps": (0.0, math.inf),
+    "positional_accuracy_threshold_m": (0.0, math.inf),
 }
 _SPACECRAFT_KEYS = (
     "id", "name", "bus", "proximity_comms", "crosslink_comms", "crosslink_terminals", "dte_comms",
@@ -247,9 +259,49 @@ class Constellation:
 # ---------------------------- Config checks ----------------------------
 
 
+class _UniqueKeyLoader(yaml.SafeLoader):
+    """YAML silently keeps the last of two equal keys; raise instead."""
+
+    def compose_mapping_node(self, anchor):
+        node = super().compose_mapping_node(anchor)  # before merge keys (<<) are expanded
+        keys = [k.value for k, _ in node.value if isinstance(k, yaml.ScalarNode)]
+        repeated = sorted({k for k in keys if keys.count(k) > 1})
+        if repeated:
+            raise ValueError(f"Config line {node.start_mark.line + 1}: repeated keys {repeated}.")
+        return node
+
+
 def load_yaml(path: Union[str, Path]) -> Dict[str, Any]:
     with open(Path(path), "r") as f:
-        return yaml.safe_load(f) or {}
+        return yaml.load(f, Loader=_UniqueKeyLoader) or {}
+
+
+def _check_settings(cfg: Dict[str, Any]) -> None:
+    """Raise on settings that would run but give meaningless scores."""
+    for section in _SECTION_KEYS:
+        if not isinstance(cfg.get(section), dict):
+            raise ValueError(f"Config needs a {section!r} section.")
+        for key, value in cfg[section].items():
+            where = f"{section}.{key}"
+            if key in ("epoch", "selection_rule", "dust"):
+                continue
+            if key == "enabled":
+                if not isinstance(value, bool):
+                    raise ValueError(f"{where} must be true or false, got {value!r}.")
+            elif key == "n_samples":
+                _count(section, cfg[section], key)
+            elif key.endswith("losses"):
+                if value is not None and not isinstance(value, list):
+                    raise ValueError(f"{where} must be a list of dB values, got {value!r}.")
+                for v in value or []:
+                    _number(where, v)
+            else:
+                number = _number(where, value)
+                if where == "sim_settings.emin_deg" and not -90.0 <= number <= 90.0:
+                    raise ValueError(f"{where} must be from -90 to 90, got {value!r}.")
+                low, high = _LIMITS.get(key, (0.0, 1.0) if key.startswith("prob_") else (-math.inf, math.inf))
+                if not low <= number <= high:
+                    raise ValueError(f"{where} must be from {low:g} to {high:g}, got {value!r}.")
 
 
 def _check_config_keys(cfg: Dict[str, Any]) -> None:
@@ -259,6 +311,15 @@ def _check_config_keys(cfg: Dict[str, Any]) -> None:
         check_keys(section, cfg.get(section) or {}, allowed)
     for sc in cfg.get("spacecraft") or []:
         check_keys(f"Spacecraft {sc.get('id')!r}", sc, _SPACECRAFT_KEYS)
+        for key in ("id", "bus", "proximity_comms", "crosslink_comms", "dte_comms", "pnt_payload"):
+            if sc.get(key) is not None and not isinstance(sc[key], str):
+                raise ValueError(f"Spacecraft {sc.get('id')!r}: {key} must be one name, got {sc[key]!r}.")
+        for key, presets in (("proximity_comms", _PROX), ("crosslink_comms", _XLINK), ("dte_comms", _DTE), ("pnt_payload", _PNT)):
+            name = sc.get(key) or "none"
+            if name != "none" and name not in presets:
+                raise ValueError(f"Spacecraft {sc.get('id')!r}: unknown {key} {name!r}. Available: {sorted(presets)}.")
+            if key in sc and sc[key] is None and key != "crosslink_comms":
+                raise ValueError(f"Spacecraft {sc.get('id')!r}: {key} is blank. Write 'none' if it has none.")
 
 
 def reject_enabled_dust(cfg: Dict[str, Any]) -> None:
@@ -318,6 +379,9 @@ def _parse_spacecraft_list(cfg: Dict[str, Any]) -> List[Spacecraft]:
                 meta=meta,
             )
         )
+    ids = [sc.id for sc in out]
+    if len(set(ids)) != len(ids):
+        raise ValueError(f"Spacecraft ids must be unique, got {ids}.")
     return out
 
 
@@ -418,6 +482,8 @@ def _check_shells(shells: Any, where: str) -> None:
         for key in ("fill", "walker"):
             if sh.get(key) is not None and not isinstance(sh[key], dict):
                 raise ValueError(f"{where}, shell {sh.get('name')!r}: {key} must be a mapping.")
+        if sh.get("name") is not None and not isinstance(sh["name"], str):
+            raise ValueError(f"{where}: shell name must be text, got {sh['name']!r}.")
         missing = [k for k in ("name", "orbit", "spacecraft") if sh.get(k) is None]
         if missing:
             raise ValueError(f"{where}, shell {sh.get('name')!r}: missing {missing}.")
@@ -429,6 +495,9 @@ def _check_shells(shells: Any, where: str) -> None:
 def _options(cfg: Dict[str, Any], keys: Iterable[str]) -> List[Dict[str, Any]]:
     """Copies of cfg with every combination of the listed keys' values."""
     keys = [k for k in keys if k in cfg]
+    empty = [k for k in keys if cfg[k] == []]
+    if empty:
+        raise ValueError(f"{empty} are empty lists, which would leave no designs to run.")
     values = [cfg[k] if isinstance(cfg[k], list) else [cfg[k]] for k in keys]
     return [{**cfg, **dict(zip(keys, combo))} for combo in product(*values)]
 
@@ -472,7 +541,22 @@ def _designs(
                 ],
                 spacecraft_catalog=list(catalog),
             )
+            _check_separate(design)
             yield design
+
+
+def _check_separate(design: Constellation) -> None:
+    """Raise if two satellites start in the same place, even if described differently."""
+    seen: Dict[Any, str] = {}
+    sats = design.to_satellite_dicts()
+    kepler = [s for s in sats if s["orbit_type"] == "kepler"]
+    places = [tuple(np.round(r, 3) + 0.0) for r in _kepler_states(kepler, np.zeros(1))[0][0]] if kepler else []
+    others = [s for s in sats if s["orbit_type"] != "kepler"]
+    places += [json.dumps([s["orbit_type"], _rounded(s["state_inputs"])], sort_keys=True) for s in others]
+    for sat, place in zip(kepler + others, places):
+        if place in seen:
+            raise ValueError(f"Satellites {seen[place]!r} and {sat['name']!r} start in the same place.")
+        seen[place] = sat["name"]
 
 
 def _variant_designs(
@@ -483,6 +567,11 @@ def _variant_designs(
     if not isinstance(variants, list) or not variants:
         raise ValueError("mode 'variants' needs a non-empty 'variants' list.")
     sweep = cfg.get("spacecraft_sweep")
+    if sweep == []:
+        raise ValueError("spacecraft_sweep is an empty list, which would leave no designs to run.")
+    names = [str(v.get("name", "unnamed")) for v in variants if isinstance(v, dict)]
+    if len(set(names)) != len(names):
+        raise ValueError(f"Variant names must be unique, got {names}.")
     for var in variants:
         if not isinstance(var, dict):
             raise ValueError("Each variant must be a mapping.")
@@ -548,10 +637,18 @@ def _load_designs(cfg: Dict[str, Any]) -> Union[Constellation, List[Constellatio
     if mode != "variants":
         _check_shells(cfg.get("shells"), "Config")  # first, so old configs get the clearest message
     _check_config_keys(cfg)
+    _check_settings(cfg)
+    unused = ["shells"] if mode == "variants" else ["variants", "spacecraft_sweep"]
+    unused = [k for k in unused if cfg.get(k) is not None]
+    if unused:
+        raise ValueError(f"{unused} would be ignored in mode {mode!r}. Remove them or change the mode.")
     check_crosslink_terminals(cfg)
     orbits_cfg = cfg.get("orbits")
     if not isinstance(orbits_cfg, dict) or not orbits_cfg:
         raise ValueError("Config needs an 'orbits' section with at least one named orbit.")
+    for name, orbit in orbits_cfg.items():  # including unused ones, so mistakes there show too
+        for option in _orbit_options(orbit):
+            parse_orbit(name, option)
     catalog = _parse_spacecraft_list(cfg)
 
     if mode == "variants":
