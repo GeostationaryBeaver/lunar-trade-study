@@ -1,11 +1,16 @@
 """
 Score ISL link-selection rules against each other and against an exact solver.
 
-Use it before changing network_performance._select_isl_links (hysteresis, slew delay,
-+Grid, Numba). To try a rule, add a function to RULES:
-    rule(links, terminals, prev, plane) -> chosen links
+Use it before changing network_performance._update_isl_links or _select_isl_links (slew
+delay, +Grid). To try a rule, add a function to RULES:
+    rule(links, terminals, prev, plane, left) -> chosen links
 links: candidate IslLinks now; terminals: count per satellite; prev: set of (i, j) this
-rule held one step earlier (None at the start); plane: orbital plane of each satellite.
+rule held one step earlier (empty at the start); plane: orbital plane of each satellite;
+left[i, j]: steps the pair will stay in view, counting this one.
+
+`current` is the rule in src/: keep until break, longest-lasting first. The user chose it
+over `hold_fastest` and `twice_as_fast`. The rest, `connect_first` included (in use until
+then), are for comparison.
 
     conda run -n Astro_SP python for_agents/links/link_rules.py --terminals 3 2 1
     conda run -n Astro_SP python for_agents/links/link_rules.py --terminals 3 2 mix --draws 200 --every 100
@@ -17,6 +22,8 @@ Columns
   avoidable  of those, steps where the exact solver finds a connected choice
   setups     new links per satellite per hour. Only with --every 1: churn between
              subsampled steps says nothing about step-to-step churn.
+With --every N, rules that hold links hold them for N steps at a time, so their splits are
+approximate. `left` still counts every step.
 Nothing is written to disk; geometry is computed in memory. mix draws 1-3 terminals per
 satellite per draw (seed 5). Failures use the config's probabilities and seed.
 """
@@ -43,48 +50,66 @@ from throughput import combine_link_params, estimate_data_rate
 
 # ---------------------------- Rules ----------------------------
 
-def _order(links, terminals, first=()):
-    """Usable links, strongest first; pairs listed in `first` go before the rest."""
+def _order(links, terminals):
+    """Usable links, strongest first."""
     usable = [k for k in links if terminals[k.i] > 0 and terminals[k.j] > 0]
-    return sorted(usable, key=lambda k: ((k.i, k.j) not in first, net._link_priority(k)))
+    return sorted(usable, key=net._link_priority)
 
 
 def _fill(chosen, ordered, terminals, joining):
     return net._fill_free_terminals(chosen, ordered, terminals, only_joining=joining)
 
 
-def strongest(links, terminals, prev, plane):
+def strongest(links, terminals, prev, plane, left):
     return _fill([], _order(links, terminals), terminals, False)
 
 
-def no_repair(links, terminals, prev, plane):
+def no_repair(links, terminals, prev, plane, left):
     order = _order(links, terminals)
     return _fill(_fill([], order, terminals, True), order, terminals, False)
 
 
-def in_plane(links, terminals, prev, plane):
+def in_plane(links, terminals, prev, plane, left):
     """+Grid-like: up to two links inside the plane, then the strongest others."""
     order = _order(links, terminals)
     ring = _fill([], [k for k in order if plane[k.i] == plane[k.j]], [min(t, 2) for t in terminals], False)
     return _fill(ring, order, terminals, False)
 
 
-def sticky(links, terminals, prev, plane):
-    """Prototype hysteresis: connect-first with repair, but links already held rank first."""
-    order = _order(links, terminals, prev or ())
-    forest = _fill([], order, terminals, True)
-    while (better := net._join_by_swap(forest, order, terminals)) is not None:
-        forest = better
-    return _fill(forest, order, terminals, False)
+def connect_first(links, terminals, prev, plane, left):
+    """Connect, repair, then strengthen, fastest first, ignoring what was held."""
+    return net._select_isl_links(links, terminals)
+
+
+def sticky(links, terminals, prev, plane, left):
+    """Connect-first every step, but links already held rank first."""
+    return net._select_isl_links(links, terminals, lambda k: ((k.i, k.j) not in prev, net._link_priority(k)))
+
+
+def hold_fastest(links, terminals, prev, plane, left):
+    """Keep until break, as `current`, but new links are chosen fastest first."""
+    return net._update_isl_links(links, terminals, prev, np.zeros_like(left))  # all last equally long
+
+
+def twice_as_fast(links, terminals, prev, plane, left):
+    """Connect-first every step, but a held link yields only to one at least twice as fast
+    (or to one that joins groups)."""
+    def priority(k):
+        held, speed = (k.i, k.j) in prev, min(k.cap_ij_bps, k.cap_ji_bps)
+        return -speed * (2 if held else 1), held, net._link_priority(k)
+    return net._select_isl_links(links, terminals, priority)
 
 
 RULES = {
-    "unlimited": lambda links, terminals, prev, plane: links,
+    "unlimited": lambda links, terminals, prev, plane, left: links,
     "strongest": strongest,
     "no_repair": no_repair,
-    "current": lambda links, terminals, prev, plane: net._select_isl_links(links, terminals),
     "in_plane": in_plane,
+    "connect_first": connect_first,
     "sticky": sticky,
+    "current": lambda links, terminals, prev, plane, left: net._update_isl_links(links, terminals, prev, left),
+    "hold_fastest": hold_fastest,
+    "twice_as_fast": twice_as_fast,
 }
 
 
@@ -173,9 +198,11 @@ def self_test(n_cases=2000):
         exact = joinable(pairs, terminals, range(n))
         wrong += exact != joinable_brute(pairs, terminals, range(n))
         yes += bool(exact)
-        held = set(r.sample(pairs, len(pairs) // 2))
+        # Held links must fit the terminals, as a rule's own earlier choice would
+        held = {(k.i, k.j) for k in _fill([], r.sample(links, len(links) // 2), terminals, False)}
+        left = np.array([[r.randint(1, 9) for _ in range(n)] for _ in range(n)], np.uint16)
         for name in missed:
-            got = RULES[name](links, terminals, held, [i % 2 for i in range(n)])
+            got = RULES[name](links, terminals, held, [i % 2 for i in range(n)], left)
             assert min(net._free_terminals(got, terminals)) >= 0 and len(set(got)) == len(got), name
             split = groups([(k.i, k.j) for k in got], range(n))[0] > 1
             assert split or exact, (name, seed)
@@ -202,6 +229,7 @@ class Scenario:
             sats, cov, opts=SatSatVisibilityOpts(return_tau=False, materialize=True))
         assert meta["sat_ids"] == self.ids
         self.range_km = rng.astype(np.float32)  # as in the ISL files
+        self.left = net._steps_visible(self.feasible)
         self.vis, _, _ = simulate_visible_ephemerides_roi(sats, cov, store_vectors=False, return_times=False)
         self.earth = earth_visibility_mask(sats, cov, DteSettings.from_yaml(path).emin_deg)
         sim = self.cfg["sim_settings"]
@@ -237,7 +265,7 @@ def score(sc, names, terminals_of, draws, every, exact=True):
     for q, events in enumerate(draws):
         up, params, prox, dte = sc.hardware(events)
         terminals = [t if i in up else 0 for i, t in enumerate(terminals_of(q))]
-        held = {k: None for k in names}
+        held = {k: set() for k in names}
         for t in range(0, len(sc.feasible), every):
             n += 1
             links = net._candidate_isl_links(sc.feasible[t], sc.range_km[t], params, sc.isl_loss)
@@ -248,11 +276,11 @@ def score(sc, names, terminals_of, draws, every, exact=True):
                       for e in user[t] if e["sat_id"] in prox} for user in sc.vis]
             split = []
             n_u2d += len(users); n_u2u += len(users) * (len(users) - 1)
-            sat_steps += len(up) * (held[names[0]] is not None)
+            sat_steps += len(up) * (t > 0)
             for name in names:
                 r = stat[name]
                 start = time.perf_counter()
-                chosen = RULES[name](links, terminals, held[name], sc.plane)
+                chosen = RULES[name](links, terminals, held[name], sc.plane, sc.left[t])
                 took = time.perf_counter() - start
                 r["s"] += took; r["worst"] = max(r["worst"], took)
                 now = {(k.i, k.j) for k in chosen}
@@ -260,7 +288,7 @@ def score(sc, names, terminals_of, draws, every, exact=True):
                     assert min(net._free_terminals(chosen, terminals)) >= 0 and now <= set(pairs), name
                 if whole and groups(now, up)[0] > 1:
                     r["split"] += 1; split.append(name)
-                if held[name] is not None:
+                if t > 0:
                     r["new"] += len(now - held[name])
                 held[name] = now
                 out = {}
@@ -282,10 +310,10 @@ def score(sc, names, terminals_of, draws, every, exact=True):
                     stat[k]["avoid"] += possible is True
     print(f"   {n} steps, unlimited graph connected in {joined}" + (
         f"; no choice of links can connect {impossible} ({100 * impossible / n:.2f}%), solver undecided {undecided}" if exact else ""))
-    print(f"   {'rule':10s} {'split':>8s} {'avoidable':>10s} {'u2u ok':>8s} {'u2d ok':>8s} {'setups/sat/h':>13s} {'ms mean':>8s} {'ms max':>7s}")
+    print(f"   {'rule':13s} {'split':>8s} {'avoidable':>10s} {'u2u ok':>8s} {'u2d ok':>8s} {'setups/sat/h':>13s} {'ms mean':>8s} {'ms max':>7s}")
     for name, r in stat.items():
         churn = f"{2 * r['new'] / (sat_steps * sc.step_h):13.2f}" if every == 1 and sat_steps else f"{'-':>13s}"
-        print(f"   {name:10s} {100 * r['split'] / n:7.2f}% {r['avoid'] if exact else '-':>10} {100 * r['u2u'] / n_u2u:7.2f}% "
+        print(f"   {name:13s} {100 * r['split'] / n:7.2f}% {r['avoid'] if exact else '-':>10} {100 * r['u2u'] / n_u2u:7.2f}% "
               f"{100 * r['u2d'] / n_u2d:7.2f}% {churn} {1e3 * r['s'] / n:8.3f} {1e3 * r['worst']:7.2f}", flush=True)
 
 

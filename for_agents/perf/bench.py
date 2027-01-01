@@ -16,7 +16,7 @@ import numpy as np, numba, yaml
 import dte_performance as dte, isl_performance as isl, monte_carlo as mc
 import network_performance as net, pnt_performance as pnt, roi_coverage as roi
 import ephemeris, kernels as K
-from constellation import parse_constellation_from_yaml
+from constellation import load_from_yaml_auto
 from presets import CROSSLINK_PRESETS, DTE_PRESETS, PNT_PRESETS, PROXIMITY_PRESETS
 
 THREADS = numba.get_num_threads()
@@ -31,7 +31,7 @@ class Case:
             yaml.safe_dump(raw, f)
         self.cov = roi.CoverageConfig.from_yaml(self.path)
         self.dte = dte.DteSettings.from_yaml(self.path)
-        self.con = parse_constellation_from_yaml(raw)
+        self.con = load_from_yaml_auto(self.path)
         self.sats = self.con.to_satellite_dicts()
         self.names = ephemeris.satellite_ids(self.sats)
         sim = raw["sim_settings"]
@@ -66,6 +66,7 @@ class Fast:
         self.A = np.where(self.vis, np.minimum(k / (rho * 1e3) ** 2, cap), 0.0)
 
         self.rng = K.pairs_nb(r_sat)
+        self.left = K.steps_left_nb(self.rng)
         self.pc = K.pair_constants(params("crosslink_comms", CROSSLINK_PRESETS), c.isl_loss)
         by_name = net._isl_terminals_by_sat(c.con, c.raw)
         self.terminals = np.array([by_name[n] for n in c.names])
@@ -87,11 +88,13 @@ class Fast:
         i, j = np.triu_indices(len(self.names), 1)
         pc = np.where((link[i] & link[j])[:, None], self.pc, 0.0)  # not a product: a cap can be inf
         T, U = self.A.shape[:2]
-        u2d, u2u, repaired = np.empty((T, U)), np.empty((T, U, U)), 0
+        terminals = self.terminals * link  # a failed ISL leaves no working terminals
+        u2d, u2u, repaired, held = np.empty((T, U)), np.empty((T, U, U)), 0, None
         for a in range(0, T, chunk):  # chunks keep the (T,P) capacity arrays small
             c = slice(a, a + chunk)
             cij, cji = K.isl_caps_nb(self.rng[c], pc)
-            chosen, n = K.select_nb(self.rng[c], cij, cji, self.terminals)
+            chosen, n = K.select_nb(self.rng[c], cij, cji, self.left[c], terminals, held)
+            held = chosen[-1]
             u2d[c], u2u[c] = K.route_nb(cij, cji, chosen, self.A[c] * prox, self.relay[c] & earth)
             repaired += n
         trunk = self.trunk * earth
@@ -146,7 +149,7 @@ def timed(f, n=1):
 
 
 def row(name, *cells):
-    print(f"{name:<34s}" + "".join(f"{x:>13.1f}" if x is not None else f"{'-':>13s}" for x in cells), flush=True)
+    print(f"{name:<38s}" + "".join(f"{x:>13.1f}" if x is not None else f"{'-':>13s}" for x in cells), flush=True)
 
 
 def numba_times(f):
@@ -165,9 +168,12 @@ def check():
     CROSSLINK_PRESETS["bench_ka_big"] = dataclasses.replace(
         ka, tx_effective_aperture_m2=0.3, rx_effective_aperture_m2=0.1, noise_temp_K=300.0, max_rate_bps=None)
     base = yaml.safe_load(CONFIG[40].read_text())
-    base["shells"][0]["sats_per_plane"] = 4
-    base["shells"].append(dict(base["shells"][1], name="SHELL_3", altitude_km=6000, eccentricity=0.6,
-                               planes=2, sats_per_plane=3, spacecraft_id="SAT_3"))
+    for plane in base["shells"][0]["planes"]:
+        plane["true_anomalies_deg"] = plane["true_anomalies_deg"][::2]
+    base["orbits"]["high_ellipse"] = dict(base["orbits"]["mid_ellipse"], sma_km=7737.4, ecc=0.6)
+    base["shells"].append(dict(name="SHELL_3", orbit="high_ellipse", spacecraft="SAT_3", planes=[
+        dict(raan_offset_deg=0, true_anomalies_deg=[0, 120, 240]),
+        dict(raan_offset_deg=180, true_anomalies_deg=[180, 300, 60])]))
     base["sim_settings"].update(duration_lunar_days=0.01, ROI=1500)
     base["monte_carlo"].update({k: 0.15 for k in base["monte_carlo"] if k.startswith("prob_")})
     rules, checked, repaired = ("best_link", "sum", "per_sat"), 0, 0
@@ -187,7 +193,7 @@ def check():
         case = Case(raw)
         fast = Fast(case)
         for ev in [NO_FAILURES] + events(case, 2):
-            new, n = fast.sample(ev)
+            new, n = fast.sample(ev, chunk=50)  # several chunks, so held links must carry over
             compare(f"seed {seed}", new, current(case, ev))
             checked, repaired = checked + 1, repaired + n
         same_sigma("NumPy and Numba PNT", K.pnt_np(fast.los, fast.vis, fast.sr, np.maximum(fast.su, 1))[1],
@@ -203,7 +209,7 @@ def kernels(size, days):
     fast.sample(NO_FAILURES)  # compile everything, so no timing below includes it
     T, S, U = len(r_sat), len(c.sats), r_site.shape[1]
     print(f"\n{S} satellites, {T} timesteps, {U} users, {THREADS} threads, load {os.getloadavg()[0]:.1f}; ms, best of 5 (src: 1 run)")
-    print(f"{'':<34s}" + "".join(f"{x:>13s}" for x in ("src", "NumPy", "Numba x1", f"Numba x{THREADS}")))
+    print(f"{'':<38s}" + "".join(f"{x:>13s}" for x in ("src", "NumPy", "Numba x1", f"Numba x{THREADS}")))
 
     row("states, all satellites", timed(lambda: ephemeris.get_states(c.sats, *c.cov.time_grid()[1:]), 3)[0], None, None, None)
     row("sites (one SPICE call per step)", timed(lambda: roi._site_states(roi.roi_user_points(c.cov), c.cov.time_grid()[1]), 3)[0], None, None, None)
@@ -258,14 +264,26 @@ def kernels(size, days):
     row("ISL capacity", ms, np_ms, one, full)
 
     term = [int(x) for x in fast.terminals]
-    ms, picked = timed(lambda: [net._select_isl_links(links, term) for links in cand])
-    one, full, (chosen, n) = numba_times(lambda: K.select_nb(rng, cij, cji, term))
+    ms, left = timed(lambda: net._steps_visible(full_rng > 0))
+    one, _, nleft = numba_times(lambda: K.steps_left_nb(rng))
+    same("steps in view", nleft, left[:, iu[0], iu[1]])
+    row("steps in view (serial)", ms, None, one, None)
+
+    def select_src():
+        out, held = [], set()
+        for t, links in enumerate(cand):
+            out.append(net._update_isl_links(links, term, held, left[t]))
+            held = {(x.i, x.j) for x in out[-1]}
+        return out
+
+    ms, picked = timed(select_src)
+    one, _, (chosen, n) = numba_times(lambda: K.select_nb(rng, cij, cji, nleft, term))
     ref = np.zeros((T, S, S), bool)
     for t, links in enumerate(picked):
         for x in links:
             ref[t, x.i, x.j] = True
     same("link selection", chosen, ref[:, iu[0], iu[1]])
-    row(f"link selection ({n} repaired)", ms, None, one, full)
+    row(f"link selection, serial ({n} repaired)", ms, None, one, None)
 
     adj = [{} for _ in range(T)]
     for t, links in enumerate(picked):

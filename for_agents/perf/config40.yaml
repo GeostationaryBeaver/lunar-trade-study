@@ -7,6 +7,22 @@ monte_carlo: {enabled: false, n_samples: 20, random_seed: 42, prob_spacecraft_fa
 spacecraft:
   - {id: SAT_1, bus: XL, proximity_comms: ka_band, crosslink_comms: optical, crosslink_terminals: 3, dte_comms: ka_lunar_dte, pnt_payload: gnss_10m}
   - {id: SAT_2, bus: XL, proximity_comms: x_band, crosslink_comms: ka_band, crosslink_terminals: 3, dte_comms: none, pnt_payload: gnss_10m}
+orbits:
+  low_polar: {sma_km: 2237.4, ecc: 0.001, inc_deg: 85}
+  mid_ellipse: {sma_km: 3737.4, ecc: 0.3, inc_deg: 60, raan_deg: 10, argp_deg: 90}
 shells:
-  - {name: SHELL_1, altitude_km: 500, eccentricity: 0.001, inclination_deg: 85, raan_deg: 0, arg_perigee_deg: 0, true_anomaly_deg: 0, planes: 3, sats_per_plane: 8, F: 1, spacecraft_id: SAT_1}
-  - {name: SHELL_2, altitude_km: 2000, eccentricity: 0.3, inclination_deg: 60, raan_deg: 10, arg_perigee_deg: 90, true_anomaly_deg: 0, planes: 4, sats_per_plane: 4, F: 1, spacecraft_id: SAT_2}
+  - name: SHELL_1
+    orbit: low_polar
+    spacecraft: SAT_1
+    planes:
+      - {raan_offset_deg: 0, true_anomalies_deg: [0, 45, 90, 135, 180, 225, 270, 315]}
+      - {raan_offset_deg: 120, true_anomalies_deg: [120, 165, 210, 255, 300, 345, 30, 75]}
+      - {raan_offset_deg: 240, true_anomalies_deg: [240, 285, 330, 15, 60, 105, 150, 195]}
+  - name: SHELL_2
+    orbit: mid_ellipse
+    spacecraft: SAT_2
+    planes:  # the .01 keeps four pairs of satellites from starting in the same place, which the loader rejects
+      - {raan_offset_deg: 0, true_anomalies_deg: [0, 90, 180, 270]}
+      - {raan_offset_deg: 90, true_anomalies_deg: [90, 180, 270, 0]}
+      - {raan_offset_deg: 180.01, true_anomalies_deg: [180, 270, 0, 90]}
+      - {raan_offset_deg: 270.01, true_anomalies_deg: [270, 0, 90, 180]}

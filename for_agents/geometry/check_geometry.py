@@ -80,6 +80,9 @@ def random_orbits(n, seed=0):
 
 def compare(label, sats, cfg, dte_emin_deg=0.0):
     print(f"\n{label}: {len(sats)} satellites, {cfg.n_steps} times")
+    others = {s["orbit_type"] for s in sats if s.get("orbit_type", "kepler") != "kepler"}
+    if others:
+        raise SystemExit(f"oracle.py only has Kepler motion, not {sorted(others)}. Give it its own source of those states.")
     dt, ets, et0 = cfg.time_grid()
     r, v = O.states(sats, dt, et0)
     got_r, got_v = get_states(sats, ets, epoch_et=et0)
@@ -89,7 +92,7 @@ def compare(label, sats, cfg, dte_emin_deg=0.0):
     report("same states from a slice of the times (km)", np.abs(part - r[-3:]), 1e-5)
     low = np.linalg.norm(r, axis=-1).min(axis=0) < O.R
     if low.any():
-        print(f"     WARNING: {low.sum()} orbit(s) go below the surface; src/ does not reject them")
+        print(f"     WARNING: {low.sum()} orbit(s) go below the surface; configs reject those, get_states does not")
 
     # Users: which satellites are up, where, and the position fix they give
     vis, _, meta = simulate_visible_ephemerides_roi(sats, cfg)

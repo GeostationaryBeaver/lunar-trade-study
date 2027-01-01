@@ -2,7 +2,9 @@
 Array versions of the hot spots in src/, checked against src/ by `bench.py check`.
 
 Names: T timesteps, U users, S satellites, P = S(S-1)/2 pairs (i < j, np.triu_indices order).
-*_np is NumPy, *_nb is Numba (parallel over time; numba.set_num_threads(1) makes it serial).
+*_np is NumPy, *_nb is Numba. All but steps_left_nb and select_nb are parallel over time;
+numba.set_num_threads(1) makes them serial. Link selection cannot be, because each step starts
+from the links held at the step before. Run Monte Carlo samples in parallel instead.
 """
 from dataclasses import replace
 import math
@@ -139,81 +141,150 @@ def isl_caps_nb(rng, pc):
     return out
 
 
-# ---- ISL link selection (network_performance._select_isl_links) ----
-@par
-def _select(rng, cij, cji, ii, jj, terminals, chosen, stuck):
+# ---- ISL link selection (network_performance._steps_visible and _update_isl_links) ----
+@njit
+def steps_left_nb(rng):
+    """(T,P) uint16: steps each pair stays in view, counting this one. Geometry only, so once per design."""
+    left = np.zeros(rng.shape, np.uint16)
+    T, P = rng.shape
+    for t in range(T - 1, -1, -1):
+        for k in range(P):
+            if rng[t, k] > 0:
+                left[t, k] = 1 if t == T - 1 else min(int(left[t + 1, k]), 65534) + 1
+    return left
+
+
+@njit
+def _merge(label, a, b):
+    for s in range(len(label)):
+        if label[s] == a:
+            label[s] = b
+
+
+@njit
+def _stable_sort(cand, key):
+    return cand[np.argsort(key, kind="mergesort")]
+
+
+@njit
+def _select(start, rng, cij, cji, left, ii, jj, terminals, held, chosen):
+    """
+    Fill chosen[start:]. Returns the first step that needs the swap repair, or T at the end.
+
+    held (P,) is the links in use before `start`. Later steps use the row above in `chosen`.
+    """
+    T, P = rng.shape
     S = len(terminals)
-    for t in prange(len(rng)):
-        chosen[t] = False
+    for t in range(start, T):
+        prev = held if t == start else chosen[t - 1]
+        now = chosen[t]
+        now[:] = False
+        usable = lambda k: min(cij[t, k], cji[t, k]) > 0 and terminals[ii[k]] > 0 and terminals[jj[k]] > 0
+
+        # What is still held, and the groups it forms
+        free, label = terminals.copy(), np.arange(S)
+        lost = n_held = 0
+        for k in range(P):
+            if prev[k]:
+                n_held += 1
+                if usable(k):
+                    now[k] = True
+                    free[ii[k]] -= 1
+                    free[jj[k]] -= 1
+                    _merge(label, label[ii[k]], label[jj[k]])
+                else:
+                    lost += 1
+        if n_held and not lost:
+            group, together = -1, True
+            for s in range(S):
+                if terminals[s] > 0:
+                    together &= group in (-1, label[s])
+                    group = label[s]
+            if together:
+                continue
+
+        # If no link could join two groups, src/'s two passes come to: keep the held links, then
+        # fill free terminals. Only links with both ends free need sorting. Otherwise start over.
+        joins = False
+        for k in range(P):
+            if label[ii[k]] != label[jj[k]] and usable(k):
+                joins = True
+                break
+        if joins:
+            now[:] = False
+            free, label = terminals.copy(), np.arange(S)
+
+        cand = np.empty(P, np.int64)
         n = 0
-        cand = np.empty(len(ii), np.int64)
-        for k in range(len(ii)):
-            if min(cij[t, k], cji[t, k]) > 0 and terminals[ii[k]] > 0 and terminals[jj[k]] > 0:
+        for k in range(P):
+            if not now[k] and free[ii[k]] > 0 and free[jj[k]] > 0 and usable(k):
                 cand[n] = k
                 n += 1
-        cand = cand[:n]  # already in (i, j) order, so two stable sorts give _link_priority
-        dist = np.empty(n)
-        for q in range(n):
-            dist[q] = rng[t, cand[q]]
-        cand = cand[np.argsort(dist, kind="mergesort")]
-        slow = np.empty(n)
-        for q in range(n):
-            slow[q] = -min(cij[t, cand[q]], cji[t, cand[q]])
-        cand = cand[np.argsort(slow, kind="mergesort")]
+        # Already in (i, j) order, so stable sorts from the last key to the first give src/'s order
+        cand = cand[:n]
+        cand = _stable_sort(cand, np.array([float(rng[t, k]) for k in cand]))
+        cand = _stable_sort(cand, np.array([-min(cij[t, k], cji[t, k]) for k in cand]))
+        cand = _stable_sort(cand, np.array([-float(left[t, k]) for k in cand]))
+        cand = _stable_sort(cand, np.array([0.0 if prev[k] else 1.0 for k in cand]))
 
-        free, label = terminals.copy(), np.arange(S)
         for connecting in (True, False):
+            if connecting and not joins:
+                continue
             for k in cand:
                 i, j = ii[k], jj[k]
-                if chosen[t, k] or free[i] <= 0 or free[j] <= 0:
+                if now[k] or free[i] <= 0 or free[j] <= 0 or (connecting and label[i] == label[j]):
                     continue
-                a, b = label[i], label[j]
-                if connecting and a == b:
-                    continue
-                chosen[t, k] = True
+                now[k] = True
                 free[i] -= 1
                 free[j] -= 1
-                if a != b:
-                    for s in range(S):
-                        if label[s] == a:
-                            label[s] = b
+                _merge(label, label[i], label[j])
             if connecting:
-                stuck[t] = False
                 for k in cand:
                     if label[ii[k]] != label[jj[k]]:
-                        stuck[t] = True
-                        break
-                if stuck[t]:
-                    break  # needs the swap repair
+                        return t
+    return T
 
 
-def select_nb(rng, cij, cji, terminals):
+def select_nb(rng, cij, cji, left, terminals, held=None):
     """
     chosen (T,P) and the number of timesteps that needed the repair step.
 
-    The two greedy passes are compiled. Timesteps where pass 1 leaves groups that some link
-    could still join go to src/'s Python _select_isl_links, so the result is always the same.
+    left comes from steps_left_nb on the WHOLE time grid. terminals must be 0 where the ISL has
+    failed, as in src/. To process a long run in pieces, pass the last row of `chosen` from one
+    piece as `held` for the next.
+
+    The greedy passes are compiled. Timesteps where groups remain that some link could still
+    join go to src/'s Python _update_isl_links, so the result is always the same.
     """
     terminals = np.asarray(terminals, np.int64)
     ii, jj = np.triu_indices(len(terminals), 1)
-    chosen, stuck = np.empty(rng.shape, bool), np.empty(len(rng), bool)
-    _select(rng, cij, cji, ii, jj, terminals, chosen, stuck)
-    for t in np.nonzero(stuck)[0]:
-        chosen[t] = select_src(rng[t], cij[t], cji[t], terminals)
-    return chosen, int(stuck.sum())
+    chosen, repaired, t = np.empty(rng.shape, bool), 0, 0
+    held = np.zeros(len(ii), bool) if held is None else held
+    while (stop := _select(t, rng, cij, cji, left, ii, jj, terminals, held, chosen)) < len(rng):
+        if stop > t:
+            held = chosen[stop - 1]
+        chosen[stop] = select_src(rng[stop], cij[stop], cji[stop], left[stop], terminals, held)
+        held, repaired, t = chosen[stop], repaired + 1, stop + 1
+    return chosen, repaired
 
 
-def select_src(rng, cij, cji, terminals):
+def select_src(rng, cij, cji, left, terminals, held):
     """src/'s selection for one timestep, on (P,) arrays."""
     S = len(terminals)
     ii, jj = np.triu_indices(S, 1)
     ks = np.nonzero(np.minimum(cij, cji) > 0)[0]
     links = [net.IslLink(int(ii[k]), int(jj[k]), float(cij[k]), float(cji[k]), float(rng[k])) for k in ks]
     where = {(x.i, x.j): k for x, k in zip(links, ks)}
+    steps = np.zeros((S, S), np.uint16)
+    steps[ii, jj] = left
     out = np.zeros(len(ii), bool)
-    for x in net._select_isl_links(links, [int(n) for n in terminals]):
+    for x in net._update_isl_links(links, [int(n) for n in terminals], pairs_of(held, ii, jj), steps):
         out[where[x.i, x.j]] = True
     return out
+
+
+def pairs_of(row, ii, jj):
+    return {(int(ii[k]), int(jj[k])) for k in np.nonzero(row)[0]}
 
 
 # ---- routing ----
