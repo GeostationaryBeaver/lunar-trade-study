@@ -1,6 +1,6 @@
 # Agent Summary: Lunar Trade Study
 
-The entry point for coding agents. The code described here is current through commit `6bc477d` on `chore/invasive-refactor` (2026-12-31). If `git log 6bc477d..HEAD -- src` shows newer commits, check them first.
+The entry point for coding agents. The code described here is `chore/invasive-refactor` at commit `3a5c6ed` (2027-01-01). If `git log 3a5c6ed..HEAD -- src` shows newer commits, check them first.
 
 ## Start here
 
@@ -9,7 +9,7 @@ The entry point for coding agents. The code described here is current through co
 **Run and test,** from the repo root, in the conda env `Astro_SP`:
 
 ```
-conda run -n Astro_SP python -m pytest -q                                              # 482 tests, about 15 s
+conda run -n Astro_SP python -m pytest -q                                              # 485 tests, about 15 s
 conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml       # about 12 s, prints at the end
 ```
 
@@ -45,7 +45,7 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
   2. low-maintenance frozen orbits
   3. orbits that exploit or survive the uneven lunar gravity field
   4. comms (orbiter–orbiter, orbiter–base, orbiter–rover, orbiter–Earth) and imaging performance
-- **Status.** The pipeline runs end to end for any mix of two-body orbits, with lunar frames, one shared time grid, limited ISLs and placeholder rate caps. New orbit types can be plugged in (§4.3), but Kepler is the only one built. Not built: multi-body and lunar-gravity dynamics, sourced comms hardware, a lunar cost model and imaging.
+- **Status.** The pipeline runs end to end for any mix of two-body orbits, with lunar frames, one shared time grid, limited ISLs and placeholder rate caps. New orbit types can be plugged in (§4.3), but Kepler is the only one built. Not built: multi-body and lunar-gravity dynamics, sourced comms hardware, a full lunar cost model and imaging.
 
 ---
 
@@ -56,9 +56,9 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
 - **Run from the repo root.** `spice/` and `results/` are relative paths.
 - **Runtime estimate.** `main.py` prints one from an old calibration. It said 1.3 minutes for the 12 s baseline run.
 - **Module CLIs.** `network_performance.py`, `dte_performance.py`, `pnt_performance.py` and `prox_performance.py` take a config and an optional `--save-csv`, which writes to `results/<network|dte|pnt|prox>_runs/`. `power.py` and `cost.py` take a config and only print.
-- **Outputs.** `main.py` adds a CSV to `results/main_runs/`. That folder is gitignored; the one CSV tracked there (§8) stays tracked. `results/isl_runs/` is a gitignored cache and safe to regenerate.
+- **Outputs.** `main.py` adds a CSV to `results/main_runs/`. That folder is gitignored. `results/isl_runs/` is a gitignored cache and safe to regenerate.
 - **SPICE kernels.** `naif0012.tls`, `pck00011.tpc` and `de440s.bsp` live in `spice/`, gitignored. Missing ones download from NAIF.
-- **Windows only.** `src/run_awake.py` and `run_meliora_phases.bat`. The `.bat` names a config that does not exist.
+- **Windows only.** `src/run_awake.py` and `run_meliora_phases.bat`. The `.bat` names a config that moved to `meliora-reference/` and no longer loads. Both are to be updated for the lunar study; see `TODOS.md`, "Keep-awake launcher".
 
 ---
 
@@ -72,7 +72,7 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
 | `configurations/simple_lunar_config.yaml` | The baseline, and the only config in `configurations/` that runs |
 | `configurations/meliora-reference/` | 116 original Mars configs. They use old time keys and will not load |
 | `plot/` | CSV plotting scripts from the Mars study. **Many misread current results without an error** (§5) |
-| `results/` | One tracked pre-refactor CSV and `basic_conversion.png`, the first validation table. Both show old values (§8) |
+| `results/` | Run outputs, created as needed. Nothing in it is tracked |
 
 ---
 
@@ -102,11 +102,11 @@ With `monte_carlo.enabled: false`, it runs one sample without failures.
 | `dte_performance.py` | Earth range, Earth visibility (`earth_visibility_mask`) and DTE rates |
 | `pnt_performance.py` | Horizontal position error from weighted least squares, with a terrain height prior and no clock state |
 | `throughput.py` | RF and optical link budgets. `combine_link_params` merges the two ends of an ISL |
-| `presets.py` | Link, PNT and bus presets, the recipe for adding an ISL type (`CROSSLINK_PRESETS`), rate caps and the dry-mass regression |
-| `power.py`, `cost.py` | Payload power, then mass, volume and a fractional launch count. Still Mars-based |
+| `presets.py` | Link, PNT and bus presets, the recipe for adding an ISL type (`CROSSLINK_PRESETS`), rate caps and the dry-mass regression. Earth terminals are sized for the Moon's distance; surface links are not yet |
+| `power.py`, `cost.py` | Payload power, then mass, volume and a fractional launch count. Every satellite carries 150 m/s; lunar orbit insertion is not modelled. The launch mass limit and most of the dry-mass fit are still from Mars, and the launch volume limit has no source |
 | `monte_carlo.py` | Failure draws per satellite and per payload |
 | `prox_performance.py` | Standalone user-to-satellite rates; `main.py` does not use it |
-| `widest_path_dte.py` | Mars relay study, to be retired. Its occultation checks use the Moon's radius, so they are wrong |
+| `widest_path_dte.py` | Sun–Mars relay study. Its occultation checks use the Moon's radius, so its results are wrong. **To be refactored for lunar use, not retired or deleted**; see `TODOS.md`, "Relay paths to Earth" |
 
 ### 4.3 Config schema
 
@@ -182,16 +182,16 @@ Planes are never spread unless the config asks for `walker`. A shell is spherica
 
 ### 4.6 Baseline to compare against
 
-`simple_lunar_config.yaml`: 15 satellites in 3 planes at about 500 km (e = 0.001), 85° inclination, 1 lunar day at 200 s, no Monte Carlo. Rerun on 2026-12-31. None of the commits in `c9795ad..22a617b` moved these numbers.
+`simple_lunar_config.yaml`: 15 satellites in 3 planes at about 500 km (e = 0.001), 85° inclination, 1 lunar day at 200 s, no Monte Carlo. The four users are the site at 85° S and three points 50 km away. Rerun on 2027-01-01 at `3a5c6ed`.
 
 | Metric | P50 | Share meeting threshold |
 |---|---|---|
-| u2u | 1,000 Mbps, set by the placeholder cap | 89.64% |
-| u2d | 1,000 Mbps, set by the placeholder cap | 94.82% |
+| u2u | 1,000 Mbps, set by the placeholder cap | 100.0% |
+| u2d | 1,000 Mbps, set by the placeholder cap | 100.0% |
 | DTE | 508.61 Mbps | 100.0% |
-| PNT | 51.09 m | 0.0% |
+| PNT | 67.44 m | 0.0% |
 
-Wet mass is 4,711 kg and launches are 0.43. `DECISIONS.md` "How the baseline moved" shows which commit changed what.
+Dry mass is 3,092 kg, wet mass 3,315 kg and launches 0.34, limited by volume. Wet mass leaves out insertion propellant. At `ebf9840`, before the changes in §4.8, the values are 89.6%, 94.8%, 51.09 m, 4,711 kg and 0.43. `DECISIONS.md` "How the baseline moved" shows what caused each move.
 
 ### 4.7 What the December refactor changed
 
@@ -217,15 +217,26 @@ Wet mass is 4,711 kg and launches are 0.43. `DECISIONS.md` "How the baseline mov
 
 Independent checks found no wrong numbers in orbit states, sites, DTE, PNT, links, routing or Monte Carlo. The checks in `for_agents/` also pass on the current code. They did not cover the cost and power formulas, `plot/`, Windows, or whether two-body orbits are good enough.
 
+### 4.8 Changes on 2027-01-01
+
+Commits `9cbf44a..3a5c6ed`:
+
+- **`TODOS.md`** reorganized (`ebf9840`).
+- **Solar arrays** (`1fd0004`) resized for sunlight at the Moon, at 30 W/kg. Only the array share of the dry-mass slope changed: 547 to about 503 kg per kW.
+- **Δv** (`1876655`) is 150 m/s for every satellite, in `cost.py`. Mars orbit insertion is gone.
+- **Earth terminals** (`DTE_PRESETS`, `74ee85a`) resized: `ka_band` is LRO-class, and `optical` and `optical_100` are LLCD-class. `ka_lunar_dte`, used by the baseline, did not change.
+- **`ROI`** in `simple_lunar_config.yaml` (`d174c94`) is 50 km, was 500. `tests/test_main.py` now sets its own 500 km scene, because its reference geometry was computed there. `test_constellation.py`, `test_fix_bus.py` and `test_fix_step.py` also set values they used to take from the config, and `test_geometry.py` checks that the radius comes from the config. `for_agents/perf/config40.yaml` still uses 500 km.
+- **Comments** (`6d78013`) about Mars in `presets.py`, `throughput.py`, `cost.py` and `constellation.py` replaced with lunar equivalents, except where they record where a value came from. Old results deleted (`3a5c6ed`).
+
 ---
 
 ## 5. Leftovers from the Mars version
 
-Open bugs and limitations are in `TODOS.md`, under "Known bugs" and "Known limitations that remain". These are easy to miss:
+The full list is in `TODOS.md`, "Left from the Mars version". Bugs and limitations are under "Known bugs" and "Known limitations that remain". These are easy to miss:
 
-- **`presets.py`:** the dry-mass regression, a 5 dB "atmospheric" term in the `optical` proximity preset, and Mars-range comments.
-- **`cost.py`:** orbit insertion Δv and launch limits to Mars transfer.
-- **`plot/`:** orbit classes keyed on 17,031 km in `classify_archetypes.py`, `dte_trades.py` and `compare_deterministic_mc.py`. These and several others also parse the old `constellation_id` text, so they misread new results; see `TODOS.md`, "Fix before running sweeps". `plot_lagrange_geometry.py` is Mars logic, to be retired.
+- **`presets.py`:** surface links sized from Mars relay studies, a 5 dB "atmospheric" term in the `optical` proximity preset, inherited PNT errors, and a dry-mass fit to Mars orbiters with only its arrays resized.
+- **`cost.py`:** the launch mass limit, which is for a Mars transfer. The baseline is limited by the volume limit, which has no source. Rockets are to be swept instead.
+- **`plot/`:** orbit classes keyed on 17,031 km in `classify_archetypes.py`, `dte_trades.py` and `compare_deterministic_mc.py`. These and several others also parse the old `constellation_id` text, so they misread new results; see `TODOS.md`, "Fix before running sweeps". `plot_lagrange_geometry.py` draws the Sun–Mars relay geometry. **Leave `plot/` alone until its refactor** near the end.
 
 ---
 
@@ -245,7 +256,7 @@ Open bugs and limitations are in `TODOS.md`, under "Known bugs" and "Known limit
 
 Other files cite these section and item numbers, so don't renumber them.
 
-**Suggested next step:** ask the user. The main candidates are an SPK orbit type with the first `orbit_gen/` trajectory (§4 item 7, §5), the planned benchmarks, "Known bugs", and the speed work. The `plot/` refactor is saved for near the end.
+**Suggested next step:** ask the user. The main candidates are an SPK orbit type with the first `orbit_gen/` trajectory (§4 item 7, §5), the planned benchmarks, the requirements file, satellite buses, "Known bugs", and the speed work. The `plot/` refactor is saved for near the end.
 
 ---
 
@@ -259,6 +270,8 @@ Other files cite these section and item numbers, so don't renumber them.
 - Record repo changes in the README's "Revisions from forked Repo".
 - For partial commits, stage by hunk. `git add -p` is interactive, so agents can't use it.
 - Prefer conda over pip, and check before installing anything.
+- Before proposing to delete inherited code, say what could be reused. *(Inferred: the user chose to refactor `widest_path_dte.py` and the launchers for the Moon instead.)*
+- When agents do work, have others check it adversarially. *(Inferred: the user has asked for this several times.)*
 
 ---
 
@@ -270,5 +283,7 @@ Other files cite these section and item numbers, so don't renumber them.
 - **2026-12-30 to 12-31, refactor** (`1c3bfc3..81a286e`). See §4.7.
 - **2026-12-31, `for_agents/` added** (`a66c904`), documents reorganized (`da3faa9`), and the Moon's GM switched to NAIF's value (`3ad20d6`).
 - **2026-12-31, arbitrary orbits and held ISLs** (`c9795ad..22a617b`). See §4.7.
+- **2026-12-31, stricter configs** (`ee8469a..9cbf44a`). Five config mistakes now stop at load.
+- **2027-01-01, lunar sizing.** See §4.8.
 
-**Old results still in the repo.** `results/main_runs/trade_study_results_simple_lunar_config_20261229_013430.csv` and `results/basic_conversion.png` predate the refactor. They show u2u near 38 Gbps, PNT 56.9 m and 4,365 kg. Don't compare new runs with them; use §4.6.
+**Old results are gone.** The December 29 CSV and `results/basic_conversion.png` were deleted on 2027-01-01, along with untracked December results. They predated the refactor. The two tracked files remain in git history.

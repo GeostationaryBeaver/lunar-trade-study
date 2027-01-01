@@ -1,15 +1,18 @@
-# Decisions from the lunar refactor (2026-12-29 to 2026-12-31)
+# Decisions from the lunar refactor (2026-12-29 to 2027-01-01)
 
-These cover commits `1c3bfc3..22a617b`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
+These cover commits `1c3bfc3..3a5c6ed`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
 
 ## Open: do not treat as decided
 
-As of 2026-12-31. `TODOS.md` §7 lists the larger study decisions, such as figures of merit and sites.
+As of 2027-01-01. `TODOS.md` §7 lists the larger study decisions, such as figures of merit and sites.
 
 - Specifications for the real ISL types, which the user will supply
 - Whether and how to charge a setup delay when an ISL changes
 - A better `fill` method, and how to space satellites on cyclers and other unusual orbits
 - Whether a sweep should skip a rejected orbit instead of stopping
+- Final numbers for the Earth terminals, and whether terminals are swept
+- The preset satellite buses, each with its own solar array and Δv
+- Which rockets to sweep over
 
 ## Orbits
 
@@ -111,7 +114,7 @@ A held link that still works is given up only if that leaves fewer separate grou
 | Cannot be connected by any rule | 0% | 0% | 17.21% |
 
 - **Scores don't change yet.** Repointing is still instant and free, and the 1 Gbps proximity cap hides speed differences at 3 terminals. A setup delay is the natural next step.
-- **Trade-off of A with scarce terminals:** it gives slightly less user-to-user availability than B or C: 84.9% against 85.5% with 1 terminal each, and 85.55% against 85.63% with a random mix of 1 to 3. With 2 or 3 each, all are equal.
+- **Trade-off of A with scarce terminals:** it gives slightly less user-to-user availability than B or C: 84.9% against 85.5% with 1 terminal each and no failures, and 85.55% against 85.63% with a random mix of 1 to 3 and 200 failure draws. With 2 or 3 each, all are equal. Those were measured with users 500 km from the site. At 50 km, A, B and C tie in every case.
 - **No scheme guarantees connectivity.** A swap can also separate two satellites that were joined, if that leaves fewer groups overall.
 - **Limits:** the baseline is one 3×5 constellation. Rules that hold links are only approximate when sampled every 100th step. The mixed-terminal column depends on the random mix. Nothing here was tested on halos.
 - **Standing:** this is a modelling stand-in, not standard practice. A fixed +Grid is the usual research baseline. Starlink's real method was not found.
@@ -120,6 +123,24 @@ A held link that still works is given up only if that leaves fewer separate grou
   - [2501.13280](https://arxiv.org/abs/2501.13280): trades capacity and latency against link changes.
   - [2604.15528](https://arxiv.org/abs/2604.15528): mainly about the number of hops, but compares links that stay feasible for longer.
   - [2511.16063](https://arxiv.org/abs/2511.16063): acquisition delays, modelled at 30–60 s in low Earth orbit.
+
+## Hardware, mass and cost
+
+| Decision | Reason | Evidence | Who, when |
+|---|---|---|---|
+| Solar arrays are resized for sunlight at the Moon. Only the array share of the dry-mass slope changes | A stand-in until preset buses exist. The inherited fit has arrays sized for Mars, where sunlight is about 2.3 times weaker | 30 W/kg at 1 AU, from NASA's small-spacecraft report. The slope goes from 547 to about 503 kg per kW. The rest of the fit is still to Mars orbiters | User asked for it; agent chose the method and 30 W/kg, 2027-01-01 |
+| Every satellite carries 150 m/s, and lunar orbit insertion is not modelled | Insertion and cost calculations are later work. Buses will have their own Δv | `DELTA_V_M_S` in `cost.py`. Masses are too low for a satellite that performs its own insertion | User, 2027-01-01 |
+| Earth terminals are sized for the Earth–Moon distance. **Placeholders** | The old ones were sized for Mars, and gave Tbps at the Moon without the cap | `ka_band` is LRO-class: 40 W is from eoPortal, the 0.75 m dish and 18 m ground antenna are not. `optical` is LLCD-class, with losses set to match its 622 Mbps | User asked for it; agent chose the numbers, 2027-01-01 |
+| Deployment rockets will be swept. Not yet implemented | Several may be available | `TODOS.md` "Deployment rockets" | User, 2027-01-01 |
+| The baseline's users are within 50 km of the site, was 500 km | The user's choice | `ROI` in `simple_lunar_config.yaml` | User, 2027-01-01 |
+
+## Inherited code
+
+| Decision | Reason | Evidence | Who, when |
+|---|---|---|---|
+| Refactor `widest_path_dte.py` for lunar use; don't retire or delete it | It can grow to cover many kinds of satellites that talk to Earth. Agent's view: its path search, Sun exclusion and failure logic can be reused, and its blockage check after a fix | `TODOS.md` "Relay paths to Earth" | User, 2027-01-01. Replaces an earlier plan to retire it |
+| Update `run_meliora_phases.bat` and `run_awake.py` for the lunar study | `run_awake.py` should detect Mac or Windows and run the matching version | `TODOS.md` "Keep-awake launcher" | User, 2027-01-01 |
+| Leave `plot/` alone until near the end, and leave the unused `wrap_phase` import | `plot/` gets one refactor; the import may be used later | `TODOS.md` "Fix before running sweeps" and "Known bugs" | User, 12-31 and 2027-01-01 |
 
 ## Running and speed
 
@@ -154,8 +175,12 @@ A held link that still works is given up only if that leaves fewer separate grou
 | `018e384` 1 to 3 ISL terminals | 1,000 | 1,000 | 508.61 | 51.11 | 4,711 | 0.43 |
 | NAIF's Moon GM (12-31) | 1,000 | 1,000 | 508.61 | 51.09 | 4,711 | 0.43 |
 | `22a617b` new config format, held ISLs | 1,000 | 1,000 | 508.61 | 51.09 | 4,711 | 0.43 |
+| `1fd0004` solar arrays resized | 1,000 | 1,000 | 508.61 | 51.09 | 4,559 | 0.42 |
+| `1876655` 150 m/s, no insertion | 1,000 | 1,000 | 508.61 | 51.09 | 3,315 | 0.34 |
+| `74ee85a` Earth terminals resized | 1,000 | 1,000 | 508.61 | 51.09 | 3,315 | 0.34 |
+| `d174c94` users within 50 km | 1,000 | 1,000 | 508.61 | 67.44 | 3,315 | 0.34 |
 
-The shares above threshold barely moved: u2u 89.7% to 89.6%, u2d 94.8%, DTE 100%, PNT 0%.
+The shares above threshold barely moved up to `22a617b`: u2u 89.7% to 89.6%, u2d 94.8%, DTE 100%, PNT 0%. Moving the users to within 50 km raised u2u and u2d to 100%; the other changes of 2027-01-01 did not affect them. Taken alone, dropping insertion gives 3,425 kg and 0.35 launches.
 
 ## User preferences
 

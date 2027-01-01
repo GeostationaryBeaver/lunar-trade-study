@@ -24,12 +24,11 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 
 | What | Where | What to do |
 |---|---|---|
-| Sun–Mars relay study. Its results are wrong today: its occultation checks use the Moon's radius | `src/widest_path_dte.py`, `plot/plot_lagrange_geometry.py` | **Keep, and expand for Earth–Moon use**; see "Relay paths to Earth" |
+| Sun–Mars relay study. Its results are wrong today: its occultation checks use the Moon's radius | `src/widest_path_dte.py`, `plot/plot_lagrange_geometry.py` | **Refactor for lunar use; do not retire or delete** (user's choice). See "Relay paths to Earth". The plot script waits for the `plot/` refactor |
 | Orbit classes, labels and axes from the Mars study | `plot/` | Refactor near the end; see "Fix before running sweeps" |
-| Windows-only launchers. The `.bat` names a config that doesn't exist | `run_meliora_phases.bat`, `src/run_awake.py` | Delete the `.bat`. Keep or replace `run_awake.py` |
+| Windows launcher for a MELIORA run. Its config moved to `meliora-reference/` and no longer loads | `run_meliora_phases.bat` | **Update it eventually to run the lunar trade study** (user's request) |
+| Keeps the computer awake during a run, but only on Windows | `src/run_awake.py` | Refactor for the lunar trade study; see "Keep-awake launcher" |
 | Check that rejects configs with dust enabled | `reject_enabled_dust` in `constellation.py`, used in `monte_carlo.py` | Optional: remove at the end, with its tests |
-| Mars wording in comments | `presets.py` (surface links, PNT, crosslinks), `throughput.py`, and the launch limits in `cost.py` | Fix along with the values above |
-| Results from before the refactor | The CSV in `results/main_runs/`, `results/basic_conversion.png` | Delete or replace after new benchmarks |
 | The original README and the MELIORA configs | `README.md` below "PREVIOUS README", `configurations/meliora-reference/` | **Leave alone** (user's choice). The README gets an overhaul at the end |
 
 ### Next up
@@ -38,7 +37,7 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 *(Requested by the user 2027-01-01. Not started.)* The user expects to have a set of preset buses, each with its own solar array and Δv.
 
 - **Describe each real bus** in `presets.py`: solar array size, available Δv, and dry mass. Today's buses (`BUS_SPECS`) hold only a payload power share and a power limit.
-- **Change how config files are read,** in `constellation.py`, so a study can sweep over buses. `bus` takes one name per spacecraft today. The workaround is one spacecraft entry per bus, listed in `spacecraft_sweep`.
+- **Change how config files are read,** in `constellation.py`, so a study can sweep over buses. `bus` takes one name per spacecraft today. The workaround is one spacecraft entry per bus, listed in a shell's `spacecraft` (sweep mode) or in `spacecraft_sweep` (variants mode).
 - **Use those values in `power.py` and `cost.py`,** in place of the dry-mass fit and the flat Δv. Check that each bus can power its payloads. `bus: auto` needs a new rule.
 - **Until then:** arrays are resized for sunlight at the Moon, assuming 30 W/kg, and every satellite has 150 m/s. Dry mass is the same for every bus with the same total power.
 
@@ -58,20 +57,27 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 *(Requested by the user 2027-01-01.)* The presets in `DTE_PRESETS` are now sized for the Earth–Moon distance, but they are placeholders. The user still has to decide:
 
 - **(a) Which finer numbers to use:** power, dish or telescope size, ground station, losses and rate caps.
-  - `ka_band` is LRO-class. Its 40 W is sourced, but its 0.75 m dish and 18 m ground antenna are not checked.
+  - `ka_band` is LRO-class. Its 40 W is from eoPortal, but its 0.75 m dish and 18 m ground antenna are not checked.
   - `optical` is LLCD-class, with its losses set so that it gives LLCD's 622 Mbps.
   - `optical_100` is the same terminal at 0.113 W, for 125 Mbps at the greatest distance.
   - `ka_lunar_dte`, used by the baseline, was already sized for the Moon and did not change.
-- **(b) Whether terminals are themselves swept.** They can be today only by listing several spacecraft in `spacecraft_sweep`.
+- **(b) Whether terminals are themselves swept.** They can be today only by defining one spacecraft per terminal, then listing them in a shell's `spacecraft` (sweep mode) or in `spacecraft_sweep` (variants mode).
 
-#### Relay paths to Earth: expand the Sun–Mars code (C H)
-*(User's direction, 2027-01-01. Not started.)* Expand `widest_path_dte.py` to cover many kinds of satellites that may communicate with Earth.
+#### Relay paths to Earth: refactor the Sun–Mars code (C H)
+*(User's direction, 2027-01-01. Not started.)* Refactor `widest_path_dte.py` for lunar use, rather than retiring or deleting it. It should cover many kinds of satellites that may communicate with Earth.
 
 - **Reuse:** the best-path search over relay hops, Sun-exclusion checks, blockage checks on each hop, and node failures.
 - **Replace:** the fixed list of eight nodes, the Mars hubs, the Sun–Mars timing, the 76 cm / 63 W terminals, and the L4/L5 placement, which has no L1 or L2.
 - **Read positions from `ephemeris.get_states`,** so any orbit type works, including halos once they exist.
 - **Fixes needed:** blockage uses the Moon's radius around Mars's position. It should test the Moon around the Moon's own position, and Earth too.
 - **This would supply the missing user-to-Earth result.** The main model stops at a relay that can see Earth. Decide whether to share the routing in `network_performance.py` or keep a separate tool.
+
+#### Keep-awake launcher (C)
+*(Requested by the user 2027-01-01. Not started.)* `src/run_awake.py` stops the computer from sleeping while `main.py` runs, but it only works on Windows.
+
+- **Refactor it for the lunar trade study.**
+- **Detect whether the user is on a Mac or Windows,** then run that platform's equivalent. The Windows part exists (`SetThreadExecutionState`). On a Mac, the built-in `caffeinate` command is the likely choice.
+- **Then update `run_meliora_phases.bat`,** which calls it, to run the lunar trade study.
 
 #### Speed: arrays, geometry reuse, then Numba
 Timings, prototypes and the equivalence check are in [`for_agents/README.md`](for_agents/README.md). A prototype cuts a 15-satellite Monte Carlo sample from 6.29 s to 17 ms, including link selection, once geometry is computed.
@@ -134,10 +140,12 @@ Problems that were fixed are under "Completed and scrapped". Still open:
 - **The same-place check covers only the epoch.** Satellites whose orbits cross later are not checked.
 - **`fill` inside `planes` can't be swept.** Use one config per count, or `variants`.
 - **In variants mode, designs from an orbit sweep share one `config_name`.** Tell them apart by `constellation_id` or the shell columns.
+
 #### Known bugs
 Each was reproduced on 2026-12-31 unless marked. None changes the baseline. `plot/` problems are under "Fix before running sweeps", and modelling gaps under "Known limitations that remain".
 
 **These give misleading results without an error:**
+- **`uhf_electra` antenna size and label disagree** (`presets.py`). The size, 0.045 m², gives about 0 dBi, but the label said 10 dBi. If 10 dBi was meant, its rates are 10 times too low. The user decides; the baseline doesn't use it.
 - **Some identical designs still count as different,** so a sweep can run them twice under different `constellation_id`s. Scores are not affected. Causes:
   - the same satellites listed in another order
   - circular orbits that split the same position differently between `argp_deg`, RAAN and phase
@@ -155,14 +163,14 @@ Each was reproduced on 2026-12-31 unless marked. None changes the baseline. `plo
 - **ISL types that can't link to each other** never form one network, so links are chosen again at every step.
 - **One ISL terminal per satellite** makes link selection slow at 40 or more satellites (see "ISL link selection").
 
-**Code tidying:** `wrap_phase` is an unused import in `constellation.py`. The `Orbit.summary()` docstring says it feeds design labels, but they use `state_inputs`.
+**Code tidying:** `wrap_phase` is an unused import in `constellation.py`. **Leave it for now;** it may be used later (user's choice). The `Orbit.summary()` docstring says it feeds design labels, but they use `state_inputs`.
 
 ### Known limitations that remain (tracked elsewhere)
 
 - **Nothing checks that the time step is fine enough.** Loading only requires it to be shorter than the run. On the baseline with its earlier 500 km user radius, steps from 200 to 2,000 s agree (u2u 89.6%, PNT 51.1 m), 20,000 s gives 90.3% and 52.6 m, and 500,000 s gives 100% and 33.2 m. For a new design, halve the step and check that the results hold. Orbits with a fast, low periapsis may need a finer step, and a coarse step can miss short outages.
 - **Two-body orbits only.** No Earth third-body pull and no lunar gravity harmonics, so there are no halos, NRHOs or cyclers until SPKs can be read (§4 item 7, §5). Frozen orbits can be entered, but every two-body orbit stays fixed, so the model can't show their benefit or how sensitive low orbits are to their plane.
 - **Simplified cost model (§4 item 9).** One Δv of 150 m/s for every satellite, no lunar orbit insertion, one Mars-transfer rocket, and a Mars-orbiter dry-mass fit with resized arrays. "Launches" is relative only, and wet mass leaves out insertion propellant.
-- **Placeholder rate caps (§4 item 5).** 1 Gbps for Ka-band and optical DTE, 10 Gbps for optical ISLs, all without a source. In the baseline config every working path hits the 1 Gbps proximity cap, so throughput percentiles cannot rank designs; the percentages above threshold still can. `uhf_electra`, `x_band`, `x_band_compact` and `optical` proximity have no cap.
+- **Placeholder rate caps (§4 item 5).** 1 Gbps for Ka-band and optical DTE, 10 Gbps for optical ISLs, all without a source. In the baseline config every working path hits the 1 Gbps proximity cap, so throughput percentiles cannot rank designs; the percentages above threshold can, but only if some design has outages. The baseline now reaches 100% for users and Earth links. `uhf_electra`, `x_band`, `x_band_compact` and `optical` proximity have no cap.
 - **User-to-DTE is not user-to-Earth.** It ends at a relay that can see Earth and leaves out that relay's own rate to Earth.
 - **No capacity sharing** between users on one relay or link (§4 item 5).
 - **ISLs have no range, pointing or slew limits** (§3 item 6).
@@ -182,7 +190,7 @@ File references are relative to `lunar-trade-study/`, except the notes (`Asael__
 
 ## 1. Bottom line
 
-1. **The "Lagrange relay" cannot be reused for halo orbits.** `src/widest_path_dte.py` (`lagrange_l4_pos_km`, `lagrange_l5_pos_km`) places Sun–Mars and Sun–Earth **L4/L5** relays by rotating each planet's SPICE position ±60° about the ecliptic pole. There are no dynamics, no L1/L2, and no Earth–Moon system. It is a standalone heliocentric trunk analysis, and `main.py` never imports it (`configurations/meliora-reference/legrange.yaml` is an ordinary Keplerian shell at 17,031 km). Keep it, and expand it for Earth–Moon use (user's choice, 2027-01-01); see "Relay paths to Earth".
+1. **The "Lagrange relay" cannot be reused for halo orbits.** `src/widest_path_dte.py` (`lagrange_l4_pos_km`, `lagrange_l5_pos_km`) places Sun–Mars and Sun–Earth **L4/L5** relays by rotating each planet's SPICE position ±60° about the ecliptic pole. There are no dynamics, no L1/L2, and no Earth–Moon system. It is a standalone heliocentric trunk analysis, and `main.py` never imports it (`configurations/meliora-reference/legrange.yaml` is an ordinary Keplerian shell at 17,031 km). Refactor it for lunar use; do not retire or delete it (user's choice, 2027-01-01); see "Relay paths to Earth".
 2. **Every orbit in the pipeline is two-body Keplerian.** `ephemeris.get_states` has only a Kepler backend: no J2, no third body, and no higher-degree gravity. Three of your four interests (halo, frozen, and mascon-exploiting orbits) therefore cannot be represented at all today.
 3. **The downstream physics is mostly reusable.** Visibility, ISL feasibility, widest-path routing, link budgets, PNT covariance, and the Monte Carlo failure model consume **state vectors** (`r_sat`, `v_sat`, shape `(T, N, 3)`, km, body-centred inertial), not orbital elements. If states arrive from an outside source, most of the evaluation stack keeps working. That one propagation "seam" now exists as `ephemeris.get_states`. **The most valuable next change is making it accept precomputed ephemerides** (§4, item 7). Almost every hard item below depends on it.
 4. **Comms needs real work, but it is incremental.**
@@ -214,11 +222,9 @@ What each module does today is in `agent_summary.md` §4.2.
 | DTE | `dte_performance.py` | Earth is a point, with no ground stations (§4, item 8). |
 | PNT | `pnt_performance.py` | Needs significant upgrades for halo CPNT (§4, item 10). |
 | Monte Carlo | `monte_carlo.py` | Keep failures. Optional lunar outage models (§4, item 2). |
-| Cost | `cost.py`, `power.py`, `presets.py` | Mars Δv, launch vehicle and dry-mass regression; no eclipse model. Rework (§4, item 9). |
-| Anchors | `configurations/meliora-reference/lit_*.yaml` | 9 Mars literature architectures. Pattern to copy for lunar anchors (§4, item 3). |
+| Cost | `cost.py`, `power.py`, `presets.py` | One flat Δv, a Mars-transfer launch limit and a dry-mass fit to Mars orbiters; no insertion or eclipse model. Rework (§4, item 9). |
+| Anchors | `configurations/meliora-reference/lit_*.yaml` | Mars architectures from 9 papers. Pattern to copy for lunar anchors (§4, item 3). |
 | Plots | `plot/*.py` | Mars orbit classes, and parsers for the old `constellation_id`. Read the shell columns instead. |
-
----
 
 ---
 
@@ -255,7 +261,7 @@ Difficulty is relative. Tiers are ordered easiest to hardest, and so are the ite
   - **Outage-gap statistics.** Add the maximum gap and the gap distribution for every link class. These matter more than mean throughput for the polar and far-side cases that motivate LunaNet.
   - Adding a CSV column touches four places in `main.py`: `ConstellationResult`, its two constructor calls in `run_monte_carlo_for_constellation`, `_get_fieldnames`, and `_result_to_row`.
 - **Unknowns:**
-  - Figures of merit and thresholds. **No numeric link-rate, latency, coverage, or PNT requirement exists in any of the R3 notes** (`esc-fy24-report-lunar-architecture-notes.md:189` says the same of the ESC report). They must come from the RASC-AL theme document, the LCRNS SRD, or LNIS V4.
+  - Figures of merit and thresholds. **No numeric link-rate, latency, coverage, or PNT requirement exists in any of the R3 notes**. They must come from the RASC-AL theme document, the LCRNS SRD, or LNIS V4.
   - Course method (`tradespace.md:7-9, 58`): fix stakeholders → goals → metrics first, then decide which outputs to build.
 
 ### Tier 2: Moderate (days to about a week each)
@@ -267,8 +273,8 @@ Difficulty is relative. Tiers are ordered easiest to hardest, and so are the ite
   - **Add presets:**
     - S-band proximity (LunaNet/LNIS baseline)
     - Ka-band proximity and trunk at LNIS-like frequencies
-    - lunar-sized X/Ka DTE (0.5–1 m dish, a few watts to 10 W)
-    - optical DTE patterned on LLCD (622 Mbps) and O2O (≤ 260 Mbps)
+    - lunar-sized X-band DTE. Ka-band exists as the placeholder `ka_lunar_dte`
+    - optical DTE patterned on O2O (≤ 260 Mbps). LLCD-class exists as the placeholder `optical`
     - surface terminals at both ends of the class spectrum (see item 6)
   - **Source the `max_rate_bps` caps.** They are placeholders, and four proximity presets have none (see "Known limitations that remain"). Real lunar terminals are modem-limited at tens of Mbps to about 1 Gbps. The caps still set the rate on short surface links and on the `ka_band` Earth link, which would otherwise give about 9 Gbps at 384,400 km. **Until they are sourced, don't rank designs by throughput.** Use the share of time above threshold instead.
   - **Adaptive modcod is required, not optional.** The free-space path loss swing between an LLO-to-surface link (≈ 100 km) and an NRHO-to-surface link (≈ 70,000 km) is about 57 dB. A single fixed Eb/N0 threshold cannot represent both, so use a rate-vs-margin table with the cap above.
@@ -538,7 +544,7 @@ Today an orbit influences results in exactly two ways:
 1. **Geometry.** A two-body Kepler state history around the Moon (`ephemeris.py`) feeds coverage/visibility, ISL feasibility and range, DTE line of sight, and PNT geometry. "Better orbit" means only "better geometry".
 2. **One fixed propellant number.** `cost.py` applies a flat 150 m/s to every satellite, feeding a rocket-equation propellant mass and then launch count. Insertion is not modelled.
 
-A grep of `src/` for lifetime, decay, perturbation, stability, eclipse, and stationkeeping finds nothing beyond that constant. There is no per-orbit stability, maintenance cost, lifetime, eclipse, or insertion cost. The submodule therefore has **two jobs**:
+A grep of `src/` for lifetime, decay, perturbation, stability, eclipse, and stationkeeping finds no model of any of them. There is no per-orbit stability, maintenance cost, lifetime, eclipse, or insertion cost. The submodule therefore has **two jobs**:
 - supply the geometry, as SPK files;
 - supply the orbit-performance numbers that replace the flat constants, as the manifest.
 
@@ -707,7 +713,7 @@ Ordered by how much downstream work each one blocks.
 | Mean radius | 1737.4 km | IAU |
 | Sidereal rotation / orbit | 27.3217 d | Synchronous rotation |
 | Synodic month | 29.53 d | Lighting cycle |
-| Earth–Moon distance | ≈ 356,000–406,000 km | Nearly constant compared with Mars–Earth |
+| Earth–Moon distance | ≈ 356,500–406,700 km | Nearly constant compared with Mars–Earth |
 | Moon Hill radius | ≈ 61,500 km | a·(m/3M)^(1/3) with a = 384,400 km |
 | "Lunar-stationary" radius | ≈ 88,450 km | Outside the Hill sphere, so not viable |
 | Earth–Moon L1 / L2 distance from Moon | ≈ 58,000 / 64,500 km | |
@@ -729,8 +735,9 @@ Nothing here needs work. Trim this part once the refactor is done; agents and do
 - **2026-12-30 to 12-31:** §4 item 7, most of it. `ephemeris.get_states` is the single state reader, and the config, labels and ISL cache accept any orbit type.
 - **2026-12-30:** §4 item 8, first part. Relays count only while they can see Earth, and each satellite has its own Earth vector on the shared time grid.
 - **2026-12-31, sweeps:** labels, spacecraft columns, mixed ISL types, empty studies and orbits below the surface.
-- **2027-01-01:** solar arrays resized for sunlight at the Moon, Mars orbit insertion removed, Earth terminals resized, and the baseline's user radius cut from 500 km to 50 km.
 - **2026-12-31, config checks:** time steps as long as the run, negative losses, a missing `bus`, missing payload keys, and repeated designs all stop at load now.
+- **2027-01-01:** solar arrays resized for sunlight at the Moon, Mars orbit insertion removed, Earth terminals resized, and the baseline's user radius cut from 500 km to 50 km.
+- **2027-01-01:** Mars wording in the comments of `presets.py`, `throughput.py`, `cost.py` and `constellation.py` replaced with lunar equivalents, except where it records where a value came from, and results from before the refactor deleted.
 
 ### Scrapped TODOs: superseded by the ephemeris catalogue
 
@@ -744,7 +751,7 @@ Nothing here needs work. Trim this part once the refactor is done; agents and do
 | Update `migrate_isl_cache.py` | §4 item 7 | **Done:** script deleted |
 | Update the `plot/` ID-string parsers and retune the 17,031 km classifiers | §1 item 7, §4 item 7 | Read the CSV's `shell_<n>_*` columns; see "Fix before running sweeps" |
 | Retune the flat insertion and stationkeeping Δv in `cost.py` | §4 item 9 | Per-orbit manifest values. The rest of item 9 still stands |
-| Repair `widest_path_dte.py` and `plot_lagrange_geometry.py`, including the Moon radius used in Mars occultation checks | "Left from the Mars version" | **No longer scrapped (2027-01-01):** keep and expand; see "Relay paths to Earth" |
+| Repair `widest_path_dte.py` and `plot_lagrange_geometry.py`, including the Moon radius used in Mars occultation checks | "Left from the Mars version" | **No longer scrapped (2027-01-01):** refactor for lunar use; see "Relay paths to Earth" |
 | Full `CentralBody` object | §4 item 1 | Keep `constants.py`. Three-body and lunar-gravity dynamics go in a separate `orbit_gen/` directory that writes SPK files (§5) |
 
 **Not scrapped, and done on 2026-12-30:** §3 items 3 and 5–9, dust removal (§4 item 2), placeholder rate caps (§4 item 5), and Earth-visibility gating (§4 item 8).
@@ -756,13 +763,13 @@ Found in the original code. Fixed items are kept short, because other files cite
 1. Caches not keyed on the physics. *Fixed: temporary caches deleted; the ISL file is named by a hash of its inputs.* `GEOMETRY_VERSION` must still be bumped by hand.
 2. ISL file name omitted argument of periapsis and true anomaly. *Fixed by the same hash. `constellation_id` now covers them too.*
 3. No absolute epoch for coverage or ISL. *Fixed: `sim_settings.epoch` is used everywhere.*
-4. Radius and day length defined in several places. *Fixed: `constants.py` is the single source.* The `CentralBody` object is still §4 item 1.
+4. Radius and day length defined in several places. *Fixed: `constants.py` is the single source.* The `CentralBody` object is scrapped (§4 item 1).
 5. PNT axes fixed in inertial space. *Fixed: computed per user and timestep, including at a pole.*
 6. ISL capacity ignored the receiver, and terminal counts were not enforced. *Fixed.* **Open: ISLs have no range, pointing or slew limits.**
 7. Inclination and sites were measured from Earth's equator, not the Moon's. *Fixed: sites use SPICE `IAU_MOON`, and elements are measured in the lunar axes frozen at the epoch. Results barely moved, because the old code tilted orbits and sites together.*
 8. DTE geometry computed from the Moon's centre. *Fixed: each satellite has its own range, direction and occultation test.*
 9. DTE used a separate time grid. *Fixed: one shared grid.* **Open: no user-to-Earth metric has been built on it.**
-10. Environment gaps. *Fixed: `requirements.txt` lists the third-party imports, and poliastro is no longer used.* **Open: `run_awake.py` and `run_meliora_phases.bat` are Windows-only.**
+10. Environment gaps. *Fixed: `requirements.txt` lists the third-party imports, and poliastro is no longer used.* **Open: `run_awake.py` and `run_meliora_phases.bat` are Windows-only;** see "Keep-awake launcher".
 11. Mars artifact `.cache/coverage_states/`. *Removed 2026-12-31.*
 
 ### §4 item 1, finished
