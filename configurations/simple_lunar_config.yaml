@@ -65,6 +65,7 @@ orbits:
 #   true_anomalies_deg: [0, 90]             the same as angles
 #   fill: {method: even, sats: 4}           spreads them evenly in time along the orbit
 #   planes: [...]                           several planes where you choose each one, as below
+#   walker: {planes: 3, sats_per_plane: 5}  spreads planes around the pole; only above 150 km
 shells:
   - name: SHELL_1
     orbit: low_polar

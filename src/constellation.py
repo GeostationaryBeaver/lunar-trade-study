@@ -20,11 +20,13 @@ Satellites are placed in exactly one of these ways:
     fill                 {method: even, sats: 4, start_phase: 0}; spreads them along the orbit
     planes               a list of {raan_offset_deg, and one of the three above}. You choose each
                          plane. The offset is added to the orbit's RAAN
+    walker               {planes: 3, sats_per_plane: 5}; also spreads the planes around the Moon's
+                         pole. Only for orbits that stay above 150 km
 
 Modes:
     manual     one design
-    sweep      an orbit element, `orbit`, `spacecraft`, or a value in `fill` may be a list;
-               every combination is run
+    sweep      an orbit element, `orbit`, `spacecraft`, or a value in `fill` or `walker` may be a
+               list; every combination is run
     variants   named designs under `variants`, each with its own `shells`. Lists are
                expanded as in a sweep. `spacecraft_sweep` puts each listed type on every shell
 
@@ -43,7 +45,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Union
 
 import yaml
 
-from fill import FILL_METHODS
+from fill import FILL_METHODS, walker_layout
 from orbits import (
     WARN_PERIAPSIS_ALT_KM,
     Orbit,
@@ -72,8 +74,9 @@ _SPACECRAFT_KEYS = (
     "pnt_payload", "science_instruments",
 )
 _POSITION_KEYS = ("phases", "true_anomalies_deg", "fill")  # within one plane
-_LAYOUT_KEYS = (*_POSITION_KEYS, "planes")
+_LAYOUT_KEYS = (*_POSITION_KEYS, "planes", "walker")
 _FILL_KEYS = ("method", "sats", "start_phase")
+_WALKER_KEYS = ("planes", "sats_per_plane")
 _SHELL_KEYS = ("name", "orbit", "spacecraft", *_LAYOUT_KEYS)
 _OLD_SHELL_KEYS = {"altitude_km", "eccentricity", "inclination_deg", "sats_per_plane", "F", "spacecraft_id"}
 
@@ -376,7 +379,11 @@ def parse_shell(cfg: Dict[str, Any], orbit: Orbit) -> Shell:
     given = [k for k in _LAYOUT_KEYS if cfg.get(k) is not None]
     if len(given) != 1:
         raise ValueError(f"{where}: give exactly one of {list(_LAYOUT_KEYS)}, got {given}.")
-    if given[0] == "planes":
+    if given[0] == "walker":
+        check_keys(f"{where}, walker", cfg["walker"], _WALKER_KEYS)
+        counts = [_count(f"{where}, walker", cfg["walker"], k) for k in _WALKER_KEYS]
+        planes = [Plane(offset, phases) for offset, phases in walker_layout(orbit, *counts)]
+    elif given[0] == "planes":
         if not isinstance(cfg["planes"], list) or not cfg["planes"]:
             raise ValueError(f"{where}: planes must be a non-empty list.")
         planes = []
@@ -408,8 +415,9 @@ def _check_shells(shells: Any, where: str) -> None:
                 "under 'orbits' and refer to it by name; see configurations/simple_lunar_config.yaml."
             )
         check_keys(f"{where}, shell {sh.get('name')!r}", sh, _SHELL_KEYS)
-        if sh.get("fill") is not None and not isinstance(sh["fill"], dict):
-            raise ValueError(f"{where}, shell {sh.get('name')!r}: fill must be a mapping.")
+        for key in ("fill", "walker"):
+            if sh.get(key) is not None and not isinstance(sh[key], dict):
+                raise ValueError(f"{where}, shell {sh.get('name')!r}: {key} must be a mapping.")
         missing = [k for k in ("name", "orbit", "spacecraft") if sh.get(k) is None]
         if missing:
             raise ValueError(f"{where}, shell {sh.get('name')!r}: missing {missing}.")
@@ -432,8 +440,9 @@ def _orbit_options(cfg: Any) -> List[Any]:
 def _shell_options(sh: Dict[str, Any]) -> List[Dict[str, Any]]:
     """Every combination of one shell's list-valued fields."""
     out = _options(sh, ("orbit", "spacecraft"))
-    if sh.get("fill") is not None:
-        out = [{**option, "fill": value} for option in out for value in _options(sh["fill"], _FILL_KEYS)]
+    for key, allowed in (("fill", _FILL_KEYS), ("walker", _WALKER_KEYS)):
+        if sh.get(key) is not None:
+            out = [{**option, key: value} for option in out for value in _options(sh[key], allowed)]
     return out
 
 
@@ -551,7 +560,7 @@ def _load_designs(cfg: Dict[str, Any]) -> Union[Constellation, List[Constellatio
     if mode == "sweep":
         return list(designs)
     used = {name for sh in cfg["shells"] for name in (sh["orbit"] if isinstance(sh["orbit"], list) else [sh["orbit"]])}
-    places = [*cfg["shells"], *(sh["fill"] for sh in cfg["shells"] if sh.get("fill"))]
+    places = [*cfg["shells"], *(sh[k] for sh in cfg["shells"] for k in ("fill", "walker") if sh.get(k))]
     places += [*(orbits_cfg[n] for n in used if isinstance(orbits_cfg.get(n), dict))]
     lists = sorted({k for d in places for k, v in d.items() if isinstance(v, list) and not (d in cfg["shells"] and k in _LAYOUT_KEYS)})
     if lists:
