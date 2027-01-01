@@ -60,7 +60,7 @@ Run `for_agents/perf/bench.py check` after each step.
 #### Fix before running sweeps
 The earlier items here are fixed: labels, spacecraft columns, mixed ISL types, empty studies and orbits below the surface. Still open:
 
-- **`plot/` scripts misread new results without an error.** They parse the old `constellation_id` text. For example, `classify_archetypes.py` calls the baseline "Sync Only". `csv_to_variants.py` also writes the old config format. They should read the CSV's `shell_<n>_*` columns. Affected: `classify_archetypes.py`, `comms_trades.py`, `compare_deterministic_mc.py`, `csv_to_variants.py`, `dte_trades.py`, `mc_analysis.py`. Delete `fix_constellation_ids.py`, which only repairs old IDs.
+- **`plot/` must be refactored to read new results correctly. Saved for near the end of this repo's development (user's choice; §6, step 5).** Until then, don't use these scripts on new results: they misread them without an error. They parse the old `constellation_id` text. For example, `classify_archetypes.py` calls the baseline "Sync Only". `csv_to_variants.py` also writes the old config format. They should read the CSV's `shell_<n>_*` columns. Affected: `classify_archetypes.py`, `comms_trades.py`, `compare_deterministic_mc.py`, `csv_to_variants.py`, `dte_trades.py`, `mc_analysis.py`. Delete `fix_constellation_ids.py`, which only repairs old IDs.
 - **One rejected orbit stops a whole sweep** before anything runs.
 - **Order matters.** Reordering shells or satellites changes the label and the Monte Carlo failure draws, so the same design can score slightly differently.
 - **The same-place check covers only the epoch.** Satellites whose orbits cross later are not checked.
@@ -203,7 +203,7 @@ Difficulty is relative. Tiers are ordered easiest to hardest, and so are the ite
     - lunar-sized X/Ka DTE (0.5–1 m dish, a few watts to 10 W)
     - optical DTE patterned on LLCD (622 Mbps) and O2O (≤ 260 Mbps)
     - surface terminals at both ends of the class spectrum (see item 6)
-  - **Source the `max_rate_bps` caps.** They are placeholders, and four proximity presets have none (see "Known limitations that remain"). Real lunar terminals are modem-limited at tens of Mbps to about 1 Gbps. The caps matter because the inherited `DTE_PRESETS` are sized for Mars range: uncapped at 384,400 km, they give 1.7 to 135 Tbps.
+  - **Source the `max_rate_bps` caps.** They are placeholders, and four proximity presets have none (see "Known limitations that remain"). Real lunar terminals are modem-limited at tens of Mbps to about 1 Gbps. The caps matter because the inherited `DTE_PRESETS` are sized for Mars range: uncapped at 384,400 km, they give 1.7 to 135 Tbps. **Until they are sourced, don't rank designs by throughput.** Use the share of time above threshold instead.
   - **Adaptive modcod is required, not optional.** The free-space path loss swing between an LLO-to-surface link (≈ 100 km) and an NRHO-to-surface link (≈ 70,000 km) is about 57 dB. A single fixed Eb/N0 threshold cannot represent both, so use a rate-vs-margin table with the cap above.
   - **Add capacity sharing.** `network_performance.py` gives every user the full widest-path bottleneck. Nothing divides a relay's or edge's capacity among the users sharing it. With a base plus several rovers on one relay, the reported throughput is optimistic. A per-satellite TDMA/FDMA share is the simple fix; a max-flow over all users is the better one.
 - **Unknowns:**
@@ -383,6 +383,8 @@ Upgrades:
 
 #### 11. Frozen lunar orbits (**F**, interest #2)
 This item splits into two halves of very different difficulty.
+
+**Until one of them exists, don't compare frozen with unfrozen orbits.** The two-body model keeps every orbit fixed, so a frozen orbit scores no better than an unstable one. The comparison needs trajectories from the orbit generator (§5), plus their stationkeeping cost (item 9).
 
 **11a. High-altitude elliptical frozen orbits (ELFO, Moonlight / Queqiao-2-like): Tier 2 once item 7 exists.**
 - These are frozen mainly by **Earth's third-body effect** (Kozai-like e–ω coupling), not by mascons.
@@ -611,6 +613,7 @@ How the trade study uses it:
    - 6 + 12 (users and terrain);
    - 9 (cost/Δv).
 4. **Later:** 11b, 13, and 14(a–c), unless imaging is a judged requirement; if it is, pull 13 forward.
+5. **Near the end:** refactor `plot/` to read new results (see "Fix before running sweeps").
 
 ---
 
