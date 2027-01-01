@@ -224,6 +224,11 @@ class Constellation:
         label = "+".join(
             f"{sh.orbit.name}_{len(sh)}x{sh.spacecraft_id or 'none'}" for sh in self.shells
         )
+        return f"{label}-{hashlib.sha256(self.contents.encode('utf-8')).hexdigest()[:8]}"
+
+    @property
+    def contents(self) -> str:
+        """The whole design as text, without names. Equal text means the same satellites and payloads."""
         payloads = {sc.id: sc.meta for sc in self.spacecraft_catalog}
         design = [
             [
@@ -237,8 +242,7 @@ class Constellation:
             ]
             for sh in self.shells
         ]
-        text = json.dumps(design, sort_keys=True, default=str)
-        return f"{label}-{hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]}"
+        return json.dumps(design, sort_keys=True, default=str)
 
     def to_satellite_dicts(self) -> List[Dict[str, Any]]:
         out: List[Dict[str, Any]] = []
@@ -548,10 +552,48 @@ def _shell_options(sh: Dict[str, Any]) -> List[Dict[str, Any]]:
     return out
 
 
+def _settings(shells: Iterable[Dict[str, Any]], orbits: Dict[str, Any]) -> Dict[str, Any]:
+    """Every setting a sweep can vary, keyed by where it is in the config."""
+    out = {f"orbit {name!r}, {k}": v for name, cfg in orbits.items() for k, v in cfg.items()}
+    for sh in shells:
+        where = f"shell {sh['name']!r}"
+        out.update({f"{where}, {k}": sh[k] for k in ("orbit", "spacecraft")})
+        out.update({f"{where}, {key} {k}": v for key in ("fill", "walker") for k, v in (sh.get(key) or {}).items()})
+    return out
+
+
+def _check_repeat(
+    where: str, label: str, design: Constellation, chosen: Tuple[Any, Any], listed: Tuple[Any, Any], seen: Dict[str, Any]
+) -> None:
+    """Raise if `seen` already has this design, whatever its orbits and spacecraft are called."""
+    same_hash = seen.setdefault(label.rsplit("-", 1)[1], [])
+    # The short hash can match by chance in a large sweep, so compare the designs themselves
+    repeats = [s for s in same_hash if s[0].contents == design.contents]
+    same_hash.append((design, label, chosen))
+    if not repeats:
+        return
+    _, first_label, first_chosen = repeats[0]
+    old, new = _settings(*first_chosen), _settings(*chosen)
+    for k in [k for k in new if k.endswith(", orbit") and old[k] != new[k]]:
+        # Show the elements too: two swept orbits may overlap at only some values
+        old[k], new[k] = {old[k]: first_chosen[1][old[k]]}, {new[k]: chosen[1][new[k]]}
+    causes = [f"{k}: {old[k]!r} and {v!r} give the same design" for k, v in new.items() if k in old and old[k] != v]
+    causes = causes or [
+        f"{k} lists {next(x for x in v if v.count(x) > 1)!r} more than once"
+        for k, v in _settings(*listed).items() if isinstance(v, list) and any(v.count(x) > 1 for x in v)
+    ]
+    labels = repr(label) if label == first_label else f"{first_label!r} and {label!r} (only names differ)"
+    raise ValueError(f"{where} contains the same design twice: {labels}. {'; '.join(causes)}. Remove the repeated value.")
+
+
 def _designs(
-    shells_cfg: List[Dict[str, Any]], orbits_cfg: Dict[str, Any], catalog: List[Spacecraft]
+    shells_cfg: List[Dict[str, Any]], orbits_cfg: Dict[str, Any], catalog: List[Spacecraft], where: str, seen: Dict[str, Any]
 ) -> Iterator[Constellation]:
-    """Every combination of the list-valued fields. An orbit two shells share varies once."""
+    """
+    Every combination of the list-valued fields. An orbit two shells share varies once.
+
+    `seen` collects the designs so far, and a design already in it is an error.
+    """
     known = {sc.id for sc in catalog}
     shell_options = [_shell_options(sh) for sh in shells_cfg]
     for shells in product(*shell_options):
@@ -574,12 +616,14 @@ def _designs(
                 ],
                 spacecraft_catalog=list(catalog),
             )
-            _check_separate(design)
+            label = _check_separate(design)
+            listed = (shells_cfg, {name: orbits_cfg[name] for name in used})
+            _check_repeat(where, label, design, (shells, dict(zip(used, combo))), listed, seen)
             yield design
 
 
-def _check_separate(design: Constellation) -> None:
-    """Raise if two satellites start in the same place, even if described differently."""
+def _check_separate(design: Constellation) -> str:
+    """Raise if two satellites start in the same place, even if described differently. Returns the label."""
     seen: Dict[Any, str] = {}
     sats = design.to_satellite_dicts()
     kepler = [s for s in sats if s["orbit_type"] == "kepler"]
@@ -590,6 +634,7 @@ def _check_separate(design: Constellation) -> None:
         if place in seen:
             raise ValueError(f"Satellites {seen[place]!r} and {sat['name']!r} start in the same place.")
         seen[place] = sat["name"]
+    return sats[0]["constellation"]  # computing it again would slow large sweeps
 
 
 def _variant_designs(
@@ -602,9 +647,16 @@ def _variant_designs(
     sweep = cfg.get("spacecraft_sweep")
     if sweep == []:
         raise ValueError("spacecraft_sweep is an empty list, which would leave no designs to run.")
+    sweep_ids = [str(v) for v in sweep] if isinstance(sweep, list) else []
+    if any(isinstance(v, (list, dict)) for v in (sweep if isinstance(sweep, list) else [sweep])):
+        raise ValueError(f"spacecraft_sweep must be a list of single spacecraft ids, got {sweep!r}.")
+    repeated = sorted({v for v in sweep_ids if sweep_ids.count(v) > 1})
+    if repeated:
+        raise ValueError(f"spacecraft_sweep lists {repeated} more than once, which would run the same designs twice.")
     names = [str(v.get("name", "unnamed")) for v in variants if isinstance(v, dict)]
     if len(set(names)) != len(names):
         raise ValueError(f"Variant names must be unique, got {names}.")
+    owner: Dict[str, str] = {}  # which variant each finished name came from
     for var in variants:
         if not isinstance(var, dict):
             raise ValueError("Each variant must be a mapping.")
@@ -612,17 +664,22 @@ def _variant_designs(
         where = f"Variant {name!r}"
         check_keys(where, var, ("name", "shells"))
         shells = var.get("shells")
+        seen: Dict[str, Any] = {}  # per variant: two variants may describe the same design on purpose
         if sweep is None:
             _check_shells(shells, where)
             varies = any(isinstance(sh["spacecraft"], list) and len(sh["spacecraft"]) > 1 for sh in shells)
-            for c in _designs(shells, orbits_cfg, catalog):
+            for c in _designs(shells, orbits_cfg, catalog, where, seen):
                 suffix = "_" + "_".join(sh.spacecraft_id for sh in c.shells) if varies else ""
+                if owner.setdefault(name + suffix, name) != name:
+                    raise ValueError(f"Variants {owner[name + suffix]!r} and {name!r} both give a design named {name + suffix!r}. Rename one.")
                 yield Constellation(c.shells, c.spacecraft_catalog, name + suffix)
         else:
             for sc_id in sweep if isinstance(sweep, list) else [sweep]:
                 replaced = [{**sh, "spacecraft": sc_id} if isinstance(sh, dict) else sh for sh in shells or []]
                 _check_shells(replaced, where)
-                for c in _designs(replaced, orbits_cfg, catalog):
+                if owner.setdefault(f"{name}_{sc_id}", name) != name:
+                    raise ValueError(f"Variants {owner[f'{name}_{sc_id}']!r} and {name!r} both give a design named '{name}_{sc_id}'. Rename one.")
+                for c in _designs(replaced, orbits_cfg, catalog, where, seen):
                     yield Constellation(c.shells, c.spacecraft_catalog, f"{name}_{sc_id}")
 
 
@@ -689,7 +746,7 @@ def _load_designs(cfg: Dict[str, Any]) -> Union[Constellation, List[Constellatio
 
     if mode == "variants":
         return list(_variant_designs(cfg, orbits_cfg, catalog))
-    designs = _designs(cfg["shells"], orbits_cfg, catalog)
+    designs = _designs(cfg["shells"], orbits_cfg, catalog, "The sweep", {})
     if mode == "sweep":
         return list(designs)
     used = {name for sh in cfg["shells"] for name in (sh["orbit"] if isinstance(sh["orbit"], list) else [sh["orbit"]])}
