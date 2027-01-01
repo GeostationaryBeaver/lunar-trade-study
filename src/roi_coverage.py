@@ -110,7 +110,14 @@ class CoverageConfig:
         missing = sorted(k for k in req if sim.get(k) is None)
         if missing:
             raise ValueError(f"Missing required sim_settings keys: {missing}")
-        return cls(**{k: sim[k] for k in req})
+        cfg = cls(**{k: sim[k] for k in req})
+        if cfg.n_steps < 2:
+            raise ValueError(
+                f"sim_settings.step_s ({float(cfg.step_s):.10g} s) must be shorter than the run "
+                f"({cfg.duration_s:.10g} s), or only one instant is checked. Reduce step_s or "
+                "raise sim_settings.duration_lunar_days."
+            )
+        return cfg
 
     @property
     def duration_s(self) -> float:
