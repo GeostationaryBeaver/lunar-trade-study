@@ -1,6 +1,6 @@
 # Agent Summary: Lunar Trade Study
 
-The entry point for coding agents. These documents describe the **uncommitted working tree on top of `c9795ad`**, branch `chore/invasive-refactor`, 2026-12-31. `git status` and `git diff HEAD` show those changes. If `git log c9795ad..HEAD` lists commits, check whether they are these changes or newer ones.
+The entry point for coding agents. The code described here is current through commit `22a617b` on `chore/invasive-refactor` (2026-12-31). If `git log 22a617b..HEAD -- src` shows newer commits, check them first.
 
 ## Start here
 
@@ -181,7 +181,7 @@ Planes are never spread unless the config asks for `walker`. A shell is spherica
 
 ### 4.6 Baseline to compare against
 
-`simple_lunar_config.yaml`: 15 satellites in 3 planes at about 500 km (e = 0.001), 85° inclination, 1 lunar day at 200 s, no Monte Carlo. Rerun on 2026-12-31. The uncommitted changes did not move these numbers.
+`simple_lunar_config.yaml`: 15 satellites in 3 planes at about 500 km (e = 0.001), 85° inclination, 1 lunar day at 200 s, no Monte Carlo. Rerun on 2026-12-31. None of the commits in `c9795ad..22a617b` moved these numbers.
 
 | Metric | P50 | Share meeting threshold |
 |---|---|---|
@@ -194,7 +194,7 @@ Wet mass is 4,711 kg and launches are 0.43. `DECISIONS.md` "How the baseline mov
 
 ### 4.7 What the December refactor changed
 
-**Uncommitted, on top of `c9795ad`:**
+**Arbitrary orbits and held ISLs,** `c9795ad..22a617b`:
 
 - **Config format.** Named `orbits`, and `shells` that place satellites on them. The Walker-style shells format is gone.
 - **Orbit types** can be added without changing the rest of `src/`.
@@ -202,7 +202,7 @@ Wet mass is 4,711 kg and launches are 0.43. `DECISIONS.md` "How the baseline mov
 - **Output.** `constellation_id` covers the whole design, and the CSV describes every shell.
 - **ISLs** are held until one is lost, instead of being chosen again at every step.
 
-**Committed,** `1c3bfc3..81a286e`. Reasons and evidence for both are in `DECISIONS.md`.
+**Geometry and link model,** `1c3bfc3..81a286e`. Reasons and evidence for both are in `DECISIONS.md`.
 
 - **One propagator.** `ephemeris.get_states` replaced three poliastro loops, `orbit_utils.py` and both temporary state caches.
 - **One epoch and time grid,** set in `sim_settings`.
@@ -214,13 +214,13 @@ Wet mass is 4,711 kg and launches are 0.43. `DECISIONS.md` "How the baseline mov
 - **Errors stop the run** instead of scoring 0%.
 - **Removed:** the Mars dust model, `migrate_isl_cache.py` and `plot/dust_comparison.py`.
 
-Independent checks found no wrong numbers in orbit states, sites, DTE, PNT, links, routing or Monte Carlo. The checks in `for_agents/` also pass on the uncommitted tree. They did not cover the cost and power formulas, `plot/`, Windows, or whether two-body orbits are good enough.
+Independent checks found no wrong numbers in orbit states, sites, DTE, PNT, links, routing or Monte Carlo. The checks in `for_agents/` also pass on the current code. They did not cover the cost and power formulas, `plot/`, Windows, or whether two-body orbits are good enough.
 
 ---
 
 ## 5. Leftovers from the Mars version
 
-Open bugs and limitations are in `TODOS.md`. These are easy to miss:
+Open bugs and limitations are in `TODOS.md`, under "Known bugs" and "Known limitations that remain". These are easy to miss:
 
 - **`presets.py`:** the dry-mass regression, a 5 dB "atmospheric" term in the `optical` proximity preset, and Mars-range comments.
 - **`cost.py`:** orbit insertion Δv and launch limits to Mars transfer.
@@ -244,7 +244,7 @@ Open bugs and limitations are in `TODOS.md`. These are easy to miss:
 
 Other files cite these section and item numbers, so don't renumber them.
 
-**Suggested next step:** once the user has reviewed the uncommitted changes, the speed work. Fix the `plot/` scripts before plotting a sweep. Then add an SPK orbit type (§4 item 7).
+**Suggested next step:** ask the user. The main candidates are an SPK orbit type with the first `orbit_gen/` trajectory (§4 item 7, §5), the planned benchmarks, "Known bugs", and the speed work. The `plot/` refactor is saved for near the end.
 
 ---
 
@@ -268,6 +268,6 @@ Other files cite these section and item numbers, so don't renumber them.
 - **2026-12-22 to 12-29, bare-bones conversion** (`b7ac7ac..1c3bfc3`). Mars constants, SPICE lookups and time keys became lunar. `coverage.py` became `roi_coverage.py`, because its name shadowed a package numba looks for. The `ka_lunar_dte` preset and the lunar config were added. Mars results and generated plots were deleted, and the original configs moved to `meliora-reference/`.
 - **2026-12-30 to 12-31, refactor** (`1c3bfc3..81a286e`). See §4.7.
 - **2026-12-31, `for_agents/` added** (`a66c904`), documents reorganized (`da3faa9`), and the Moon's GM switched to NAIF's value (`3ad20d6`).
-- **2026-12-31, arbitrary orbits and held ISLs** (uncommitted, on top of `c9795ad`). See §4.7.
+- **2026-12-31, arbitrary orbits and held ISLs** (`c9795ad..22a617b`). See §4.7.
 
 **Old results still in the repo.** `results/main_runs/trade_study_results_simple_lunar_config_20261229_013430.csv` and `results/basic_conversion.png` predate the refactor. They show u2u near 38 Gbps, PNT 56.9 m and 4,365 kg. Don't compare new runs with them; use §4.6.

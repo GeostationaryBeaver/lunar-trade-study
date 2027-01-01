@@ -1,6 +1,6 @@
 # Decisions from the lunar refactor (2026-12-29 to 2026-12-31)
 
-These cover commits `1c3bfc3..c9795ad` and the uncommitted changes on top of them. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
+These cover commits `1c3bfc3..22a617b`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
 
 ## Open: do not treat as decided
 
@@ -152,7 +152,7 @@ A held link that still works is given up only if that leaves fewer separate grou
 | `765a88b` rate caps | 1,000 | 1,000 | 508.61 | 51.11 | 4,365 | 0.41 |
 | `018e384` 1 to 3 ISL terminals | 1,000 | 1,000 | 508.61 | 51.11 | 4,711 | 0.43 |
 | NAIF's Moon GM (12-31) | 1,000 | 1,000 | 508.61 | 51.09 | 4,711 | 0.43 |
-| Uncommitted: new config format, held ISLs (12-31) | 1,000 | 1,000 | 508.61 | 51.09 | 4,711 | 0.43 |
+| `22a617b` new config format, held ISLs | 1,000 | 1,000 | 508.61 | 51.09 | 4,711 | 0.43 |
 
 The shares above threshold barely moved: u2u 89.7% to 89.6%, u2d 94.8%, DTE 100%, PNT 0%.
 
