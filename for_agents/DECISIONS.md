@@ -128,6 +128,7 @@ A held link that still works is given up only if that leaves fewer separate grou
 
 | Decision | Reason | Evidence | Who, when |
 |---|---|---|---|
+| The `optical` surface link has no atmospheric loss | It was 5 dB, inherited from Mars. The Moon has no atmosphere | `PROXIMITY_PRESETS` in `presets.py` | User, 2027-01-01 |
 | Solar arrays are resized for sunlight at the Moon. Only the array share of the dry-mass slope changes | A stand-in until preset buses exist. The inherited fit has arrays sized for Mars, where sunlight is about 2.3 times weaker | 30 W/kg at 1 AU, from NASA's small-spacecraft report. The slope goes from 547 to about 503 kg per kW. The rest of the fit is still to Mars orbiters | User asked for it; agent chose the method and 30 W/kg, 2027-01-01 |
 | Every satellite carries 150 m/s, and lunar orbit insertion is not modelled | Insertion and cost calculations are later work. Buses will have their own Δv | `DELTA_V_M_S` in `cost.py`. Masses are too low for a satellite that performs its own insertion | User, 2027-01-01 |
 | Earth terminals are sized for the Earth–Moon distance. **Placeholders** | The old ones were sized for Mars, and gave Tbps at the Moon without the cap | `ka_band` is LRO-class: 40 W is from eoPortal, the 0.75 m dish and 18 m ground antenna are not. `optical` is LLCD-class, with losses set to match its 622 Mbps | User asked for it; agent chose the numbers, 2027-01-01 |

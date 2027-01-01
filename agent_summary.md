@@ -243,7 +243,7 @@ Commits `9cbf44a..3a5c6ed`:
 
 The full list is in `TODOS.md`, "Left from the Mars version". Bugs and limitations are under "Known bugs" and "Known limitations that remain". These are easy to miss:
 
-- **`presets.py`:** surface links sized from Mars relay studies, a 5 dB "atmospheric" term in the `optical` proximity preset, inherited PNT errors, and a dry-mass fit to Mars orbiters with only its arrays resized.
+- **`presets.py`:** surface links sized from Mars relay studies, inherited PNT errors, and a dry-mass fit to Mars orbiters with only its arrays resized.
 - **`cost.py`:** the launch mass limit, which is for a Mars transfer. The baseline is limited by the volume limit, which has no source. Rockets are to be swept instead.
 - **`plot/`:** orbit classes keyed on 17,031 km in `classify_archetypes.py`, `dte_trades.py` and `compare_deterministic_mc.py`. These and several others also parse the old `constellation_id` text, so they misread new results; see `TODOS.md`, "Fix before running sweeps". `plot_lagrange_geometry.py` draws the Sun–Mars relay geometry. **Leave `plot/` alone until its refactor** near the end.
 

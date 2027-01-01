@@ -17,7 +17,7 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 | `ka_band` proximity link is sized from Mars relay studies at 19,500 km | `PROXIMITY_PRESETS` in `presets.py` | Yes | Lunar terminals with sourced rate caps (§4 item 5) |
 | PNT error values come from the Mars study | `PNT_PRESETS` in `presets.py` | Yes | Lunar error budget (§4 item 10b) |
 | Requirement values are inherited | `requirements/lunar.yaml` | Yes | See "Requirements" below |
-| `optical` proximity link has a 5 dB "atmospheric" loss and a laser sized for 17,000 km | `presets.py` | No | Remove the loss; resize (§4 item 5) |
+| `optical` proximity link has a laser sized for 17,000 km | `presets.py` | No | Resize (§4 item 5) |
 | No replacement for the removed dust model. A simple fixed loss margin is wanted, e.g. for dust settling on surface terminals. `prox_losses` already accepts a fixed dB value | The config | No | Choose a value |
 
 **These don't change results, but are still Mars code:**
@@ -278,6 +278,7 @@ Difficulty is relative. Tiers are ordered easiest to hardest, and so are the ite
   - **Source the `max_rate_bps` caps.** They are placeholders, and four proximity presets have none (see "Known limitations that remain"). Real lunar terminals are modem-limited at tens of Mbps to about 1 Gbps. The caps still set the rate on short surface links and on the `ka_band` Earth link, which would otherwise give about 9 Gbps at 384,400 km. **Until they are sourced, don't rank designs by throughput.** Use the share of time above threshold instead.
   - **Adaptive modcod is required, not optional.** The free-space path loss swing between an LLO-to-surface link (≈ 100 km) and an NRHO-to-surface link (≈ 70,000 km) is about 57 dB. A single fixed Eb/N0 threshold cannot represent both, so use a rate-vs-margin table with the cap above.
   - **Add capacity sharing.** `network_performance.py` gives every user the full widest-path bottleneck. Nothing divides a relay's or edge's capacity among the users sharing it. With a base plus several rovers on one relay, the reported throughput is optimistic. A per-satellite TDMA/FDMA share is the simple fix; a max-flow over all users is the better one.
+  - **Low priority, and may never be needed: Earth's atmosphere.** The `optical` surface link's 5 dB atmospheric loss was removed on 2027-01-01, because that link never leaves the Moon. If the study ever models Earth's atmosphere, e.g. on optical links to ground stations, a loss could be added back there.
 - **Unknowns:**
   - Baseline band(s). Your notes leave "which redundant RF band?" open (`Asael__Earth-Moon_Comms_Claude.md:173-176`; Ka was suggested because S and X are congested).
   - The realistic lunar optical ceiling. This is also an open question in your notes.
@@ -738,6 +739,7 @@ Nothing here needs work. Trim this part once the refactor is done; agents and do
 - **2027-01-01:** solar arrays resized for sunlight at the Moon, Mars orbit insertion removed, Earth terminals resized, and the baseline's user radius cut from 500 km to 50 km.
 - **2027-01-01:** Mars wording in the comments of `presets.py`, `throughput.py`, `cost.py` and `constellation.py` replaced with lunar equivalents, except where it records where a value came from, and results from before the refactor deleted.
 - **2027-01-01:** every limit moved into one requirements file, and results say whether a design passes each one.
+- **2027-01-01:** the Mars atmospheric loss removed from the `optical` surface link.
 
 ### Scrapped TODOs: superseded by the ephemeris catalogue
 

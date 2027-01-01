@@ -134,15 +134,13 @@ PROXIMITY_PRESETS = {
     # Ref: Giggenbach 2023 Section 5.2 - "optimized APD-RFE: 250 photons/bit @ 1550 nm"
     # Ref: Giggenbach 2023 Table 4 - APD-RFE300M measured 241 ppb @ 300 Mbps
     # Oversized for low lunar orbit: the 4 W laser was chosen for 17,000 km links at Mars.
-    # Performance: 360 Gbps @ 500 km, 40 Gbps @ 1,500 km, 18 Mbps @ 70,000 km. Uncapped.
-    # The derating still holds a 5 dB atmospheric loss, which the Moon doesn't have. Removing it
-    # is planned; see TODOS.md, "Left from the Mars version".
+    # Performance: 1.1 Tbps @ 500 km, 127 Gbps @ 1,500 km, 58 Mbps @ 70,000 km. Uncapped.
     "optical": LinkParams(
         wavelength_m=1.55e-6,  # 1550 nm C-band (Giggenbach Table 1, Section 5.2)
         tx_power_w=4.0,  # scaled up from OSIRISv2's 1W; see above
         tx_effective_aperture_m2=0.0039,  # 10cm dia @ 50% eff
         rx_effective_aperture_m2=0.0079,  # 15cm dia @ 45% eff
-        derating_factor_linear=17.8,  # 12.5 dB (Edwards 2016: 5 dB atmospheric + 7.5 dB margin)
+        derating_factor_linear=5.62,  # 7.5 dB margin (Edwards 2016), no atmospheric loss
         beams_per_terminal=1,
         photons_per_bit=250.0,  # Optimized APD (Giggenbach Section 5.2, Eq. 20)
     ),
