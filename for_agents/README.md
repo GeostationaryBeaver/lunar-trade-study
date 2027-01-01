@@ -1,6 +1,6 @@
 # for_agents: what earlier agents settled, and tools worth reusing
 
-Read `../agent_summary.md` (the code as it is) and `../TODOS.md` (what is left) first. This folder adds:
+Read [`../agent_summary.md`](../agent_summary.md) (the code as it is) and [`../TODOS.md`](../TODOS.md) (what is left) first. This folder adds:
 
 | Item | Use it when |
 |---|---|
@@ -22,7 +22,7 @@ From the repo root. Prefix each with `conda run -n Astro_SP python`. Times are f
 ```
 for_agents/geometry/check_geometry.py --random 40              # seconds
 for_agents/geometry/check_geometry.py --config configurations/simple_lunar_config.yaml
-for_agents/links/link_oracle.py
+for_agents/links/link_oracle.py                                # seconds
 for_agents/links/link_rules.py --terminals 3 2 1               # every timestep, no failures
 for_agents/links/link_rules.py --terminals 3 2 mix --draws 200 --every 100
 for_agents/links/link_rules.py --self-test
@@ -41,7 +41,7 @@ for_agents/perf/profile_stages.py --mc 3
 
 ## Speed, measured on the refactored code
 
-These replace the table in `TODOS.md`, which was measured before the refactor. Milliseconds at 15 / 40 satellites, 11,803 timesteps, Numba on 11 threads. A second run at 15 satellites was 5-30% faster, so treat these as approximate.
+Milliseconds at 15 / 40 satellites, 11,803 timesteps, Numba on 11 threads. A second run at 15 satellites was 5-30% faster, so treat these as approximate.
 
 | Hot spot | `src/` now | NumPy | Numba |
 |---|---|---|---|
@@ -52,8 +52,8 @@ These replace the table in `TODOS.md`, which was measured before the refactor. M
 | Routing | 388 / 726 | not tried | 4.2 / 19 |
 | PNT | 945 / 1938 | 9.5 / 18 | 0.3 / 0.5 |
 
-- **Whole Monte Carlo sample, geometry reused:** 6.53 s to 12 ms at 15 satellites (geometry once: 133 ms); 16.63 s to 54 ms at 40 (geometry once: 247 ms). The 8.2 ms in `TODOS.md` left out link selection.
-- **Order of work:** with 3 samples and a saved ISL file, visibility takes 41%, ISL capacity 20%, PNT 12%, link selection 7%, routing about 6%. Routing is not the priority.
+- **Whole Monte Carlo sample, geometry reused:** 6.53 s to 12 ms at 15 satellites (geometry once: 133 ms); 16.63 s to 54 ms at 40 (geometry once: 247 ms). A 2026-12-31 rerun at 15 satellites gave 5.78 s to 10.9 ms.
+- **Order of work:** with 3 samples and a saved ISL file, visibility takes 41%, ISL capacity 20%, PNT 12%, link selection 7%, routing about 6%. Routing is not the priority. `TODOS.md` "Next up" turns this into steps.
 - **Compile cost:** about 4 s for the first full evaluation in a process.
 - **Scarce terminals stay slow.** The repair step in link selection is still Python. At 40 satellites and 1,181 timesteps, a sample takes 7.6 s with 1 terminal each, 0.45 s with 2. At 3 each, no timestep needed repair in the runs above. Compile the repair only if such designs are swept.
 - **Memory:** 80,025 timesteps at 40 satellites peak at 2.4 GB.

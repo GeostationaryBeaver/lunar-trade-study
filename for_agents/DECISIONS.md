@@ -1,6 +1,6 @@
 # Decisions from the lunar refactor (2026-12-29 to 2026-12-31)
 
-These cover commits `93a0cb3..81a286e`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
+These cover commits `1c3bfc3..81a286e`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
 
 ## Open: do not treat as decided
 
@@ -11,6 +11,8 @@ Under discussion with the user as of 2026-12-31. `TODOS.md` "Next up" has detail
 - The crash with more than 5 spacecraft types
 - Variants mode skipping designs that mix ISL types
 - What counts as an invalid design, including studies with no designs
+- Whether to set a minimum periapsis
+- The "Moon GM" row below
 
 ## Orbits
 
@@ -18,7 +20,7 @@ Under discussion with the user as of 2026-12-31. `TODOS.md` "Next up" has detail
 |---|---|---|---|
 | Halo, cycler and frozen orbits are generated offline as SPICE SPK files plus a manifest. The trade study only reads them, through `ephemeris.get_states` | One place to add an orbit source; no orbit design inside the sweep | `TODOS.md` "Scrapped TODOs" and §5 | User, 12-29 |
 | Kepler stays as the backend for tests and simple orbits | It is easy to check independently | `check_geometry.py` agrees to about 1e-7 km | Agent proposed, user approved the plan, 12-29 |
-| No `CentralBody` class | The Moon is the only body; gravity models belong in the generator | `TODOS.md` "Scrapped TODOs" | Agent proposed, user approved the plan, 12-29 |
+| Three-body and lunar-gravity dynamics will live in a separate `orbit_gen/` directory that writes SPK files. `src/` only reads states. No `CentralBody` class | That class would only have held the Moon's constants. Multi-body motion needs Earth, Moon and often Sun gravity together, which is the generator's job. `src/` may still need Earth's position for geometry, e.g. Earth blocking a cycler's link | `TODOS.md` §5 | User, 12-31. `orbit_gen/` is not built yet |
 | Moon GM is 4902.79981, poliastro's value, not DE440's 4902.800066 | Keeps results comparable with the original | The difference is about 0.09 km after one lunar day. Changing it breaks reference tests and needs a new `GEOMETRY_VERSION` | Agent, 12-30 |
 
 ## Time and frames
@@ -27,7 +29,7 @@ Under discussion with the user as of 2026-12-31. `TODOS.md` "Next up" has detail
 |---|---|---|---|
 | One grid for all modules: n = ceil(duration / step), t = `arange(n) * step` | `np.arange(0, n*step, step)` can return the wrong length | Wrong in 888 of 20,000 random cases. Use `ephemeris.time_grid` | Agent, 12-30 |
 | The element epoch is explicit | Otherwise a slice of the times would restart the orbits at its first instant | Pass `epoch_et` whenever `times_et` may be a slice | Agent, 12-30 |
-| Elements are measured in `IAU_MOON` axes frozen at the epoch | Orbits need non-rotating axes | Velocity gets the same constant rotation, with no ω × r term. The Moon's pole drifts 0.04° in 1 lunar day and 0.49° in 12 | Agent, 12-30 |
+| Elements are measured in `IAU_MOON` axes frozen at the epoch | Orbits need non-rotating axes | Velocity gets the same constant rotation, with no ω × r term. The Moon's pole moves 0.04° in 1 lunar day and 0.49° in 12. That is real motion, not a bug: the axis, tilted about 1.5° from the ecliptic pole, circles it every 18.6 years. Sites follow the moving pole; only the element axes are frozen | Agent, 12-30; explained to the user 12-31 |
 | Site velocity comes from SPICE `sxform` | Includes the full rotation of the Moon-fixed frame | Range rate matches the oracle | Agent, 12-30 |
 | Earth's direction uses `LT+S` | Gives Earth's apparent position | Same in `geometry/oracle.py` | Agent, 12-30 |
 
@@ -78,12 +80,12 @@ Share of timesteps in which the network splits, for the 15-satellite baseline wi
 | Evaluation errors stop the run; finished rows are kept | Errors used to score 0%, which looks like a bad design | `2855917` | Agent, 12-30 |
 | NumPy by default; Numba for routing and link selection. Not yet implemented | NumPy is enough for most steps; those two loop over graphs | Timings in `README.md` | Agent recommendation, 12-30 |
 | Reuse geometry across Monte Carlo samples. Not yet implemented | Failures don't move satellites | `perf/bench.py mc` | Agent recommendation, 12-30 |
-| No maximum spanning tree for routing | It needs equal capacity in both directions | 2,276 wrong values in a 15-satellite test | Agent, 12-30 |
+| No maximum spanning tree for routing | It only finds the best routes if every link is equally fast both ways. Example, forward/backward: A–B 10/1, B–C 10/1, A–C 2/2. A→C is best through B (10), but C→A is best direct (2), and any tree drops one of the three links. Choosing *which links exist* is a separate step and may use a tree | 2,276 wrong values in a 15-satellite test | Agent, 12-30; explained to the user 12-31 |
 | No GPU | PyTorch on the Mac GPU was slower than Numba | 267 ms against 36 ms, pre-refactor test | Agent, 12-30 |
 
 ## Traps
 
-- **Orbits below the surface are accepted.** `altitude_km` is semi-major axis minus the Moon's radius, so 500 km with e = 0.7 has a perilune radius of 671 km, inside the Moon. `check_geometry.py` warns about this; `src/` does not. It is not in `TODOS.md`.
+- **Orbits below the surface are accepted.** `altitude_km` is semi-major axis minus the Moon's radius, so 500 km with e = 0.7 has a perilune radius of 671 km, inside the Moon. `check_geometry.py` warns about this; `src/` does not. See `TODOS.md`, "Fix before running sweeps".
 - **Duty factors change average power only,** not mass or launches.
 
 ## How the baseline moved
