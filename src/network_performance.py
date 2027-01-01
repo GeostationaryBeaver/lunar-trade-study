@@ -57,6 +57,7 @@ from ephemeris import (
     GEOMETRY_VERSION,
     MOON_MU_KM3_S2,
     orbit_elements,
+    orbit_type,
     satellite_ids,
 )
 from power import CROSSLINK_TERMINALS_DEFAULT
@@ -121,7 +122,11 @@ def _isl_cache_key(sats_raw: List[Dict[str, Any]], cov_cfg: CoverageConfig) -> s
         "epoch": cov_cfg.epoch,
         "duration_lunar_days": float(cov_cfg.duration_lunar_days),
         "step_s": float(cov_cfg.step_s),
-        "sats": list(zip(satellite_ids(sats_raw), map(orbit_elements, sats_raw))),
+        "sats": [
+            # Kepler states depend only on the elements. Other types give their own inputs.
+            [name, orbit_elements(s) if orbit_type(s) == "kepler" else [orbit_type(s), s["state_inputs"]]]
+            for name, s in zip(satellite_ids(sats_raw), sats_raw)
+        ],
     }
     return hashlib.sha256(json.dumps(content).encode("utf-8")).hexdigest()
 

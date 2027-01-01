@@ -22,7 +22,7 @@ from __future__ import annotations
 import math
 from datetime import date, datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import spiceypy as sp
@@ -246,9 +246,33 @@ def get_states(
     if epoch_et is None:
         epoch_et = float(times_et[0])
 
+    groups: Dict[str, List[int]] = {}
+    for j, sat in enumerate(sats):
+        groups.setdefault(orbit_type(sat), []).append(j)
+    r, v = np.empty((2, len(times_et), len(sats), 3))
+    for kind, columns in groups.items():
+        r[:, columns], v[:, columns] = STATE_SOURCES[kind]([sats[j] for j in columns], times_et, epoch_et)
+    return r, v
+
+
+def orbit_type(sat: Dict[str, Any]) -> str:
+    kind = sat.get("orbit_type", "kepler")
+    if kind not in STATE_SOURCES:
+        raise ValueError(f"No state source for orbit type {kind!r}. Available: {sorted(STATE_SOURCES)}.")
+    return kind
+
+
+def _kepler_source(
+    sats: Sequence[Dict[str, Any]], times_et: np.ndarray, epoch_et: float
+) -> Tuple[np.ndarray, np.ndarray]:
     r, v = _kepler_states(sats, times_et - epoch_et)
     rot = moon_fixed_to_j2000([epoch_et])[0][0]
     return r @ rot.T, v @ rot.T
+
+
+# One function per orbit type. Each takes (sats, times_et, epoch_et) and returns (r, v) as
+# get_states does. It must raise if it has no data for some of the times.
+STATE_SOURCES: Dict[str, Callable[..., Tuple[np.ndarray, np.ndarray]]] = {"kepler": _kepler_source}
 
 
 def _solve_kepler(M: np.ndarray, e: np.ndarray) -> np.ndarray:
