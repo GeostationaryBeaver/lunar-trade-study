@@ -28,6 +28,11 @@ import numpy as np
 from constants import MOON_RADIUS_KM
 from ephemeris import _solve_kepler
 
+# Periapsis limits, in km above the Moon's mean radius (1737.4 km). The highest lunar peaks
+# reach about 11 km, and LRO flew as low as about 20 km.
+MIN_PERIAPSIS_ALT_KM = 12.0  # lower orbits are rejected
+WARN_PERIAPSIS_ALT_KM = 20.0  # lower orbits run, but are flagged
+
 
 def check_keys(where: str, given: Iterable[str], allowed: Iterable[str]) -> None:
     """Raise if a config section has a key the code would otherwise ignore."""
@@ -84,6 +89,20 @@ class Orbit:
     def is_circular(self) -> bool:
         return self.periapsis_alt_km == self.apoapsis_alt_km
 
+    @property
+    def has_low_periapsis(self) -> bool:
+        """True if the orbit is allowed but passes close to the highest terrain."""
+        return self.periapsis_alt_km < WARN_PERIAPSIS_ALT_KM
+
+    def reject_if_too_low(self) -> None:
+        # Written so that a NaN altitude is rejected too
+        if not self.periapsis_alt_km >= MIN_PERIAPSIS_ALT_KM:
+            raise ValueError(
+                f"Orbit {self.name!r} {self.summary()} is rejected: its periapsis altitude is "
+                f"{self.periapsis_alt_km:,.1f} km, and lunar terrain needs at least "
+                f"{MIN_PERIAPSIS_ALT_KM:g} km."
+            )
+
 
 @dataclass(frozen=True)
 class KeplerOrbit(Orbit):
@@ -119,7 +138,7 @@ class KeplerOrbit(Orbit):
 
     @property
     def periapsis_alt_km(self) -> float:
-        # Rounded to 1 mm to hide floating-point error
+        # Rounded to 1 mm so that rounding error can't push an orbit across a limit
         return round(self.sma_km * (1.0 - self.ecc) - MOON_RADIUS_KM, 6)
 
     @property
@@ -170,7 +189,9 @@ def parse_orbit(name: str, cfg: Dict[str, Any]) -> Orbit:
     missing = [k for k in cls.required_keys if cfg.get(k) is None]
     if missing:
         raise ValueError(f"{where}: missing {missing}.")
-    return cls(name=str(name), **{k: v for k, v in cfg.items() if k != "type"})
+    orbit = cls(name=str(name), **{k: v for k, v in cfg.items() if k != "type"})
+    orbit.reject_if_too_low()
+    return orbit
 
 
 def wrap_phase(phase: float) -> float:

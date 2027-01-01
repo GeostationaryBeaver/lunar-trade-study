@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 import yaml
 
-from constellation import load_from_yaml_auto
+from constellation import load_from_yaml_auto, low_periapsis_warning
 from orbits import phase_to_true_anomaly, true_anomaly_to_phase
 from test_links import CONFIG
 
@@ -136,6 +136,29 @@ def test_label_depends_on_the_design_and_not_on_how_it_is_written(load):
     assert load(cfg)[0].identifier != base.identifier
 
 
+# ---------- periapsis limits ----------
+
+
+def _with_periapsis(alt_km, ecc):
+    cfg = config()
+    cfg["orbits"]["frozen"].update(ecc=ecc, sma_km=(1737.4 + alt_km) / (1 - ecc))
+    return cfg
+
+
+@pytest.mark.parametrize("ecc", [0.0, 0.3, 0.85])
+def test_periapsis_limits(load, capsys, ecc):
+    for alt in (-171.0, 11.99):
+        with pytest.raises(ValueError, match="'frozen'.*rejected"):
+            load(_with_periapsis(alt, ecc))
+    for alt, low in ((12.0, True), (19.99, True), (20.0, False), (100.0, False)):
+        capsys.readouterr()
+        (c,) = load(_with_periapsis(alt, ecc))
+        out = capsys.readouterr().out
+        assert c.has_low_periapsis is low
+        assert ("WARNING: LOW PERIAPSIS" in out and "frozen" in out) is low
+        assert bool(low_periapsis_warning([c])) is low
+
+
 # ---------- mistakes ----------
 
 
@@ -201,6 +224,16 @@ def test_labels_ignore_rounding_but_not_small_changes(load):
     assert label(argp_deg=-232.2) == label(argp_deg=127.8)
     assert len({label(), label(raan_deg=10.01), label(argp_deg=90.01), label(ecc=0.6001)}) == 4
     assert label(shell(phases=[0, 0.25])) != label(shell(phases=[0, 0.2501]))
+
+
+def test_low_orbits_are_flagged_wherever_they_are(load, capsys):
+    cfg = config(mode="sweep")
+    cfg["orbits"]["low"].update(sma_km=[2237.4, 1755.4, 1751.4])
+    cfg["shells"] = shell() + shell(name="B", orbit="low")
+    designs = load(cfg)
+    assert [c.has_low_periapsis for c in designs] == [False, True, True]
+    out = capsys.readouterr().out
+    assert out.count("low: periapsis altitude") == 1 and "14.0 km, the lowest of 2 versions" in out
 
 
 def test_a_nearly_circular_shell_is_not_spherical(load):

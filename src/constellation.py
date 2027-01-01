@@ -43,6 +43,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Union
 import yaml
 
 from orbits import (
+    WARN_PERIAPSIS_ALT_KM,
     Orbit,
     check_keys,
     parse_orbit,
@@ -130,6 +131,7 @@ class Shell:
             "spherical": self.is_spherical,
             "periapsis_alt_km": o.periapsis_alt_km,
             "apoapsis_alt_km": o.apoapsis_alt_km,
+            "low_periapsis": o.has_low_periapsis,
             "orbit_type": o.type,
             **o.summary(),
         }
@@ -230,6 +232,10 @@ class Constellation:
 
     def __len__(self) -> int:
         return sum(map(len, self.shells))
+
+    @property
+    def has_low_periapsis(self) -> bool:
+        return any(sh.orbit.has_low_periapsis for sh in self.shells)
 
 
 # ---------------------------- Config checks ----------------------------
@@ -465,8 +471,37 @@ def _variant_designs(
 def load_from_yaml_auto(
     path: Union[str, Path],
 ) -> Union[Constellation, List[Constellation]]:
-    """The design in a config file, or a list of them in sweep and variants modes."""
-    return _load_designs(load_yaml(path))
+    """
+    The design in a config file, or a list of them in sweep and variants modes.
+
+    Prints a warning that names every orbit with a low periapsis.
+    """
+    obj = _load_designs(load_yaml(path))
+    warning = low_periapsis_warning(obj if isinstance(obj, list) else [obj])
+    if warning:
+        print(warning)
+    return obj
+
+
+def low_periapsis_warning(designs: List[Constellation]) -> str:
+    """A banner naming each orbit below the warning altitude, or '' if there are none."""
+    low: Dict[str, set] = {}
+    for sh in (sh for c in designs for sh in c.shells if sh.orbit.has_low_periapsis):
+        low.setdefault(sh.orbit.name, set()).add(sh.orbit)
+    if not low:
+        return ""
+    line = "!" * 78
+    rows = []
+    for name, orbits in low.items():
+        worst = min(orbits, key=lambda o: o.periapsis_alt_km)
+        count = f", the lowest of {len(orbits)} versions" if len(orbits) > 1 else ""
+        rows.append(f"!!   {name}: periapsis altitude {worst.periapsis_alt_km:.1f} km{count} {worst.summary()}")
+    return "\n".join([
+        line,
+        f"!! WARNING: LOW PERIAPSIS, below {WARN_PERIAPSIS_ALT_KM:g} km. The highest lunar peaks reach about 11 km.",
+        *rows,
+        line,
+    ])
 
 
 def _load_designs(cfg: Dict[str, Any]) -> Union[Constellation, List[Constellation]]:
@@ -663,4 +698,5 @@ __all__ = [
     "load_yaml",
     "parse_shell",
     "load_from_yaml_auto",
+    "low_periapsis_warning",
 ]

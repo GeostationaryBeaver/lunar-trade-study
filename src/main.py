@@ -901,6 +901,8 @@ def main() -> None:
         print(f"    Satellites: {len(constel)}")
         for sh in constel.shells:
             print(f"    Shell {sh.name}: {len(sh)} x {sh.spacecraft_id}, {sh.shape}")
+            if sh.orbit.has_low_periapsis:
+                print(f"    !! WARNING: LOW PERIAPSIS in shell {sh.name}: {sh.orbit.periapsis_alt_km:.1f} km")
         print(f"    Running {mc.n_samples} MC samples...")
 
         try:
