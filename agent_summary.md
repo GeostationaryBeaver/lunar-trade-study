@@ -1,6 +1,6 @@
 # Agent Summary: Lunar Trade Study
 
-The entry point for coding agents. The code described here is current through commit `22a617b` on `chore/invasive-refactor` (2026-12-31). If `git log 22a617b..HEAD -- src` shows newer commits, check them first.
+The entry point for coding agents. The code described here is current through commit `6bc477d` on `chore/invasive-refactor` (2026-12-31). If `git log 6bc477d..HEAD -- src` shows newer commits, check them first.
 
 ## Start here
 
@@ -9,7 +9,7 @@ The entry point for coding agents. The code described here is current through co
 **Run and test,** from the repo root, in the conda env `Astro_SP`:
 
 ```
-conda run -n Astro_SP python -m pytest -q                                              # 321 tests, about 8 s
+conda run -n Astro_SP python -m pytest -q                                              # 482 tests, about 15 s
 conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml       # about 12 s, prints at the end
 ```
 
@@ -146,12 +146,12 @@ Planes are never spread unless the config asks for `walker`. A shell is spherica
 - `variants`: named designs, each with its own `shells`. Lists expand as in a sweep. `spacecraft_sweep` puts each listed type on every shell.
 
 **Other sections**
-- **`sim_settings`:** `epoch` (UTC), `duration_lunar_days`, `step_s`, `site_lat_deg`, `site_lon_deg_e`, `ROI` and `emin_deg` are required. Losses and the two thresholds are optional.
+- **`sim_settings`:** `epoch` (UTC), `duration_lunar_days`, `step_s`, `site_lat_deg`, `site_lon_deg_e`, `ROI` and `emin_deg` are required. `step_s` must be shorter than the run. Losses and the two thresholds are optional. Losses are lists of dB values, 0 or more.
 - **`dte_settings`:** only `dte_throughput_threshold_mbps` is required. Time keys here raise an error.
 - **`monte_carlo`:** every key in the example is required, even when it is disabled. An enabled `dust` block raises an error.
-- **`spacecraft`:** each entry has an `id`, preset names and `crosslink_terminals`. That count limits ISLs as well as setting power; leaving it out means 1. **Leaving out a payload key means "no such payload",** with no warning.
+- **`spacecraft`:** each entry needs an `id`, a `bus` and all four payloads: `proximity_comms`, `crosslink_comms`, `dte_comms` and `pnt_payload`. Write `none` for a payload it does not have, and `bus: auto` to pick a bus from payload power. `crosslink_terminals` limits ISLs as well as setting power; leaving it out means 1.
 
-**Errors at load.** Unknown or repeated keys, unknown payload names, settings out of range, studies with no designs, and two satellites that start in the same place all stop the run.
+**Errors at load.** Unknown, missing or repeated keys, unknown payload or bus names, settings out of range, studies with no designs, the same design twice, and two satellites that start in the same place all stop the run. Two differently named variants may describe the same design.
 
 ### 4.4 Output and units
 
@@ -178,6 +178,7 @@ Planes are never spread unless the config asks for `walker`. A shell is spherica
 | `test_earth_relays.py` | Relays count only while they see Earth |
 | `test_reference.py` | Geometry against values computed without this repo |
 | `test_main.py` | `main.py` end to end, and the CSV columns |
+| `test_fix_*.py` | The five mistakes that now stop at load: time step, losses, bus, payloads and repeated designs |
 
 ### 4.6 Baseline to compare against
 

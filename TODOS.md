@@ -79,7 +79,7 @@ Run `for_agents/perf/bench.py check` after each step.
 
 The current baseline only shows whether a code change altered the results. It assumes a point-mass Moon, so higher-fidelity propagators will change its results for good reasons.
 
-1. **Software check.** Keep the current 15-satellite Kepler design, shortened to a week. Its expected results will need resetting once.
+1. **Software check.** Keep the current 15-satellite Kepler design, shortened to a week. Its expected results will need resetting once. Halve the time step once, to show that the results hold.
 2. **Physics checks,** for each new propagator, in this order:
    - *Extra forces off,* against the exact Kepler solution. This catches mistakes in the integrator, units, axes and time steps.
    - *All forces on,* against a trusted trajectory. This catches mistakes in the forces. LRO's SPICE files are a good candidate, because they come from tracking the real spacecraft. Use a stretch without engine burns, and agree an error limit first.
@@ -100,15 +100,17 @@ The earlier items here are fixed: labels, spacecraft columns, mixed ISL types, e
 #### Known bugs
 Each was reproduced on 2026-12-31 unless marked. None changes the baseline. `plot/` problems are under "Fix before running sweeps", and modelling gaps under "Known limitations that remain".
 
+**Fixed on 2026-12-31:** time steps as long as the run, negative losses, a missing `bus`, missing payload keys, and repeated designs all stop at load now.
+
 **These give misleading results without an error:**
-- **A time step longer than the run is accepted.** `step_s: 1e9` checks a single instant, and reported 100% user-to-user availability where the true figure was 89%.
-- **Negative losses act as gain.** `losses: [-20]` raised the DTE median from 463 to 1,000 Mbps. `prox_losses` and `isl_losses` are checked the same way.
-- **Leaving out `bus` picks one from payload power.** The baseline gets `small` instead of `XL`, and wet mass rises from 4,711 to 6,121 kg. Only one printed line says so.
-- **Leaving out a payload key means "none",** with no warning. Without `dte_comms`, the run finishes with a DTE rate of 0. Misspelled keys and unknown names do raise errors.
-- **Repeated sweep values give duplicate rows.** `raan_deg: [0, 360]` runs the same design twice, under one `constellation_id`. Repeated `spacecraft_sweep` ids do the same (not rerun).
+- **Some identical designs still count as different,** so a sweep can run them twice under different `constellation_id`s. Scores are not affected. Causes:
+  - the same satellites listed in another order
+  - circular orbits that split the same position differently between `argp_deg`, RAAN and phase
+  - `XL` against `xl`, `bus: auto` against the bus it picks, and a blank `crosslink_comms` against `none`
+- **Two designs in one variant can share a `config_name`** if spacecraft ids contain underscores, e.g. `A_B` with `C`, and `A` with `B_C`. Their `constellation_id`s differ. (Reported by a reviewer; not rerun.)
 
 **These fail or read badly:**
-- **Some malformed configs give a raw Python error.** A missing `prob_isl_failure` gives only `KeyError: 'prob_isl_failure'`.
+- **Some malformed configs give a raw Python error.** A missing `prob_isl_failure` gives only `KeyError: 'prob_isl_failure'`. Also reported by reviewers, not rerun: `step_s: [200]`, an orbit name given as a list inside a list, and absurdly large or small numbers.
 - **Extreme eccentricity can stop a run.** At e = 0.999999, Kepler's equation may not converge. Tests up to e = 0.9999 had no failures.
 - **Rounding at the periapsis limits.** Altitude is rounded to 1 mm on purpose, so 11.9999999 km is accepted. At 11.999999 km the orbit is rejected, but the message shows "12.0 km".
 - **Only the `main.py` and `prox_performance.py` CSVs flag a low periapsis.** The network, DTE and PNT CSVs don't. All of them print the warning.
@@ -122,6 +124,7 @@ Each was reproduced on 2026-12-31 unless marked. None changes the baseline. `plo
 
 ### Known limitations that remain (tracked elsewhere)
 
+- **Nothing checks that the time step is fine enough.** Loading only requires it to be shorter than the run. On the baseline, steps from 200 to 2,000 s agree (u2u 89.6%, PNT 51.1 m), 20,000 s gives 90.3% and 52.6 m, and 500,000 s gives 100% and 33.2 m. For a new design, halve the step and check that the results hold. Orbits with a fast, low periapsis may need a finer step, and a coarse step can miss short outages.
 - **Two-body orbits only.** No Earth third-body pull and no lunar gravity harmonics, so there are no halos, NRHOs or cyclers until SPKs can be read (§4 item 7, §5). Frozen orbits can be entered, but every two-body orbit stays fixed, so the model can't show their benefit or how sensitive low orbits are to their plane.
 - **Mars cost model (§4 item 9).** Δv, launch vehicle, and dry-mass regression; "launches" is relative only.
 - **Placeholder rate caps (§4 item 5).** 1 Gbps for Ka-band and optical DTE, 10 Gbps for optical ISLs, all without a source. In the baseline config every working path hits the 1 Gbps proximity cap, so throughput percentiles cannot rank designs; the percentages above threshold still can. `uhf_electra`, `x_band`, `x_band_compact` and `optical` proximity have no cap.

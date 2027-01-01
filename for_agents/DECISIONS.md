@@ -35,6 +35,7 @@ As of 2026-12-31. `TODOS.md` §7 lists the larger study decisions, such as figur
 | A shell with any eccentricity above 0 is called non-spherical, in docstrings, output and CSV | It has no single altitude, which matters when reading results | `Shell.is_spherical`. The baseline, at e = 0.001, is non-spherical | User, 12-31 |
 | `constellation_id` is a readable label plus a hash of the design. The CSV has columns for every shell and as many spacecraft types as needed | Designs that differed only in argument of periapsis or position used to share a label, and more than 5 types crashed the writer | `agent_summary.md` §4.4 | Agent, 12-31 |
 | Config mistakes, studies with no designs, and two satellites in one place stop the run | They used to score 0%, or finish with an empty CSV | `tests/test_constellation.py` | Agent, 12-31 |
+| Nothing about a design is guessed: every spacecraft states its bus and all four payloads, losses are 0 dB or more, and one study may not hold the same design twice. Two differently named variants may | Each of these used to change the scores, or repeat a row, without an error | `tests/test_fix_*.py` | User asked for the fixes; agent set the rules, 12-31 |
 
 ## Time and frames
 
