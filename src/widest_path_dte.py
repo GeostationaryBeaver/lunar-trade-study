@@ -66,6 +66,7 @@ HUB_B_LON_DEG = 220.0  # Hub B areostationary longitude
 MARS_RADIUS_KM = 3389.5  # Mars mean radius (km)
 
 SUN_EXCLUSION_DEG = 5.0
+MAX_RELAYS = 6  # most relays one route may use
 # Lagrange points are placed by rotating each planet +/-60 deg about the frame Z axis,
 # so Z must be the ecliptic pole (J2000 Z is Earth's equatorial pole).
 LAGRANGE_FRAME = "ECLIPJ2000"
@@ -240,6 +241,7 @@ def widest_path_rate_bps(
     available_hubs: list,
     available_relay: list,
     available_geo: list,
+    max_relays: int = MAX_RELAYS,
 ) -> tuple:
     """
     Find widest path from any available hub to any available GEO node.
@@ -249,6 +251,12 @@ def widest_path_rate_bps(
     available_hubs:  subset of HUB_NODES not failed and not occulted
     available_relay: subset of RELAY_NODES not failed
     available_geo:   subset of GEO_NODES not failed
+    max_relays:      most relays a route may use; 0 means direct only
+
+    Routes grow one hop at a time, so shorter ones are always looked at first. A route is
+    dropped if an earlier one from the same hub reached the same node at least as fast:
+    whatever follows, the earlier route does as well with no more relays. This only saves
+    time. It never changes the best rate or the route returned.
     """
     if not available_hubs or not available_geo:
         return 0.0, "none"
@@ -257,6 +265,7 @@ def widest_path_rate_bps(
     best_path = "none"
 
     for hub in available_hubs:
+        fastest_to = {hub: float("inf")}  # best rate found so far to each node
         queue = deque()
         queue.append((hub, frozenset([hub]), [hub], float("inf")))
         while queue:
@@ -268,13 +277,16 @@ def widest_path_rate_bps(
                 if path_rate > best_rate:
                     best_rate = path_rate
                     best_path = "->".join(path + [geo])
-            # Expand to unvisited available relay nodes (max 4 hops = 3 relay nodes)
-            if len(path) <= 4:
+            # Expand to unvisited available relay nodes. path holds the hub and the relays so far
+            if len(path) <= max_relays:
                 for nxt in available_relay:
                     if nxt not in visited:
                         r = rate_cache.get((node, nxt), 0.0)
                         if r > 0.0:
                             new_bottleneck = min(bottleneck, r)
+                            if new_bottleneck <= fastest_to.get(nxt, 0.0):
+                                continue
+                            fastest_to[nxt] = new_bottleneck
                             queue.append(
                                 (nxt, visited | {nxt}, path + [nxt], new_bottleneck)
                             )
