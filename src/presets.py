@@ -1,11 +1,11 @@
 # Central place for hardware presets used by all performance scripts.
 #
 # Sources and references:
-# - NASA DSOC: JPL Press Kit, demonstrated 267 Mbps @ 31M km, 25 Mbps @ 226M km
-# - MRO: JPL DESCANSO monograph (Taylor et al. 2006), 35W Ka-band TWTA, 3m HGA
-# - DSN 34m: 66% aperture efficiency at Ka-band (ScienceDirect)
+# - LRO and LLCD: eoPortal mission pages (Earth links; see DTE_PRESETS)
 # - Tesat LCT135: 1.8-5.6 Gbps @ 45-80k km, 135mm aperture, 1064nm
 # - Electra UHF: 390-450 MHz, up to 2 Mbps adaptive rate
+#
+# Rates quoted below are link-budget rates from throughput.py with no added losses.
 #
 from dataclasses import dataclass, field
 from typing import Optional
@@ -212,62 +212,58 @@ CROSSLINK_PRESETS = {
 
 
 # --- DTE (orbiter-Earth) ---
-# References:
-# - MRO: JPL DESCANSO monograph (Taylor et al. 2006), 35W Ka-band, 3m HGA
-#        Demonstrated 0.5-6 Mbps depending on Earth-Mars distance
-# - DSN 34m: 66% aperture efficiency, T_sys ~40K at Ka-band
-# - NASA DSOC: Biswas et al. 2017 (IEEE ICSOS), 4W laser, 22cm aperture
-#        Demonstrated 267 Mbps @ 31M km, 25 Mbps @ 140M km
-# - SNSPD sensitivity: Chang et al. 2024, ~2 photons/bit at high rates
+# Sized for the Earth-Moon distance: about 384,400 km on average, 406,700 km at most.
+# PLACEHOLDERS: the final numbers, and whether terminals are swept, are still to be decided
+# (see TODOS.md, "Earth terminals").
 #
-# Note: DTE uses DSN low-noise receivers (T_sys ~40K vs 470K for proximity)
+# References:
+# - LRO: 40 W Ka-band transmitter at 25.65 GHz (eoPortal). It sends 100 Mbps in
+#   a 300 MHz band, far below what this link budget allows.
+# - LLCD on LADEE: 0.5 W laser, 10.8 cm telescope, 1550 nm, four 40 cm ground telescopes,
+#   622 Mbps from lunar orbit (eoPortal)
+# - Chang et al. 2024: photon-counting receiver, ~2 photons/bit at high rates
 DTE_PRESETS = {
-    # Ka-band DTE (MRO-class to DSN 34m)
-    # Ref: MRO HGA 3m @ 50% eff, 35W Ka-band TWTA
-    # Performance: ~5 Mbps @ 225M km, calibrated with 4.8 dB derating
+    # Ka-band DTE (LRO-class to an 18 m ground station)
+    # The dish and ground antenna sizes are from general knowledge of LRO, not checked.
+    # Performance: about 9 Gbps of link budget at 384,400 km, so the cap below sets the rate.
     "ka_band": LinkParams(
-        wavelength_m=0.0094,  # 32 GHz Ka-band
-        tx_power_w=35.0,  # MRO Ka-band TWTA
-        tx_effective_aperture_m2=3.53,  # 3m @ 50% eff
-        rx_effective_aperture_m2=599.0,  # DSN 34m @ 66% eff
+        wavelength_m=0.01169,  # 25.65 GHz
+        tx_power_w=40.0,
+        tx_effective_aperture_m2=0.243,  # 0.75 m @ 55% eff
+        rx_effective_aperture_m2=152.7,  # 18 m @ 60% eff
         derating_factor_linear=3.0,  # ~5 dB implementation loss
         beams_per_terminal=1,
-        noise_temp_K=40.0,  # DSN low-noise Ka-band receiver
+        noise_temp_K=100.0,  # as ka_lunar_dte
         required_ebn0_db=3.0,
         max_rate_bps=PLACEHOLDER_MAX_RATE_KA_BPS,
     ),
-    # Optical DTE (DSOC-class)
-    # Ref: Biswas et al. 2017 (IEEE ICSOS) - 4W laser, 22cm aperture, 5.1m Hale Telescope
-    # Demonstrated: 267 Mbps @ 31M km, 25 Mbps @ 140M km, 8.3 Mbps @ 240M km
-    # Ref: Chang et al. 2024 - SNSPD receiver ~2 photons/bit at high data rates
-    # Model predicts ~2x higher than demonstrated due to ground receiver losses
+    # Optical DTE (LLCD-class)
+    # The aperture efficiencies are assumed. The derating is calibrated so this hardware gives
+    # LLCD's 622 Mbps at 384,400 km.
     "optical": LinkParams(
-        wavelength_m=1.55e-6,  # 1550 nm (DSOC standard)
-        tx_power_w=4.0,  # DSOC flight laser
-        tx_effective_aperture_m2=0.023,  # 22cm aperture @ 60% eff (pi*0.11^2*0.6)
-        rx_effective_aperture_m2=10.2,  # 5.1m Hale @ 50% eff (pi*2.55^2*0.5)
-        derating_factor_linear=1.2,  # ~0.8 dB atmospheric/pointing losses
+        wavelength_m=1.55e-6,
+        tx_power_w=0.5,
+        tx_effective_aperture_m2=0.0055,  # 10.8 cm @ 60% eff
+        rx_effective_aperture_m2=0.251,  # four 40 cm @ 50% eff
+        derating_factor_linear=12.2,  # calibrated to LLCD, see above
         beams_per_terminal=1,
-        photons_per_bit=2.0,  # SNSPD per Chang et al. 2024 (~1.5-3.4 @ high rates)
+        photons_per_bit=2.0,  # photon-counting receiver (Chang et al. 2024)
         max_rate_bps=PLACEHOLDER_MAX_RATE_OPTICAL_DTE_BPS,
     ),
-    # Optical DTE scaled for 100 Mbps at conjunction (worst-case 400M km)
-    # Same DSOC architecture with increased power to meet threshold at max distance
-    # Power scaling chosen over aperture (pointing penalty) or receiver (near quantum limit)
-    # 63W achieves ~125 Mbps @ 400M km (25% margin over 100 Mbps threshold)
+    # Optical DTE sized for 100 Mbps at the greatest Earth-Moon distance
+    # Same terminal as `optical`, with power set to give 125 Mbps (25% margin) at 406,700 km.
     "optical_100": LinkParams(
-        wavelength_m=1.55e-6,  # 1550 nm (DSOC standard)
-        tx_power_w=63.0,  # ~16x DSOC power for 100 Mbps @ conjunction with 25% margin
-        tx_effective_aperture_m2=0.023,  # 22cm aperture @ 60% eff (unchanged)
-        rx_effective_aperture_m2=10.2,  # 5.1m Hale @ 50% eff (unchanged)
-        derating_factor_linear=1.2,  # ~0.8 dB (unchanged)
+        wavelength_m=1.55e-6,
+        tx_power_w=0.113,
+        tx_effective_aperture_m2=0.0055,
+        rx_effective_aperture_m2=0.251,
+        derating_factor_linear=12.2,
         beams_per_terminal=1,
-        photons_per_bit=2.0,  # SNSPD (unchanged)
+        photons_per_bit=2.0,
         max_rate_bps=PLACEHOLDER_MAX_RATE_OPTICAL_DTE_BPS,
     ),
     # Lunar Ka-band DTE (small-sat class, sized for ~384,000 km Earth-Moon range)
-    # The deep-space presets above are calibrated to Mars range and give ~Tbps at the
-    # Moon, so this is a modest stand-in until terminals are sized from real requirements.
+    # A modest stand-in until terminals are sized from real requirements.
     # Assumptions (placeholder, not from a specific mission):
     #   - 26 GHz, within the LNIS/SFCG lunar Ka return band (~25.5-27 GHz)
     #   - 0.5 m spacecraft dish @ 55% eff, 5 W RF
