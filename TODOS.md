@@ -96,7 +96,29 @@ The earlier items here are fixed: labels, spacecraft columns, mixed ISL types, e
 - **The same-place check covers only the epoch.** Satellites whose orbits cross later are not checked.
 - **`fill` inside `planes` can't be swept.** Use one config per count, or `variants`.
 - **In variants mode, designs from an orbit sweep share one `config_name`.** Tell them apart by `constellation_id` or the shell columns.
-- **A payload key left out of a spacecraft means "none",** with no warning. Without `dte_comms`, for example, the run finishes with 0% DTE. Misspelled keys and unknown names do raise errors.
+
+#### Known bugs
+Each was reproduced on 2026-12-31 unless marked. None changes the baseline. `plot/` problems are under "Fix before running sweeps", and modelling gaps under "Known limitations that remain".
+
+**These give misleading results without an error:**
+- **A time step longer than the run is accepted.** `step_s: 1e9` checks a single instant, and reported 100% user-to-user availability where the true figure was 89%.
+- **Negative losses act as gain.** `losses: [-20]` raised the DTE median from 463 to 1,000 Mbps. `prox_losses` and `isl_losses` are checked the same way.
+- **Leaving out `bus` picks one from payload power.** The baseline gets `small` instead of `XL`, and wet mass rises from 4,711 to 6,121 kg. Only one printed line says so.
+- **Leaving out a payload key means "none",** with no warning. Without `dte_comms`, the run finishes with a DTE rate of 0. Misspelled keys and unknown names do raise errors.
+- **Repeated sweep values give duplicate rows.** `raan_deg: [0, 360]` runs the same design twice, under one `constellation_id`. Repeated `spacecraft_sweep` ids do the same (not rerun).
+
+**These fail or read badly:**
+- **Some malformed configs give a raw Python error.** A missing `prob_isl_failure` gives only `KeyError: 'prob_isl_failure'`.
+- **Extreme eccentricity can stop a run.** At e = 0.999999, Kepler's equation may not converge. Tests up to e = 0.9999 had no failures.
+- **Rounding at the periapsis limits.** Altitude is rounded to 1 mm on purpose, so 11.9999999 km is accepted. At 11.999999 km the orbit is rejected, but the message shows "12.0 km".
+- **Only the `main.py` and `prox_performance.py` CSVs flag a low periapsis.** The network, DTE and PNT CSVs don't. All of them print the warning.
+- **`main.py`'s runtime estimate is far too high:** 1.3 minutes for a 12 s run.
+
+**Slow, but correct:**
+- **ISL types that can't link to each other** never form one network, so links are chosen again at every step.
+- **One ISL terminal per satellite** makes link selection slow at 40 or more satellites (see "ISL link selection").
+
+**Code tidying:** `wrap_phase` is an unused import in `constellation.py`. The `Orbit.summary()` docstring says it feeds design labels, but they use `state_inputs`.
 
 ### Known limitations that remain (tracked elsewhere)
 
