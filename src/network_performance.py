@@ -23,7 +23,8 @@ At each timestep and for each source user:
   - Build a graph with:
       user  sats via proximity links
       sats  sats via ISL links, at most crosslink_terminals per satellite
-         (chosen to connect the network first, then for speed)
+         (held until one is lost; then chosen to connect the network
+         first, favouring links that stay in view longest)
 
   - For user-to-user: find widest path to any sat visible to destination user
   - For user-to-DTE: find widest path to any DTE-capable satellite that can
@@ -42,7 +43,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from itertools import product
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 import heapq
 
 import numpy as np
@@ -415,7 +416,7 @@ def _join_by_swap(
             for end in (bridge.i, bridge.j)
         ]
         drops = [{k for k in pair if k is not None} for pair in product(*options)]
-        # Give up the slowest links first.
+        # Give up the lowest-priority links first.
         drops.sort(key=lambda d: sorted(-rank[k] for k in d))
         for drop in drops:
             trial = [k for k in forest if k not in drop] + [bridge]
@@ -426,15 +427,72 @@ def _join_by_swap(
     return None
 
 
-def _select_isl_links(links: List[IslLink], terminals: List[int]) -> List[IslLink]:
+def _steps_visible(feasible: np.ndarray) -> np.ndarray:
+    """
+    How many steps each pair stays in view from each step on, counting that one.
+
+    feasible is (T, S, S); so is the result. 0 means not in view now.
+    """
+    left = np.zeros(feasible.shape, dtype=np.uint16)
+    run = np.zeros(feasible.shape[1:], dtype=np.uint16)
+    for t in range(len(feasible) - 1, -1, -1):
+        run = np.where(feasible[t], np.minimum(run, 65534) + 1, 0).astype(np.uint16)
+        left[t] = run
+    return left
+
+
+def _update_isl_links(
+    links: List[IslLink],
+    terminals: List[int],
+    held: Set[Tuple[int, int]],
+    steps_left: np.ndarray,
+) -> List[IslLink]:
+    """
+    The links to use at this step: keep until break, longest-lasting first.
+
+    Satellites hold the links they have. New ones are chosen only when a held link is lost,
+    or when the satellites that have terminals are not all connected. Held links then come
+    first, followed by those that will stay in view longest. A held link that still works is
+    given up only if that leaves fewer separate groups of satellites: connecting the network
+    matters more than avoiding a switch.
+
+    This stands in for an operator who plans passes ahead and avoids repointing. It was picked
+    over two similar rules because it changes links least and needs no regular orbital planes.
+    Repointing itself is still free here.
+
+    Args:
+        links: usable links at this step
+        terminals: working terminals per satellite. Must be 0 for a satellite whose ISL has
+            failed, or the network never counts as connected and links are chosen every step.
+        held: (i, j) of the links used at the previous step; empty at the start
+        steps_left: this step's row of _steps_visible
+    """
+    if held:
+        kept = [k for k in links if (k.i, k.j) in held]
+        label = _components(kept, len(terminals))
+        if len(kept) == len(held) and len({label[i] for i, n in enumerate(terminals) if n > 0}) == 1:
+            return kept
+
+    def priority(k: IslLink) -> tuple:
+        return ((k.i, k.j) not in held, -int(steps_left[k.i, k.j]), _link_priority(k))
+
+    return _select_isl_links(links, terminals, priority)
+
+
+def _select_isl_links(
+    links: List[IslLink],
+    terminals: List[int],
+    priority: Callable[[IslLink], tuple] = _link_priority,
+) -> List[IslLink]:
     """
     Choose which links to form when each satellite has few terminals.
 
-    A link uses one terminal at each end. Links are considered in _link_priority order:
+    A link uses one terminal at each end. Links are considered in order of `priority`, lowest
+    first, which is fastest first unless given:
 
       1. Connect: accept a link only if it joins two separate groups of satellites.
          If groups remain that some link could still join, try swapping links.
-      2. Strengthen: give the remaining free terminals to the fastest unused links.
+      2. Strengthen: give the remaining free terminals to the first unused links.
 
     A swap is accepted when it lowers the number of groups, not only when it adds a
     satellite to a group. It can therefore separate satellites that were joined. With
@@ -442,15 +500,14 @@ def _select_isl_links(links: List[IslLink], terminals: List[int]) -> List[IslLin
     joins 1-2; the swap drops that link for 2-3 and 0-1. Three groups become two, but
     1 and 2 can no longer reach each other.
 
-    Taking the fastest links alone would favour short links inside a cluster and could
-    leave clusters cut off from each other.
+    Taking links in order without step 1 could leave clusters cut off from each other.
 
     This is a heuristic. Finding a spanning tree with limited links per satellite is
     NP-hard in general, so a connected result is not guaranteed even where one exists.
     """
     ordered = sorted(
         (k for k in links if terminals[k.i] > 0 and terminals[k.j] > 0),
-        key=_link_priority,
+        key=priority,
     )
     forest = _fill_free_terminals([], ordered, terminals, only_joining=True)
     while (better := _join_by_swap(forest, ordered, terminals)) is not None:
@@ -666,10 +723,13 @@ def run_network_throughput_for_constellation(
     prox_params_by_sat = _link_params_for_sat(prox_mode_by_sat, PROXIMITY_PRESETS)
     cross_params_by_sat = _link_params_for_sat(cross_mode_by_sat, CROSSLINK_PRESETS)
 
-    # ISL terminals per satellite, and the link parameters of every usable pair
+    # Working ISL terminals per satellite, and the link parameters of every usable pair
     terminals_by_sat = _isl_terminals_by_sat(constel, raw_cfg)
-    isl_terminals = [terminals_by_sat.get(str(sid), 0) for sid in sat_ids_isl]
     isl_params = [cross_params_by_sat.get(str(sid)) for sid in sat_ids_isl]
+    isl_terminals = [
+        terminals_by_sat.get(str(sid), 0) if p is not None else 0
+        for sid, p in zip(sat_ids_isl, isl_params)
+    ]
     isl_pair_params: Dict[Tuple[int, int], Tuple[LinkParams, LinkParams]] = {}
     for i in range(S):
         for j in range(i + 1, S):
@@ -704,6 +764,8 @@ def run_network_throughput_for_constellation(
     # --- Step 4: Compute throughput samples ---
     user_to_user_samples: List[float] = []
     user_to_dte_samples: List[float] = []
+    steps_left = _steps_visible(feasible)
+    held: Set[Tuple[int, int]] = set()  # ISLs in use, carried from step to step
 
     for t_idx in range(T):
         # Build ISL adjacency for this timestep
@@ -711,7 +773,9 @@ def run_network_throughput_for_constellation(
         candidates = _candidate_isl_links(
             feasible[t_idx], range_km[t_idx], isl_pair_params, isl_losses_db
         )
-        for link in _select_isl_links(candidates, isl_terminals):
+        active = _update_isl_links(candidates, isl_terminals, held, steps_left[t_idx])
+        held = {(link.i, link.j) for link in active}
+        for link in active:
             isl_caps_by_sat.setdefault(link.i, []).append((link.j, link.cap_ij_bps))
             isl_caps_by_sat.setdefault(link.j, []).append((link.i, link.cap_ji_bps))
 
