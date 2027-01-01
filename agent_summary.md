@@ -233,15 +233,15 @@ Open bugs and limitations are in `TODOS.md`, under "Known bugs" and "Known limit
 
 | Section | Contents |
 |---|---|
-| Top | Clean-up, ISL follow-ups, scrapped work, **"Next up"** and known limitations |
+| Top | What is left from the Mars version, **"Next up"**, known bugs and known limitations |
 | §1 | Main conclusions of the original assessment |
 | §2 | What each layer still needs |
-| §3 | Defects found in the original code. Nearly all are fixed |
 | §4 | 14 ranked work items, with unknowns. Letters in the headings are interests: H halo, F frozen, G gravity, C comms, I imaging |
 | §5 | Specification for generating ephemeris files offline |
 | §6 | Dependencies and order |
 | §7 | Decisions the user still has to make |
 | §8 | Reference values, to verify before citing |
+| Bottom | "Completed and scrapped": finished work, scrapped work, §3 (defects in the original code, nearly all fixed) and §4 item 1. To be trimmed once the refactor is done |
 
 Other files cite these section and item numbers, so don't renumber them.
 
