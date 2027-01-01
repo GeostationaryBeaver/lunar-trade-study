@@ -18,6 +18,7 @@ results/pnt_runs
 results/isl_runs
 results/main_runs/
 results/prox_runs
+results/widest_path_runs
 plot/images/
 
 # SPICE kernels (keep mk/ text meta)
