@@ -35,7 +35,7 @@ def sat(alt=500.0, e=0.001, inc=85.0, raan=0.0, argp=0.0, nu=0.0, name="s0"):
 
 
 @pytest.mark.parametrize("ref", REFERENCE)
-def test_matches_stored_poliastro_states(ref):
+def test_matches_stored_spice_states(ref):
     r, v = _kepler_states([ref["sat"]], np.array([ref["t"]]))
     assert np.linalg.norm(r[0, 0] - ref["r"]) < 1e-3  # km
     assert np.linalg.norm(v[0, 0] - ref["v"]) < 1e-6  # km/s

@@ -12,7 +12,6 @@ Under discussion with the user as of 2026-12-31. `TODOS.md` "Next up" has detail
 - Variants mode skipping designs that mix ISL types
 - What counts as an invalid design, including studies with no designs
 - Whether to set a minimum periapsis
-- The "Moon GM" row below
 
 ## Orbits
 
@@ -21,7 +20,7 @@ Under discussion with the user as of 2026-12-31. `TODOS.md` "Next up" has detail
 | Halo, cycler and frozen orbits are generated offline as SPICE SPK files plus a manifest. The trade study only reads them, through `ephemeris.get_states` | One place to add an orbit source; no orbit design inside the sweep | `TODOS.md` "Scrapped TODOs" and §5 | User, 12-29 |
 | Kepler stays as the backend for tests and simple orbits | It is easy to check independently | `check_geometry.py` agrees to about 1e-7 km | Agent proposed, user approved the plan, 12-29 |
 | Three-body and lunar-gravity dynamics will live in a separate `orbit_gen/` directory that writes SPK files. `src/` only reads states. No `CentralBody` class | That class would only have held the Moon's constants. Multi-body motion needs Earth, Moon and often Sun gravity together, which is the generator's job. `src/` may still need Earth's position for geometry, e.g. Earth blocking a cycler's link | `TODOS.md` §5 | User, 12-31. `orbit_gen/` is not built yet |
-| Moon GM is 4902.79981, poliastro's value, not DE440's 4902.800066 | Keeps results comparable with the original | The difference is about 0.09 km after one lunar day. Changing it breaks reference tests and needs a new `GEOMETRY_VERSION` | Agent, 12-30 |
+| Moon GM is 4902.8001184575496 km³/s², `BODY301_GM` in NAIF's `gm_de440.tpc` | Matches the DE440 ephemeris that the generated orbits will use | Replaced poliastro's 4902.79981. Satellites move by at most 0.11 km over one lunar day. To change it, edit `ephemeris.py` and `oracle.py`, then run `geometry/make_reference.py --write`. Saved ISL files refresh themselves, because GM is part of their key | User, 12-31 |
 
 ## Time and frames
 
@@ -102,6 +101,7 @@ Share of timesteps in which the network splits, for the 15-satellite baseline wi
 | `e1407b4` DTE range per satellite | 37,756.36 | 55,126.23 | 508.61 | 51.11 | 4,365 | 0.41 |
 | `765a88b` rate caps | 1,000 | 1,000 | 508.61 | 51.11 | 4,365 | 0.41 |
 | `018e384` 1 to 3 ISL terminals | 1,000 | 1,000 | 508.61 | 51.11 | 4,711 | 0.43 |
+| NAIF's Moon GM (12-31) | 1,000 | 1,000 | 508.61 | 51.09 | 4,711 | 0.43 |
 
 The shares above threshold barely moved: u2u 89.7% to 89.6%, u2d 94.8%, DTE 100%, PNT 0%.
 

@@ -32,8 +32,8 @@ from constants import MOON_RADIUS_KM
 INERTIAL_FRAME = "J2000"
 MOON_FIXED_FRAME = "IAU_MOON"
 
-# Moon GM (km^3/s^2), the value poliastro 0.7.0 used for the original results.
-MOON_MU_KM3_S2 = 4902.79981
+# Moon GM (km^3/s^2): BODY301_GM in NAIF's gm_de440.tpc, to match the DE440 ephemeris.
+MOON_MU_KM3_S2 = 4902.8001184575496
 
 # Part of the persistent ISL cache key. Change it whenever the same inputs would
 # give different satellite states or ISL geometry.

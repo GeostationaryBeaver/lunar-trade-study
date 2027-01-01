@@ -110,7 +110,9 @@ def compare(label, sats, cfg, dte_emin_deg=0.0):
     clear_cut = np.abs(el - cfg.emin_deg) > 1e-6
     report("satellites visible to users (mismatches)", ((seen != (el >= cfg.emin_deg)) & clear_cut).sum(), 0)
     turn = (got[1] - az + 180) % 360 - 180
-    report("elevation (deg)", np.abs(got[0] - el)[seen], 1e-6)
+    report("elevation below 89.9 deg (deg)", np.abs(got[0] - el)[seen & (el < 89.9)], 1e-6)
+    # arcsin turns rounding of 1e-15 into about 3e-6 deg straight overhead, in both src/ and the oracle
+    report("elevation near overhead (deg)", np.abs(got[0] - el)[seen & (el >= 89.9)], 2e-5)
     report("azimuth below 89.9 deg elevation (deg)", np.abs(turn)[seen & (el < 89.9)], 1e-4)
     report("range (km)", np.abs(got[2] - rho)[seen], 1e-5)
     report("range rate (km/s)", np.abs(got[3] - rho_dot)[seen], 1e-8)

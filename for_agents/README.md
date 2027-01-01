@@ -7,6 +7,7 @@ Read [`../agent_summary.md`](../agent_summary.md) (the code as it is) and [`../T
 | [`DECISIONS.md`](DECISIONS.md) | Before changing a modelling choice. Gives each decision, its reason, its evidence, and what is still open |
 | [`geometry/check_geometry.py`](geometry/check_geometry.py) | After changing propagation, frames, visibility or PNT, or adding an orbit source such as SPK files. Compares `src/` with an independent model |
 | [`geometry/oracle.py`](geometry/oracle.py) | Library for the above. Imports nothing from `src/`; keep it that way. Includes an SPK writer |
+| [`geometry/make_reference.py`](geometry/make_reference.py) | After changing a constant or convention on purpose. Rebuilds the reference data in `tests/data/` from the oracle, never from `src/` |
 | [`links/link_rules.py`](links/link_rules.py) | Before changing how ISLs are chosen. Scores selection rules on splits, throughput and switching, with an exact solver for what is possible |
 | [`links/link_oracle.py`](links/link_oracle.py) | After rewriting link budgets, link selection or routing. Independent check on random mixed fleets |
 | [`perf/bench.py`](perf/bench.py) | Doing the speed work in `TODOS.md`. Checks and times the array kernels against `src/` |

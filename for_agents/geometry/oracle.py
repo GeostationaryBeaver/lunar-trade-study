@@ -13,7 +13,7 @@ import spiceypy as sp
 
 ROOT = Path(__file__).resolve().parents[2]
 R = 1737.4
-MU = 4902.79981  # poliastro 0.7.0's Moon GM, not DE440's 4902.800066
+MU = 4902.8001184575496  # BODY301_GM in NAIF's gm_de440.tpc
 LUNAR_DAY = 2_360_591.5
 NO_FIX_M = 1e6
 

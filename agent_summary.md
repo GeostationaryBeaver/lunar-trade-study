@@ -145,7 +145,7 @@ With `monte_carlo.enabled: false`, it runs one sample without failures.
 | u2u | 1,000 Mbps, set by the placeholder cap | 89.6% |
 | u2d | 1,000 Mbps, set by the placeholder cap | 94.8% |
 | DTE | 508.61 Mbps | 100.0% |
-| PNT | 51.11 m | 0.0% |
+| PNT | 51.09 m | 0.0% |
 
 Wet mass is 4,711 kg and launches are 0.43. `DECISIONS.md` "How the baseline moved" shows which commit changed what.
 
