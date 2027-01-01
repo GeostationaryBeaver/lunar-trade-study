@@ -1,5 +1,6 @@
 import numpy as np
 import pytest
+import yaml
 import spiceypy as sp
 
 from constants import LUNAR_DAY_SECONDS, MOON_RADIUS_KM
@@ -13,6 +14,7 @@ from roi_coverage import (
     roi_user_points,
     simulate_visible_ephemerides_roi,
 )
+from test_links import CONFIG
 
 EPOCH = "2024-01-01T00:00:00"
 
@@ -256,3 +258,15 @@ def test_a_weak_fix_never_reports_worse_than_no_fix():
     assert (s2d, s3d) == (1e6, 1e6)
     s2d, _, _ = _covariance_ENU([los(0, 0), los(np.degrees(1e-4), 0)], 10.0, 10.0)
     assert s2d == pytest.approx(10 * np.sqrt(2) / 1e-4, rel=1e-3)
+
+
+@pytest.mark.parametrize("km", [0.0, 50.0, 500.0])
+def test_user_radius_comes_from_the_config(tmp_path, km):
+    raw = yaml.safe_load(CONFIG.read_text())
+    raw["sim_settings"]["ROI"] = km
+    path = tmp_path / "c.yaml"
+    path.write_text(yaml.safe_dump(raw))
+    lat, lon = np.radians(roi_user_points(CoverageConfig.from_yaml(str(path)))).T
+    up = np.column_stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)])
+    chord = np.linalg.norm(up[1:] - up[0], axis=1)
+    np.testing.assert_allclose(2 * np.arcsin(chord / 2) * MOON_RADIUS_KM, km, atol=1e-6)

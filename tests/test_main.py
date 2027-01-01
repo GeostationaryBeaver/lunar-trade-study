@@ -40,12 +40,14 @@ FAILURES = dict(spacecraft=0.1, prox=0.15, isl=0.3, dte=0.3, pnt=0.15)
 def _config(dte_emin_deg=DTE_EMIN_DEG):
     cfg = yaml.safe_load(CONFIG.read_text())
     cfg["sim_settings"].update(
+        # The scene and times of the reference geometry, whatever the shipped config has
+        epoch="2024-01-01T00:00:00", site_lat_deg=-85.0, site_lon_deg_e=0.0, ROI=500.0, emin_deg=15.0,
         duration_lunar_days=2.3e6 / LUNAR_DAY_SECONDS, step_s=150000,
         prox_losses=[2.0, 1.0], isl_losses=[20.0, 12.0],
         local_throughput_threshold_mbps=100, positional_accuracy_threshold_m=30,
     )
     cfg["dte_settings"].update(
-        emin_deg=dte_emin_deg, losses=[3.0], dte_throughput_threshold_mbps=250
+        emin_deg=dte_emin_deg, selection_rule="best_link", losses=[3.0], dte_throughput_threshold_mbps=250
     )
     cfg["monte_carlo"].update(
         enabled=True, n_samples=5, random_seed=SEED,

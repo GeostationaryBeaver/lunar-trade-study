@@ -24,6 +24,10 @@ MISSING = object()
 def write(tmp_path, bus, **sim_settings):
     """The baseline with this bus; MISSING leaves the key out."""
     cfg = yaml.safe_load(CONFIG.read_text())
+    cfg["spacecraft"][0].update(  # these payloads set the power, and so the bus, that the tests expect
+        proximity_comms="ka_band", crosslink_comms="optical", crosslink_terminals=3,
+        dte_comms="ka_lunar_dte", pnt_payload="gnss_10m",
+    )
     cfg["sim_settings"].update(sim_settings)
     del cfg["spacecraft"][0]["bus"]
     if bus is not MISSING:

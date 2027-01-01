@@ -15,6 +15,7 @@ ORBIT = {"sma_km": 6540.0, "ecc": 0.6, "inc_deg": 56.0, "raan_deg": 10.0, "argp_
 
 def config(**changes):
     cfg = yaml.safe_load(CONFIG.read_text())
+    cfg["spacecraft"][0].update(crosslink_comms="optical", crosslink_terminals=3)  # tests expect or vary these
     cfg["orbits"] = {"frozen": dict(ORBIT), "low": {"sma_km": 2237.4, "ecc": 0, "inc_deg": 90}}
     cfg["shells"] = [{"name": "A", "orbit": "frozen", "spacecraft": "SAT_1", "phases": [0, 0.25]}]
     return {**cfg, **changes}

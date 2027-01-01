@@ -27,7 +27,7 @@ def write(tmp_path, **sim):
 
 @pytest.mark.parametrize("cli", CLIS)
 def test_every_cli_rejects_a_step_longer_than_the_run(monkeypatch, tmp_path, cli):
-    path = write(tmp_path, step_s=1e9)
+    path = write(tmp_path, duration_lunar_days=1.0, step_s=1e9)
     monkeypatch.setattr(sys, "argv", [cli, str(path)])
     with pytest.raises(ValueError) as error:
         importlib.import_module(cli).main()
