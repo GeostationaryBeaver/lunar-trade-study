@@ -58,7 +58,7 @@ from network_performance import (
     run_network_throughput_for_constellation,
 )
 from pnt_performance import PntMetrics, run_pnt_for_constellation
-from requirements import Requirements, load_requirements
+from requirements import METRICS, Requirements, Score, load_requirements, score
 from monte_carlo import (
     MonteCarloSettings,
     sample_failures_for_satellites,
@@ -105,6 +105,8 @@ class ConstellationResult:
 
     # Per-spacecraft budgets
     spacecraft_budgets: List[spacecraftBudget]
+
+    requirement_scores: List[Score]
 
     # === MC MODE FIELDS (P0/P50/P100 of % meeting threshold across samples) ===
     # Network: user-to-user relay
@@ -305,6 +307,9 @@ def run_monte_carlo_for_constellation(
     dte_pcts: List[float] = []
     pnt_pcts: List[float] = []
 
+    # Each module's results, for scoring against the requirements
+    outputs: Dict[str, list] = {"cost": [cost_summary], "network": [], "dte": [], "pnt": []}
+
     # Raw samples for flattening across MC (MC mode only)
     u2u_all_samples: List[np.ndarray] = []
     u2d_all_samples: List[np.ndarray] = []
@@ -347,6 +352,7 @@ def run_monte_carlo_for_constellation(
                     prox_losses_db=prox_losses_db,
                     isl_losses_db=isl_losses_db,
                 )
+                outputs["network"].append(net_metrics)
                 u2u_pcts.append(net_metrics.user_to_user_pct_ge_threshold)
                 u2d_pcts.append(net_metrics.user_to_dte_pct_ge_threshold)
                 # Collect raw samples for MC aggregation
@@ -378,6 +384,7 @@ def run_monte_carlo_for_constellation(
                     cov_cfg=cov_cfg,
                     dte_settings=dte_settings,
                 )
+                outputs["dte"].append(dte_metrics)
                 dte_pcts.append(dte_metrics.pct_time_ge_threshold)
                 # Collect raw samples for MC aggregation
                 if mc_enabled and dte_metrics.samples_mbps is not None:
@@ -402,6 +409,7 @@ def run_monte_carlo_for_constellation(
                     threshold_m=pnt_threshold_m,
                     n_workers="0",  # Serial for MC to avoid overhead
                 )
+                outputs["pnt"].append(pnt_metrics)
                 pnt_pcts.append(pnt_metrics.pct_time_meet_threshold)
                 # Collect raw samples for MC aggregation
                 if mc_enabled and pnt_metrics.sigma2d_samples_m is not None:
@@ -464,6 +472,10 @@ def run_monte_carlo_for_constellation(
         pnt_all_samples, threshold=pnt_threshold_m, higher_is_better=False
     )
 
+    used = {m for req in requirements.items if req.modelled for m in req.metrics}
+    values = {m: METRICS[m].values(outputs) for m in used}
+    requirement_scores = [score(req, values) for req in requirements.items]
+
     if mc_enabled:
         # MC mode: include both threshold percentages AND flattened raw metrics
         return ConstellationResult(
@@ -481,6 +493,7 @@ def run_monte_carlo_for_constellation(
             total_wet_mass_kg=cost_summary.total_wet_mass_kg,
             total_volume_m3=cost_summary.total_volume_m3,
             spacecraft_budgets=spacecraft_budgets,
+            requirement_scores=requirement_scores,
             # MC threshold percentage fields
             u2u_pct_p0=u2u_p0,
             u2u_pct_p50=u2u_p50,
@@ -530,6 +543,7 @@ def run_monte_carlo_for_constellation(
             total_wet_mass_kg=cost_summary.total_wet_mass_kg,
             total_volume_m3=cost_summary.total_volume_m3,
             spacecraft_budgets=spacecraft_budgets,
+            requirement_scores=requirement_scores,
             # Deterministic fields
             u2u_mbps_p5=det_u2u[0],
             u2u_mbps_p50=det_u2u[1],
@@ -553,7 +567,9 @@ def run_monte_carlo_for_constellation(
 # ---------------------------- CSV output ----------------------------
 
 
-def _get_fieldnames(mc_mode: bool, constellations: List[Constellation]) -> List[str]:
+def _get_fieldnames(
+    mc_mode: bool, constellations: List[Constellation], requirements: Requirements
+) -> List[str]:
     """CSV columns for a run: enough shell and spacecraft columns for its largest design."""
     fieldnames = [
         "config_name",
@@ -630,6 +646,11 @@ def _get_fieldnames(mc_mode: bool, constellations: List[Constellation]) -> List[
                 "pnt_pct_threshold",
             ]
         )
+
+    # Each requirement's score and status. The score is the % of samples that meet the limit, or
+    # the value itself for metrics that don't change with time.
+    for req in requirements.items:
+        fieldnames.extend([f"req_{req.id}_score", f"req_{req.id}_status"])
 
     # Add per-spacecraft columns
     max_types = max(len({sh.spacecraft_id for sh in c.shells}) for c in constellations)
@@ -732,6 +753,10 @@ def _result_to_row(r: ConstellationResult, constel: Constellation, mc_mode: bool
             }
         )
 
+    for s in r.requirement_scores:
+        row[f"req_{s.requirement.id}_score"] = "" if s.value is None else f"{s.value:.4f}"
+        row[f"req_{s.requirement.id}_status"] = s.status
+
     # Add per-spacecraft data
     for i, tb in enumerate(r.spacecraft_budgets):
         prefix = f"spacecraft_{i + 1}_"
@@ -754,11 +779,16 @@ class IncrementalCSVWriter:
     """Writes results incrementally to CSV, one row at a time."""
 
     def __init__(
-        self, out_dir: Path, config_stem: str, mc_mode: bool, constellations: List[Constellation]
+        self,
+        out_dir: Path,
+        config_stem: str,
+        mc_mode: bool,
+        constellations: List[Constellation],
+        requirements: Requirements,
     ):
         self.out_dir = out_dir
         self.mc_mode = mc_mode
-        self.fieldnames = _get_fieldnames(mc_mode, constellations)
+        self.fieldnames = _get_fieldnames(mc_mode, constellations, requirements)
 
         out_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -869,6 +899,7 @@ def main() -> None:
         config_stem=cfg_path.stem,
         mc_mode=original_mc_enabled,
         constellations=constellations,
+        requirements=requirements,
     )
 
     for idx, constel in enumerate(constellations):
@@ -983,6 +1014,12 @@ def main() -> None:
             print(
                 f"    PNT sigma_2D (m):      P5={result.pnt_m_p5:7.2f}  P50={result.pnt_m_p50:7.2f}  P95={result.pnt_m_p95:7.2f}  %<=thr={result.pnt_pct_threshold:5.1f}"
             )
+
+        print("\n    === Requirements ===")
+        for s in result.requirement_scores:
+            unit = s.requirement.unit if s.requirement.availability_pct is None else "% of the time"
+            got = "" if s.value is None else f"  ({s.value:,.4f} {unit})"
+            print(f"    {s.status.upper():<13} {s.requirement.text}{got}")
 
     elapsed = time.time() - start_time
     print(f"\n[main] Total runtime: {elapsed:.1f} seconds")

@@ -7,8 +7,8 @@ That file explains its own fields.
 To add a requirement on something src/ already calculates, edit only the YAML file. For
 something new, such as a science measurement:
   1. Add the entry with `not_yet_modelled: true`. Results report it as "not evaluated".
-  2. Once src/ calculates the metric, add it to METRICS and pass its values to the scoring
-     in main.py. Then remove the flag.
+  2. Once one of the results below holds the metric, add a line to METRICS and remove the flag.
+     A new kind of analysis also needs its results added to `outputs` in main.py.
 """
 
 from __future__ import annotations
@@ -18,6 +18,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
+
+import numpy as np
 
 from orbits import check_keys
 from yaml_loader import load_yaml
@@ -30,19 +32,30 @@ class Metric:
     unit: str
     limit: str  # 'at_least' if higher is better, 'at_most' if lower is better
     over_time: bool  # True: many values per design. False: one value per design
+    source: str  # which result holds it: network, dte, pnt or cost, then the field's name
+
+    def values(self, outputs: Dict[str, list]) -> Any:
+        """All samples, or one number, from each module's results (one result per Monte Carlo sample)."""
+        part, field = self.source.split(".")
+        found = [getattr(result, field) for result in outputs[part]]
+        if self.over_time:
+            return np.concatenate(found)
+        if len(found) != 1:
+            raise ValueError(f"{self.source} has {len(found)} values, but this metric needs one per design.")
+        return found[0]
 
 
 METRICS = {
-    "u2u_mbps": Metric("Mbps", "at_least", True),  # user to user
-    "u2d_mbps": Metric("Mbps", "at_least", True),  # user to a satellite that sees Earth
-    "dte_mbps": Metric("Mbps", "at_least", True),  # satellites to Earth
-    "pnt_m": Metric("m", "at_most", True),  # horizontal position error
-    "n_sats": Metric("satellites", "at_most", False),
-    "launches": Metric("launches", "at_most", False),
-    "total_dry_mass_kg": Metric("kg", "at_most", False),
-    "total_prop_mass_kg": Metric("kg", "at_most", False),
-    "total_wet_mass_kg": Metric("kg", "at_most", False),
-    "total_volume_m3": Metric("m3", "at_most", False),
+    "u2u_mbps": Metric("Mbps", "at_least", True, "network.user_to_user_samples_mbps"),  # user to user
+    "u2d_mbps": Metric("Mbps", "at_least", True, "network.user_to_dte_samples_mbps"),  # user to a satellite that sees Earth
+    "dte_mbps": Metric("Mbps", "at_least", True, "dte.samples_mbps"),  # satellites to Earth
+    "pnt_m": Metric("m", "at_most", True, "pnt.sigma2d_samples_m"),  # horizontal position error
+    "n_sats": Metric("satellites", "at_most", False, "cost.total_spacecraft"),
+    "launches": Metric("launches", "at_most", False, "cost.launches_required"),
+    "total_dry_mass_kg": Metric("kg", "at_most", False, "cost.total_dry_mass_kg"),
+    "total_prop_mass_kg": Metric("kg", "at_most", False, "cost.total_prop_mass_kg"),
+    "total_wet_mass_kg": Metric("kg", "at_most", False, "cost.total_wet_mass_kg"),
+    "total_volume_m3": Metric("m3", "at_most", False, "cost.total_volume_m3"),
 }
 # The result columns that existed before this file need a limit for each of these.
 CORE_METRICS = ("u2u_mbps", "u2d_mbps", "dte_mbps", "pnt_m")
@@ -71,6 +84,41 @@ class Requirement:
         often = "" if self.availability_pct is None else f", {self.availability_pct:g}% of the time"
         note = " (placeholder)" if self.placeholder else ""
         return f"{self.id} {self.name}: {self.limit.replace('_', ' ')} {self.value:g} {self.unit}{often}{note}"
+
+
+@dataclass(frozen=True)
+class Score:
+    """How a design does against one requirement."""
+
+    requirement: Requirement
+    value: Optional[float]  # None if not evaluated
+    status: str  # 'pass', 'fail' or 'not evaluated'
+
+
+def score(req: Requirement, values: Dict[str, Any]) -> Score:
+    """
+    Score one requirement.
+
+    values maps each metric to its samples over users, time steps and Monte Carlo samples,
+    or to one number for metrics that don't change with time. The score is the percentage of
+    samples that meet the limit, or that number. With several metrics the worst one counts.
+    """
+    if not req.modelled:
+        return Score(req, None, "not evaluated")
+    at_least = req.limit == "at_least"
+    if req.availability_pct is None:
+        numbers = [float(values[m]) for m in req.metrics]
+        worst = min(numbers) if at_least else max(numbers)
+        met = worst >= req.value if at_least else worst <= req.value
+    else:
+        shares = []
+        for m in req.metrics:
+            samples = np.asarray(values[m], dtype=float)
+            good = samples >= req.value if at_least else samples <= req.value
+            shares.append(100.0 * np.count_nonzero(good) / samples.size if samples.size else 0.0)
+        worst = min(shares)
+        met = worst >= req.availability_pct
+    return Score(req, worst, "pass" if met else "fail")
 
 
 @dataclass(frozen=True)

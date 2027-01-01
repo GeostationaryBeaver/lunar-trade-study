@@ -1,9 +1,10 @@
 """The requirements file: what it accepts, and the mistakes it stops."""
 
+import numpy as np
 import pytest
 import yaml
 
-from requirements import load_requirements
+from requirements import METRICS, load_requirements, score
 
 SHIPPED = "requirements/lunar.yaml"
 SCIENCE = dict(
@@ -132,3 +133,58 @@ def test_a_malformed_file_is_rejected(tmp_path, text):
     path.write_text(text)
     with pytest.raises(ValueError, match="bad.yaml"):
         load_requirements({"requirements": str(path)})
+
+
+# ---------------------------- Scoring ----------------------------
+
+GOOD = {"u2u_mbps": [10, 10, 10, 10], "u2d_mbps": [10, 50, 10, 99]}
+
+
+def _scores(tmp_path, entries, values):
+    return [(s.value, s.status) for s in (score(r, values) for r in _load(tmp_path, entries).items)]
+
+
+def test_a_limit_counts_as_met_when_equal_and_the_worst_metric_decides(tmp_path):
+    values = {**GOOD, "dte_mbps": [10] * 19 + [9.99], "pnt_m": [10.0] * 18 + [10.01] * 2}
+    assert _scores(tmp_path, _entries(), values) == [(100.0, "pass"), (95.0, "pass"), (90.0, "fail")]
+    values["u2d_mbps"] = [0, 50, 10, 99]
+    assert _scores(tmp_path, _entries(), values)[0] == (75.0, "fail")
+
+
+def test_single_values_and_requirements_not_modelled_yet(tmp_path):
+    values = {**GOOD, "dte_mbps": [10], "pnt_m": [1], "total_wet_mass_kg": 4000.0}
+    entries = [*_entries(), MASS, SCIENCE]
+    assert _scores(tmp_path, entries, values)[3:] == [(4000.0, "pass"), (None, "not evaluated")]
+    values["total_wet_mass_kg"] = 4000.1
+    assert _scores(tmp_path, entries, values)[3] == (4000.1, "fail")
+
+
+def test_no_samples_is_a_fail_and_a_missing_metric_is_an_error(tmp_path):
+    values = {**GOOD, "dte_mbps": np.array([]), "pnt_m": [1]}
+    assert _scores(tmp_path, _entries(), values)[1] == (0.0, "fail")
+    del values["pnt_m"]
+    with pytest.raises(KeyError):
+        _scores(tmp_path, _entries(), values)
+
+
+def test_a_single_value_metric_rejects_one_value_per_sample():
+    from types import SimpleNamespace
+
+    metric = METRICS["launches"]
+    one = SimpleNamespace(launches_required=2.0)
+    assert metric.values({"cost": [one]}) == 2.0
+    with pytest.raises(ValueError, match="one per design"):
+        metric.values({"cost": [one, one]})
+
+
+def test_every_metric_names_a_real_output():
+    from cost import ConstellationCostSummary
+    from dte_performance import DteMetrics
+    from network_performance import ConstellationNetworkMetrics
+    from pnt_performance import PntMetrics
+
+    outputs = dict(network=ConstellationNetworkMetrics, dte=DteMetrics, pnt=PntMetrics, cost=ConstellationCostSummary)
+    for name, metric in METRICS.items():
+        part, field = metric.source.split(".")
+        assert field in outputs[part].__dataclass_fields__, name
+        assert metric.over_time == (part != "cost"), name

@@ -262,6 +262,19 @@ def test_every_tool_reads_its_own_limit_from_the_requirements_file(monkeypatch, 
     assert float(run("prox", prox_performance, "prox_runs")["threshold_mbps"]) == 1210
 
 
+def test_single_value_metrics_match_their_csv_columns(monkeypatch, tmp_path):
+    from requirements import METRICS
+
+    single = {name: m for name, m in METRICS.items() if not m.over_time}
+    extra = [
+        dict(id=f"ONE-{k}", name=name, category="test", metrics=[name], unit=m.unit, source="test", placeholder=True, at_most=1)
+        for k, (name, m) in enumerate(single.items())
+    ]
+    (row,) = _run(monkeypatch, tmp_path, _config(), requirements=[*REQUIREMENTS, *extra])
+    for k, name in enumerate(single):
+        assert float(row[f"req_ONE-{k}_score"]) == pytest.approx(float(row[name]), abs=0.051), name
+
+
 # ---------------------------- Sweeps and variants ----------------------------
 
 
@@ -323,6 +336,35 @@ def test_variant_rows_are_named_and_match_the_same_designs_run_alone(monkeypatch
 
 
 # ---------------------------- CSV columns ----------------------------
+
+
+@pytest.mark.parametrize("monte_carlo", [True, False])
+def test_each_requirement_adds_two_columns_and_changes_nothing_else(monkeypatch, tmp_path, monte_carlo):
+    cfg = _config()
+    cfg["monte_carlo"].update(enabled=monte_carlo, n_samples=2)
+    base = dict(category="test", source="test", placeholder=True)
+    extra = [
+        # the same metric again, with a limit every sample meets
+        dict(base, id="COMM-09", name="a", metrics=["u2u_mbps"], at_least=0, unit="Mbps", availability_pct=100),
+        dict(base, id="MASS-01", name="b", metrics=["total_wet_mass_kg"], at_most=1, unit="kg"),
+        dict(base, id="SCI-01", name="c", metrics=["ice_map_m"], at_most=5, unit="m", not_yet_modelled=True),
+    ]
+    (before,) = _run(monkeypatch, tmp_path / "a", cfg)
+    (after,) = _run(monkeypatch, tmp_path / "b", cfg, requirements=[*REQUIREMENTS, *extra])
+    assert {k: after[k] for k in before} == before
+    assert {k: v for k, v in after.items() if k not in before} == {
+        "req_COMM-09_score": "100.0000", "req_COMM-09_status": "pass",
+        "req_MASS-01_score": after["req_MASS-01_score"],  # checked below
+        "req_MASS-01_status": "fail",
+        "req_SCI-01_score": "", "req_SCI-01_status": "not evaluated",
+    }
+    assert float(after["req_MASS-01_score"]) == pytest.approx(float(after["total_wet_mass_kg"]), abs=0.051)
+    # Existing columns agree with the new ones
+    worst = min(float(after["u2u_pct_threshold"]), float(after["u2d_pct_threshold"]))
+    assert float(after["req_COMM-01_score"]) == pytest.approx(worst, abs=0.0051)
+    for name, column in (("COMM-02", "dte"), ("PNT-01", "pnt")):
+        assert float(after[f"req_{name}_score"]) == pytest.approx(float(after[f"{column}_pct_threshold"]), abs=0.0051)
+        assert after[f"req_{name}_status"] == ("pass" if float(after[f"req_{name}_score"]) >= 95 else "fail")
 
 
 def test_csv_fits_any_number_of_types_and_describes_each_shell(monkeypatch, tmp_path):
