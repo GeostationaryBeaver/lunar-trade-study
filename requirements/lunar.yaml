@@ -1,0 +1,53 @@
+# Requirements for the lunar trade study. Configs point here with
+#   requirements: requirements/lunar.yaml
+#
+# To add one, copy an entry and give it a new id. Fields:
+#   id                letters, digits and hyphens. Results use it in column names, so don't reuse it
+#   name              what it asks for, in a few words
+#   category          comms, pnt, science, instruments, ... Any word; it only groups entries
+#   metrics           what is measured. METRICS in src/requirements.py lists the choices
+#   at_least/at_most  the limit, whichever fits the metric
+#   unit              must be the metric's own unit, as a check
+#   availability_pct  how often the limit must be met, over all users and time steps together.
+#                     Leave it out for values that don't change with time, such as mass
+#   source            where the number comes from
+#   placeholder       true until the number has a real source
+#   not_yet_modelled  true if src/ can't calculate the metric yet. The requirement is then
+#                     reported as "not evaluated"
+#   notes             optional
+#
+# If several requirements use one metric, the first sets the older result columns
+# (e.g. u2u_pct_threshold), so keep the main one first.
+#
+# Don't invent requirements. Write other ideas as comments until they are agreed.
+
+requirements:
+  - id: COMM-01
+    name: User data rate
+    category: comms
+    metrics: [u2u_mbps, u2d_mbps]   # user to user, and user to a satellite that sees Earth
+    at_least: 10
+    unit: Mbps
+    availability_pct: 95
+    source: Inherited from MELIORA. The availability is the user's placeholder; MELIORA set none
+    placeholder: true
+
+  - id: COMM-02
+    name: Direct-to-Earth data rate
+    category: comms
+    metrics: [dte_mbps]
+    at_least: 10
+    unit: Mbps
+    availability_pct: 95
+    source: From the first lunar config; MELIORA used 100 Mbps. The availability is the user's placeholder
+    placeholder: true
+
+  - id: PNT-01
+    name: Horizontal position accuracy
+    category: pnt
+    metrics: [pnt_m]
+    at_most: 10
+    unit: m
+    availability_pct: 95
+    source: Inherited from MELIORA. The availability is the user's placeholder; MELIORA set none
+    placeholder: true
