@@ -344,9 +344,9 @@ def _check_payloads_stated(cfg: Dict[str, Any]) -> None:
 
 
 def reject_enabled_dust(cfg: Dict[str, Any]) -> None:
-    """Fail loudly if a config still asks for the removed Mars dust model.
+    """Fail loudly if a config still turns on dust, which the Moon has no atmosphere to suspend.
 
-    Covers both schemas the model used: ``enabled`` and the older
+    Covers both forms the removed dust model used: ``enabled`` and the older
     ``prob_global_storm``. A disabled or empty block is ignored. Called by
     load_from_yaml_auto so that every CLI that takes a config checks it.
     """

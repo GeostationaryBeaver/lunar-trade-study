@@ -108,7 +108,8 @@ def estimate_data_rate_optical(
 
     References:
         - Giggenbach et al. 2023: ~250 photons/bit for optimized APD at 1550nm
-        - Edwards et al. 2016: 100s-1000s photons/bit for Mars proximity (simpler APD)
+        - Edwards et al. 2016: 100s-1000s photons/bit for Mars surface-to-orbiter
+          links with a simpler APD
         - DSOC: ~1-10 photons/bit with SNSPD detectors
     """
     if p.photons_per_bit is None:

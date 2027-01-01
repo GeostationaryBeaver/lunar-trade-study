@@ -47,34 +47,37 @@ PLACEHOLDER_MAX_RATE_OPTICAL_ISL_BPS = 10e9
 
 # --- Proximity (surface-to-orbiter, rover-to-rover) ---
 # References:
-# - Edwards et al. 2016 Table 3: HGA-to-HGA relay link rates at 19,500 km
+# - Edwards et al. 2016 Table 3: relay link rates at 19,500 km
 # - Iiyama et al. 2025 Table 5: Ka-band link budget parameters (T_sys=470K)
 # - Gladden et al. 2021: Commsat throughput study (T_sys=118.6K)
-# - Electra UHF: L3Harris, MRO relay ops (390-450 MHz, up to 2 Mbps)
+# - Electra UHF: L3Harris (390-450 MHz, up to 2 Mbps)
 #
-# RF link budget cross-validated against all three sources:
-#   - Edwards Table 3: X-band 5.6/5.8 Mbps (check), Ka-band 69/70 Mbps (check) @ 19.5k km
-#   - Gladden throughput: consistent when accounting for averaging over geometry
-#   - Iiyama RGT distance: exceeds >125 Mbps target @ 3.5k km (check)
+# NOT YET SIZED FOR THE MOON. The hardware below comes from Mars relay studies, which the link
+# budget was checked against (Edwards: 5.6 of 5.8 Mbps in X-band, 69 of 70 Mbps in Ka-band, at
+# 19,500 km). From a low lunar orbit, a few hundred to about 1,500 km away, most of it is
+# oversized. From an NRHO apolune, about 70,000 km away, most of it is too weak for 10 Mbps.
+# Lunar terminals are still to be chosen; see TODOS.md, section 4 item 5.
 #
 # Common parameters (from Iiyama Table 5 + Edwards calibration):
 #   T_sys = 470 K, Eb/N0 = 3 dB, implementation_loss = 10 dB
 PROXIMITY_PRESETS = {
     # UHF proximity link (Electra-class)
-    # Ref: Edwards 2016 - "16 kbps return link from MSL-like lander" with 10 dBi MGA
-    # Note: Electra max rate is 2 Mbps (hardware limit, not link limit)
+    # Performance: 2.5 Mbps @ 500 km, 0.27 Mbps @ 1,500 km, 0.13 kbps @ 70,000 km
+    # Note: the Electra radio itself stops at 2 Mbps. That limit is not modelled, so the
+    # 500 km rate is slightly too high.
     "uhf_electra": LinkParams(
         wavelength_m=0.75,  # ~400 MHz UHF
         tx_power_w=10.0,
-        tx_effective_aperture_m2=0.045,  # 10 dBi gain at UHF
+        tx_effective_aperture_m2=0.045,  # about 0 dBi at this wavelength; 10 dBi would need 0.45 m^2
         rx_effective_aperture_m2=0.10,  # Orbiter UHF antenna
         derating_factor_linear=10.0,
         beams_per_terminal=1,
         noise_temp_K=470.0,
         required_ebn0_db=3.0,
     ),
-    # X-band proximity (Edwards Table 3: 30cm/15W -> 1m = 5.8 Mbps @ 19.5k km)
-    # Ref: Edwards 2016 - "effectively equivalent to X-band DTE on MER and MSL"
+    # X-band proximity (30cm/15W -> 1m, from Edwards Table 3)
+    # Performance: 8.5 Gbps @ 500 km, 946 Mbps @ 1,500 km, 0.43 Mbps @ 70,000 km. Uncapped, so
+    # short lunar links are far faster than a real X-band radio.
     "x_band": LinkParams(
         wavelength_m=0.0357,  # 8.4 GHz X-band
         tx_power_w=15.0,
@@ -85,8 +88,9 @@ PROXIMITY_PRESETS = {
         noise_temp_K=470.0,
         required_ebn0_db=3.0,
     ),
-    # Ka-band proximity (Edwards Table 3: 30cm/15W -> 1m = 70 Mbps @ 19.5k km)
-    # Ref: Edwards 2016 - "12X improvement over X-band"
+    # Ka-band proximity (30cm/15W -> 1m, from Edwards Table 3)
+    # Performance: 105 Gbps @ 500 km and 11.6 Gbps @ 1,500 km before the cap, so the 1 Gbps
+    # placeholder sets the rate in low lunar orbit. 5.3 Mbps @ 70,000 km.
     "ka_band": LinkParams(
         wavelength_m=0.0094,  # 32 GHz Ka-band
         tx_power_w=15.0,
@@ -99,9 +103,8 @@ PROXIMITY_PRESETS = {
         max_rate_bps=PLACEHOLDER_MAX_RATE_KA_BPS,
     ),
     # Ka-band proximity compact (Iiyama 2025: 40cm/10W <-> 40cm)
-    # Ref: Iiyama Figure 6 - >125 Mbps @ 3.5k km (RGT), >50 Mbps @ 20k km (areo)
-    # Works well from LEO through areostationary due to symmetric 40cm antennas
-    # Performance: 9.5 Gbps @ 500 km, 596 Mbps @ 2k km, 195 Mbps @ 3.5k km, 8 Mbps @ 17k km
+    # Performance: 9.5 Gbps @ 500 km and 1.06 Gbps @ 1,500 km before the cap, so the 1 Gbps
+    # placeholder sets both. 0.49 Mbps @ 70,000 km.
     "ka_band_compact": LinkParams(
         wavelength_m=0.0113,  # 26.5 GHz Ka-band (Iiyama)
         tx_power_w=10.0,
@@ -115,7 +118,7 @@ PROXIMITY_PRESETS = {
     ),
     # X-band proximity compact (40cm/10W <-> 40cm, symmetric)
     # Consistent with ka_band_compact but at X-band frequency
-    # Performance: 654 Mbps @ 500 km, 41 Mbps @ 2k km, 13 Mbps @ 3.5k km, 0.6 Mbps @ 17k km
+    # Performance: 1.6 Gbps @ 500 km, 180 Mbps @ 1,500 km, 0.083 Mbps @ 70,000 km. Uncapped.
     "x_band_compact": LinkParams(
         wavelength_m=0.0357,  # 8.4 GHz X-band
         tx_power_w=10.0,
@@ -130,11 +133,13 @@ PROXIMITY_PRESETS = {
     # Ref: Giggenbach 2023 Table 1 - OSIRISv2 achieves 1 Gbps @ 510 km LEO with 1W
     # Ref: Giggenbach 2023 Section 5.2 - "optimized APD-RFE: 250 photons/bit @ 1550 nm"
     # Ref: Giggenbach 2023 Table 4 - APD-RFE300M measured 241 ppb @ 300 Mbps
-    # Scaled for Mars proximity: 4W laser (vs 1W LEO) for 17,000 km distances
-    # Clear performance: ~310 Mbps @ 17,000 km; crossover with Ka-band at tau ~0.35
+    # Oversized for low lunar orbit: the 4 W laser was chosen for 17,000 km links at Mars.
+    # Performance: 360 Gbps @ 500 km, 40 Gbps @ 1,500 km, 18 Mbps @ 70,000 km. Uncapped.
+    # The derating still holds a 5 dB atmospheric loss, which the Moon doesn't have. Removing it
+    # is planned; see TODOS.md, "Left from the Mars version".
     "optical": LinkParams(
         wavelength_m=1.55e-6,  # 1550 nm C-band (Giggenbach Table 1, Section 5.2)
-        tx_power_w=4.0,  # 4W laser (scaled from 1W OSIRISv2 for Mars distance)
+        tx_power_w=4.0,  # scaled up from OSIRISv2's 1W; see above
         tx_effective_aperture_m2=0.0039,  # 10cm dia @ 50% eff
         rx_effective_aperture_m2=0.0079,  # 15cm dia @ 45% eff
         derating_factor_linear=17.8,  # 12.5 dB (Edwards 2016: 5 dB atmospheric + 7.5 dB margin)
@@ -151,6 +156,8 @@ class PntParams:
     power_w: float
 
 
+# Ranging errors are placeholders inherited from the Mars study. A lunar error budget is planned; see TODOS.md,
+# section 4 item 10b.
 PNT_PRESETS = {
     "gnss_10m": PntParams(sigma_range_m=10.0, sigma_U_m=1.0, power_w=20.0),
     "gnss_5m": PntParams(sigma_range_m=5.0, sigma_U_m=1.0, power_w=50.0),
@@ -158,13 +165,13 @@ PNT_PRESETS = {
     "gnss_1m": PntParams(sigma_range_m=1.0, sigma_U_m=1.0, power_w=100.0),
     # Values actually used by all runs before the sigma fix in pnt_performance.py
     # (the old max() started at 10 m, so every preset ran as 10 m / 10 m).
-    # Ranging 10 m is conservative vs. Zurria et al. 2025 UERE ~3.4 m.
+    # Ranging 10 m is conservative vs. Zurria et al. 2025 (a Mars study) UERE ~3.4 m.
     "gnss_10m_dem10": PntParams(sigma_range_m=10.0, sigma_U_m=10.0, power_w=75.0),
 }
 
 # --- Crosslink (orbiter-to-orbiter) ---
 # References:
-# - Iiyama et al. 2025 Table 5 & Figure 6: Ka-band ISL with 40cm antennas
+# - Iiyama et al. 2025 Table 5: Ka-band ISL with 40cm antennas
 # - Tesat LCT135 datasheet: 1.8 Gbps @ 80k km, 135mm aperture, 2.2W, 1064nm, homodyne BPSK
 # - Coherent detection sensitivity: ~20-25 photons/bit (back-calculated from Tesat performance)
 #
@@ -179,7 +186,8 @@ PNT_PRESETS = {
 CROSSLINK_PRESETS = {
     # Ka-band ISL (Iiyama 2025 configuration)
     # Ref: Iiyama Table 5 - 40cm @ 50% eff, 470K system noise, 26.5 GHz
-    # Ref: Iiyama Figure 6 - >50 Mbps RGT-RGT (~22k km), >10 Mbps Areo-Areo (~39k km)
+    # Performance: 48 Gbps @ 500 km before the cap, so the 1 Gbps placeholder sets the rate on
+    # short links. 746 Mbps @ 4,000 km, 2.4 Mbps @ 70,000 km.
     # Note: ISL is space-to-space, 3 dB derating = link margin only (no atmosphere)
     "ka_band": LinkParams(
         wavelength_m=0.0113,  # 26.5 GHz Ka-band (Iiyama Table 5)
@@ -194,7 +202,8 @@ CROSSLINK_PRESETS = {
     ),
     # Optical ISL (Tesat LCT135-class, coherent detection)
     # Ref: Tesat LCT135 datasheet - 135mm aperture, 2.2W, 1064nm, homodyne BPSK
-    # Performance: 1.8 Gbps bidirectional @ 80,000 km
+    # Performance: the 10 Gbps placeholder cap sets the rate on links between low lunar orbits.
+    # 2.4 Gbps @ 70,000 km (low orbit to NRHO apolune), 1.8 Gbps @ 80,000 km.
     # Note: Uses coherent detection (homodyne BPSK), NOT direct detection APD
     # Coherent detection achieves ~20-25 photons/bit vs ~250 for APD (Giggenbach 2023)
     # 23 photons/bit calibrated to match Tesat 1.8 Gbps @ 80k km with 2.2W
