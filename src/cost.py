@@ -4,9 +4,8 @@ Cost and launch-count model for a Mars-orbiting constellation.
 This module is intentionally simple and low-fidelity.  It uses:
   * The power model in power.py to get peak electrical power per spacecraft
     spacecraft.
-  * A linear regression from peak power (kW) -> dry mass (kg).
-  * A solar-array correction to account for lower solar flux at Mars
-    compared to the mostly-Earth data used in the regression.
+  * A linear regression from peak power (kW) -> dry mass (kg), fitted to Mars
+    orbiters, with only the solar-array share resized for the Moon (see presets.py).
   * A two-burn rocket equation calculation to size propellant:
       - 1.0 km/s for Mars orbit insertion (MOI), biprop, Isp = 320 s
       - 0.150 km/s for the rest of life (stationkeeping etc.), hydrazine,
@@ -114,13 +113,11 @@ class ConstellationCostSummary:
 
 def dry_mass_from_power(total_power_w: float) -> float:
     """
-    Compute dry mass from total spacecraft power using Mars orbiter regression.
+    Compute dry mass from total spacecraft power using the regression in presets.py.
 
     dry_mass_kg = DRY_MASS_INTERCEPT_KG + DRY_MASS_SLOPE_KG_PER_KW * total_power_kW
 
-    Regression derived from Mars orbiters (ESCAPADE, EMM/Hope, TGO, MRO).
-    Already accounts for Mars-specific solar array sizing - no separate
-    correction needed.
+    The regression is a fit to Mars orbiters, with only its solar-array share resized for the Moon.
     """
     power_kw = max(total_power_w, 0.0) / 1_000.0
     return DRY_MASS_INTERCEPT_KG + DRY_MASS_SLOPE_KG_PER_KW * power_kw

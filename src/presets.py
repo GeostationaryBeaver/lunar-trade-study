@@ -361,12 +361,24 @@ def select_bus_class(payload_power_w: float) -> str:
 
 
 # --- Dry Mass Regression ---
-# Linear regression from total spacecraft power to dry mass.
-# Derived from Mars orbiters: ESCAPADE, EMM/Hope, TGO, MRO.
-# Includes Mars-specific solar array sizing (no separate correction needed).
-#
 # dry_mass_kg = DRY_MASS_INTERCEPT_KG + DRY_MASS_SLOPE_KG_PER_KW * total_power_kW
 #
-# R^2 = 0.963
+# Solar arrays are sized for sunlight at the Moon (1 AU). Everything else comes from an inherited
+# fit to Mars orbiters (ESCAPADE, EMM/Hope, TGO, MRO; R^2 = 0.963), so the array share for sunlight
+# at Mars is taken out of its slope and the lunar share put in. This assumes every array gives the
+# same W/kg at 1 AU and just meets the fitted power at Mars. It ignores eclipse charging, aging and
+# pointing.
+#
+# Placeholder until real buses, each with its own array, are available; see TODOS.md,
+# "Satellite buses".
 DRY_MASS_INTERCEPT_KG = 128.0
-DRY_MASS_SLOPE_KG_PER_KW = 547.0
+_MARS_FIT_SLOPE_KG_PER_KW = 547.0
+_MARS_SUN_DISTANCE_AU = 1.524  # mean
+# Array output per kg at 1 AU. NASA's Small Spacecraft Technology State of the Art report (power
+# chapter) puts current missions near 30 W/kg.
+_ARRAY_W_PER_KG_AT_1_AU = 30.0
+_ARRAY_KG_PER_KW_AT_MOON = 1000.0 / _ARRAY_W_PER_KG_AT_1_AU  # about 33
+_ARRAY_KG_PER_KW_AT_MARS = _ARRAY_KG_PER_KW_AT_MOON * _MARS_SUN_DISTANCE_AU**2  # about 77
+DRY_MASS_SLOPE_KG_PER_KW = (  # about 503
+    _MARS_FIT_SLOPE_KG_PER_KW - _ARRAY_KG_PER_KW_AT_MARS + _ARRAY_KG_PER_KW_AT_MOON
+)
