@@ -16,6 +16,7 @@ results/dte_runs
 results/network_runs
 results/pnt_runs
 results/isl_runs
+results/main_runs/
 results/prox_runs
 plot/images/
 

@@ -56,7 +56,7 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
 - **Run from the repo root.** `spice/` and `results/` are relative paths.
 - **Runtime estimate.** `main.py` prints one from an old calibration. It said 1.3 minutes for the 12 s baseline run.
 - **Module CLIs.** `network_performance.py`, `dte_performance.py`, `pnt_performance.py` and `prox_performance.py` take a config and an optional `--save-csv`, which writes to `results/<network|dte|pnt|prox>_runs/`. `power.py` and `cost.py` take a config and only print.
-- **Outputs.** `main.py` adds a CSV to `results/main_runs/`. That folder is **not** gitignored, so remove your test CSVs. `results/isl_runs/` is a gitignored cache and safe to regenerate.
+- **Outputs.** `main.py` adds a CSV to `results/main_runs/`. That folder is gitignored; the one CSV tracked there (§8) stays tracked. `results/isl_runs/` is a gitignored cache and safe to regenerate.
 - **SPICE kernels.** `naif0012.tls`, `pck00011.tpc` and `de440s.bsp` live in `spice/`, gitignored. Missing ones download from NAIF.
 - **Windows only.** `src/run_awake.py` and `run_meliora_phases.bat`. The `.bat` names a config that does not exist.
 
@@ -73,7 +73,6 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
 | `configurations/meliora-reference/` | 116 original Mars configs. They use old time keys and will not load |
 | `plot/` | CSV plotting scripts from the Mars study. Not checked against the current output |
 | `results/` | One tracked pre-refactor CSV and `basic_conversion.png`, the first validation table. Both show old values (§8) |
-| `.cache/` | A leftover Mars artifact that no code reads (`TODOS.md` §3 item 11) |
 
 ---
 

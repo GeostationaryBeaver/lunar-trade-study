@@ -159,7 +159,7 @@ Found in the original code. Fixed items are kept short, because other files cite
 8. DTE geometry computed from the Moon's centre. *Fixed: each satellite has its own range, direction and occultation test.*
 9. DTE used a separate time grid. *Fixed: one shared grid.* **Open: no user-to-Earth metric has been built on it.**
 10. Environment gaps. *Fixed: `requirements.txt` lists the third-party imports, and poliastro is no longer used.* **Open: `run_awake.py` and `run_meliora_phases.bat` are Windows-only.**
-11. **Open: remove the Mars artifact `.cache/coverage_states/`** (one `.npz` and its `.json`). No code references it.
+11. Mars artifact `.cache/coverage_states/`. *Removed 2026-12-31.*
 
 ---
 
