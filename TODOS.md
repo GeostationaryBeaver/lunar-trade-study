@@ -29,7 +29,7 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 | Windows launcher for a MELIORA run. Its config moved to `meliora-reference/` and no longer loads | `run_meliora_phases.bat` | **Update it to run the lunar trade study, once the project is mature** (user's choice) |
 | Keeps the computer awake during a run, but only on Windows | `src/run_awake.py` | Refactor for the lunar trade study, once the project is mature; see "Keep-awake launcher" |
 | Check that rejects configs with dust enabled | `reject_enabled_dust` in `constellation.py`, used in `monte_carlo.py` | Optional: remove at the end, with its tests |
-| The original README and the MELIORA configs | `README.md` below "PREVIOUS README", `configurations/meliora-reference/` | **Leave alone** (user's choice). The README gets an overhaul at the end |
+| The MELIORA configs | `configurations/meliora-reference/` | **Leave alone** (user's choice) |
 
 ### Next up
 

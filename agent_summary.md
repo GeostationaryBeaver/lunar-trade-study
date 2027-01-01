@@ -33,7 +33,7 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
   | Speed-critical code | `for_agents/perf/bench.py check` |
 
 - Bump `GEOMETRY_VERSION` in `ephemeris.py` if the same inputs would now give different geometry. Otherwise old ISL files are reused.
-- Don't touch `configurations/meliora-reference/` or the README text under "PREVIOUS README".
+- Don't touch `configurations/meliora-reference/`.
 
 ---
 
