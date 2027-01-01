@@ -253,17 +253,17 @@ def main() -> None:
     with cfg_path.open("r") as f:
         raw_cfg = yaml.safe_load(f) or {}
 
-    # Get prox_losses from sim_settings (sum list of dB values)
-    sim_settings = raw_cfg.get("sim_settings", {})
-    prox_losses_list = sim_settings.get("prox_losses", []) or []
-    prox_losses_db = sum(float(x) for x in prox_losses_list)
-
     # Strict sim settings
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
 
     # Load constellation(s)
     obj = load_from_yaml_auto(str(cfg_path))
     constellations = obj if isinstance(obj, list) else [obj]
+
+    # Get prox_losses from sim_settings (sum list of dB values)
+    sim_settings = raw_cfg.get("sim_settings", {})
+    prox_losses_list = sim_settings.get("prox_losses", []) or []
+    prox_losses_db = sum(float(x) for x in prox_losses_list)
 
     print(f"[prox] Evaluating {len(constellations)} constellation(s)Â¦")
     if prox_losses_db > 0:

@@ -494,6 +494,12 @@ def main() -> None:
 
     # Load settings
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
+
+    # Load constellation(s)
+    constellations = load_from_yaml_auto(cfg_path)
+    if not isinstance(constellations, list):
+        constellations = [constellations]
+
     dte_settings = DteSettings.from_yaml(cfg_path)
 
     # Initialize SPICE
@@ -509,11 +515,6 @@ def main() -> None:
     # Load config
     with cfg_path.open("r") as f:
         raw_cfg = yaml.safe_load(f) or {}
-
-    # Load constellation(s)
-    constellations = load_from_yaml_auto(cfg_path)
-    if not isinstance(constellations, list):
-        constellations = [constellations]
 
     print(f"[dte] Evaluating {len(constellations)} constellation(s)")
 

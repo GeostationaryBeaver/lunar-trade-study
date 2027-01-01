@@ -977,10 +977,6 @@ def main() -> None:
 
     # Get settings from YAML
     sim_settings = raw_cfg.get("sim_settings", {})
-    prox_losses_list = sim_settings.get("prox_losses", []) or []
-    isl_losses_list = sim_settings.get("isl_losses", []) or []
-    prox_losses_db = sum(float(x) for x in prox_losses_list)
-    isl_losses_db = sum(float(x) for x in isl_losses_list)
 
     # Both user-to-user and user-to-DTE-sat use the local threshold (10 Mbps)
     # The 100 Mbps DTE trunk threshold is evaluated separately in dte_performance.py
@@ -989,11 +985,17 @@ def main() -> None:
     )
 
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
-    dte_settings = DteSettings.from_yaml(cfg_path)
 
     # Load constellation(s)
     obj = load_from_yaml_auto(str(cfg_path))
     constellations = obj if isinstance(obj, list) else [obj]
+
+    # Losses, read only after the load above has checked them
+    prox_losses_list = sim_settings.get("prox_losses", []) or []
+    isl_losses_list = sim_settings.get("isl_losses", []) or []
+    prox_losses_db = sum(float(x) for x in prox_losses_list)
+    isl_losses_db = sum(float(x) for x in isl_losses_list)
+    dte_settings = DteSettings.from_yaml(cfg_path)
 
     print(f"[network] Evaluating {len(constellations)} constellation(s)...")
 

@@ -480,11 +480,10 @@ def main() -> None:
     # Coverage config (shared across constellations in this config)
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
 
-    dte_settings = DteSettings.from_yaml(cfg_path)
-
     # Load constellation(s) (sweep or single)
     obj = load_from_yaml_auto(str(cfg_path))
     constellations = obj if isinstance(obj, list) else [obj]
+    dte_settings = DteSettings.from_yaml(cfg_path)
 
     for idx, constel in enumerate(constellations):
         identifier = getattr(constel, "identifier", f"case_{idx}")

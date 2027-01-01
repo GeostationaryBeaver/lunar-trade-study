@@ -817,7 +817,6 @@ def main() -> None:
         )
 
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
-    dte_settings = DteSettings.from_yaml(cfg_path)
 
     # Thresholds
     sim_settings = raw_cfg.get("sim_settings", {})
@@ -827,6 +826,7 @@ def main() -> None:
     # Load constellations
     obj = load_from_yaml_auto(str(cfg_path))
     constellations = obj if isinstance(obj, list) else [obj]
+    dte_settings = DteSettings.from_yaml(cfg_path)
     n_constellations = len(constellations)
 
     # Compute timesteps and satellite counts for runtime estimate

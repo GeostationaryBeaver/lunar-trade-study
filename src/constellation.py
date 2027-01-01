@@ -298,7 +298,8 @@ def _check_settings(cfg: Dict[str, Any]) -> None:
                 if value is not None and not isinstance(value, list):
                     raise ValueError(f"{where} must be a list of dB values, got {value!r}.")
                 for v in value or []:
-                    _number(where, v)
+                    if _number(where, v) < 0.0:
+                        raise ValueError(f"{where} must be 0 dB or more, got {v!r}. Losses are positive dB.")
             else:
                 number = _number(where, value)
                 if where == "sim_settings.emin_deg" and not -90.0 <= number <= 90.0:
