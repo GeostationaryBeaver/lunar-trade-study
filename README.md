@@ -2,29 +2,6 @@
 
 A comprehensive trade study tool for lunar satellite constellations and surface autonomy. Forked from the mars-satellite-model repo written by **Clayton Lieberman in supoprt of his 2026 SDM Thesis**.
 
-# Revisions from forked Repo
-- renamed constants across `src/` to reflect Moon as central body
-- new preset added to `src/presets.py` to produce physically reasonable throughputs
-- `src/coverage.py` renamed to avoid shadowing with `numba` library
-- all old results created/stored for Mars constellation research have been removed
-- results from before the refactor have been deleted. `results` now holds only the outputs of new runs, which git ignores
--  MELIORA config files have been moved to `configurations/meliora-reference` and remain unmodified
-- `configurations/simple_lunar_config.yaml` created to hold bare-bones lunar constellation for validation
-- SPICE lookups (body radius, Earth position) now query the Moon instead of Mars
-- time keys `duration_sols` / `steps_sols` renamed to `duration_lunar_days` / `steps_lunar_days` (lunar sidereal days). `steps_lunar_days` was later replaced by `step_s`, in seconds
-- removed the Mars `dust` settings from `configurations/simple_lunar_config.yaml`, since the Moon has no atmosphere to suspend dust in the signal path. A simple fixed loss margin will replace them in the future (e.g., for dust settling on surface terminals)
-- propagation and link model refactored: `src/ephemeris.py` is now the single source of satellite states, using a built-in two-body solver, so `poliastro` was removed from the key packages and `requirements.txt`. All modules share one epoch and time grid, sites are fixed to the Moon, and ISLs and data rates are limited. See `agent_summary.md` §4.7 for details
-- the Moon's gravitational parameter now uses NAIF's DE440 value
-- configs now name their `orbits` and place satellites on them with `shells`, in any mix. This replaces the Walker-only shells format; a Walker layout is still available on request, above 150 km. See `agent_summary.md` §4.3
-- added `src/orbits.py` (orbit types and altitude limits) and `src/fill.py` (ways to place satellites). New orbit types, such as multi-body trajectories, can be added there
-- orbits with a periapsis below 12 km are rejected, and those from 12 to 20 km are flagged. Mistakes in a config now stop the run
-- result files describe every shell, and `constellation_id` is now a label plus a hash of the design. Many `plot/` scripts still expect the old format and misread new results
-- inter-satellite links are held until one is lost, instead of being chosen again at every timestep
-- solar arrays are resized for sunlight at the Moon, and direct-to-Earth terminals for the Earth-Moon distance. Both are placeholders
-- every satellite carries 150 m/s of delta-v. Mars orbit insertion was removed, and lunar orbit insertion is not modelled yet
-- users in `configurations/simple_lunar_config.yaml` are now within 50 km of the site, instead of 500 km
-- requirements moved from each config into `requirements/lunar.yaml`, and results now say whether a design passes each one. See "Adding Requirements" below
-
 # Key Packages
 
 Install with `pip install -r requirements.txt` (tested in Python 3.12.9).

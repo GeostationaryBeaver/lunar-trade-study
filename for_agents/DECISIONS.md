@@ -149,7 +149,7 @@ A held link that still works is given up only if that leaves fewer separate grou
 | Decision | Reason | Evidence | Who, when |
 |---|---|---|---|
 | Refactor `widest_path_dte.py` for lunar use; don't retire or delete it | It can grow to cover many kinds of satellites that talk to Earth. Agent's view: its path search, Sun exclusion and failure logic can be reused, and its blockage check after a fix | `TODOS.md` "Relay paths to Earth" | User, 2027-01-01. Replaces an earlier plan to retire it |
-| Update `run_meliora_phases.bat` and `run_awake.py` for the lunar study | `run_awake.py` should detect Mac or Windows and run the matching version | `TODOS.md` "Keep-awake launcher" | User, 2027-01-01 |
+| Update `run_meliora_phases.bat` and `run_awake.py` for the lunar study, but not until the project is mature, like `plot/` | `run_awake.py` should detect Mac or Windows and run the matching version | `TODOS.md` "Keep-awake launcher" | User, 2027-01-01 |
 | Leave `plot/` alone until near the end, and leave the unused `wrap_phase` import | `plot/` gets one refactor; the import may be used later | `TODOS.md` "Fix before running sweeps" and "Known bugs" | User, 12-31 and 2027-01-01 |
 
 ## Running and speed

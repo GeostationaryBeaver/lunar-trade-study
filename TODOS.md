@@ -26,8 +26,8 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 |---|---|---|
 | Sun–Mars relay study. Its results are wrong today: its occultation checks use the Moon's radius | `src/widest_path_dte.py`, `plot/plot_lagrange_geometry.py` | **Refactor for lunar use; do not retire or delete** (user's choice). See "Relay paths to Earth". The plot script waits for the `plot/` refactor |
 | Orbit classes, labels and axes from the Mars study | `plot/` | Refactor near the end; see "Fix before running sweeps" |
-| Windows launcher for a MELIORA run. Its config moved to `meliora-reference/` and no longer loads | `run_meliora_phases.bat` | **Update it eventually to run the lunar trade study** (user's request) |
-| Keeps the computer awake during a run, but only on Windows | `src/run_awake.py` | Refactor for the lunar trade study; see "Keep-awake launcher" |
+| Windows launcher for a MELIORA run. Its config moved to `meliora-reference/` and no longer loads | `run_meliora_phases.bat` | **Update it to run the lunar trade study, once the project is mature** (user's choice) |
+| Keeps the computer awake during a run, but only on Windows | `src/run_awake.py` | Refactor for the lunar trade study, once the project is mature; see "Keep-awake launcher" |
 | Check that rejects configs with dust enabled | `reject_enabled_dust` in `constellation.py`, used in `monte_carlo.py` | Optional: remove at the end, with its tests |
 | The original README and the MELIORA configs | `README.md` below "PREVIOUS README", `configurations/meliora-reference/` | **Leave alone** (user's choice). The README gets an overhaul at the end |
 
@@ -73,7 +73,7 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 - **This would supply the missing user-to-Earth result.** The main model stops at a relay that can see Earth. Decide whether to share the routing in `network_performance.py` or keep a separate tool.
 
 #### Keep-awake launcher (C)
-*(Requested by the user 2027-01-01. Not started.)* `src/run_awake.py` stops the computer from sleeping while `main.py` runs, but it only works on Windows.
+*(Requested by the user 2027-01-01. **Wait until the project is mature, like `plot/`.**)* `src/run_awake.py` stops the computer from sleeping while `main.py` runs, but it only works on Windows.
 
 - **Refactor it for the lunar trade study.**
 - **Detect whether the user is on a Mac or Windows,** then run that platform's equivalent. The Windows part exists (`SetThreadExecutionState`). On a Mac, the built-in `caffeinate` command is the likely choice.
@@ -686,7 +686,7 @@ How the trade study uses it:
    - 6 + 12 (users and terrain);
    - 9 (cost/Δv).
 4. **Later:** 11b, 13, and 14(a–c), unless imaging is a judged requirement; if it is, pull 13 forward.
-5. **Near the end:** refactor `plot/` to read new results (see "Fix before running sweeps").
+5. **Near the end:** refactor `plot/` to read new results (see "Fix before running sweeps"), then `run_awake.py` and the `.bat` file (see "Keep-awake launcher").
 
 ---
 

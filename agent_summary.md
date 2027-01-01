@@ -58,7 +58,7 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
 - **Module CLIs.** `network_performance.py`, `dte_performance.py`, `pnt_performance.py` and `prox_performance.py` take a config and an optional `--save-csv`, which writes to `results/<network|dte|pnt|prox>_runs/`. `power.py` and `cost.py` take a config and only print.
 - **Outputs.** `main.py` adds a CSV to `results/main_runs/`. That folder is gitignored. `results/isl_runs/` is a gitignored cache and safe to regenerate.
 - **SPICE kernels.** `naif0012.tls`, `pck00011.tpc` and `de440s.bsp` live in `spice/`, gitignored. Missing ones download from NAIF.
-- **Windows only.** `src/run_awake.py` and `run_meliora_phases.bat`. The `.bat` names a config that moved to `meliora-reference/` and no longer loads. Both are to be updated for the lunar study; see `TODOS.md`, "Keep-awake launcher".
+- **Windows only.** `src/run_awake.py` and `run_meliora_phases.bat`. The `.bat` names a config that moved to `meliora-reference/` and no longer loads. Both are to be updated for the lunar study once the project is mature, like `plot/`; see `TODOS.md`, "Keep-awake launcher".
 
 ---
 
@@ -276,7 +276,7 @@ Other files cite these section and item numbers, so don't renumber them.
 - Edits to `src/` for the refactor were approved on 2026-12-29. Open questions still need an answer first.
 - Write only in the files the user names, and report suggested edits to others.
 - If a question says "Don't write anything", answer only.
-- Record repo changes in the README's "Revisions from forked Repo".
+- Don't keep a change list in the README. Git has the history.
 - For partial commits, stage by hunk. `git add -p` is interactive, so agents can't use it.
 - Prefer conda over pip, and check before installing anything.
 - Before proposing to delete inherited code, say what could be reused. *(Inferred: the user chose to refactor `widest_path_dte.py` and the launchers for the Moon instead.)*
