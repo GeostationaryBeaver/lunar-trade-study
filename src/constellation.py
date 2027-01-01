@@ -56,18 +56,19 @@ from orbits import (
     wrap_phase,
 )
 from presets import BUS_SPECS
+from requirements import load_requirements
 from yaml_loader import load_yaml
 
 _TOP_KEYS = (
-    "mode", "sim_settings", "dte_settings", "monte_carlo", "spacecraft", "orbits", "shells",
+    "mode", "requirements", "sim_settings", "dte_settings", "monte_carlo", "spacecraft", "orbits", "shells",
     "variants", "spacecraft_sweep",
 )
 _SECTION_KEYS = {
     "sim_settings": (
         "epoch", "duration_lunar_days", "step_s", "emin_deg", "site_lat_deg", "site_lon_deg_e", "ROI",
-        "prox_losses", "isl_losses", "local_throughput_threshold_mbps", "positional_accuracy_threshold_m",
+        "prox_losses", "isl_losses",
     ),
-    "dte_settings": ("emin_deg", "selection_rule", "losses", "dte_throughput_threshold_mbps"),
+    "dte_settings": ("emin_deg", "selection_rule", "losses"),
     "monte_carlo": (
         "enabled", "n_samples", "random_seed", "prob_spacecraft_failure", "prob_prox_failure",
         "prob_isl_failure", "prob_dte_failure", "prob_pnt_failure", "dust",
@@ -78,9 +79,10 @@ _LIMITS = {
     "site_lon_deg_e": (-360.0, 360.0),
     "ROI": (0.0, math.pi * MOON_RADIUS_KM),
     "emin_deg": (-180.0, 180.0),
-    "local_throughput_threshold_mbps": (0.0, math.inf),
-    "dte_throughput_threshold_mbps": (0.0, math.inf),
-    "positional_accuracy_threshold_m": (0.0, math.inf),
+}
+_MOVED_KEYS = {  # settings that now live in the requirements file
+    "sim_settings": ("local_throughput_threshold_mbps", "positional_accuracy_threshold_m"),
+    "dte_settings": ("dte_throughput_threshold_mbps",),
 }
 _SPACECRAFT_KEYS = (
     "id", "name", "bus", "proximity_comms", "crosslink_comms", "crosslink_terminals", "dte_comms",
@@ -302,6 +304,12 @@ def _check_config_keys(cfg: Dict[str, Any]) -> None:
     """Raise on keys nothing reads, which are usually typing mistakes."""
     check_keys("Config", cfg, _TOP_KEYS)
     for section, allowed in _SECTION_KEYS.items():
+        moved = [k for k in _MOVED_KEYS.get(section, ()) if k in (cfg.get(section) or {})]
+        if moved:
+            raise ValueError(
+                f"{section}: {moved} moved to the requirements file. Remove them here and set "
+                "'requirements: requirements/lunar.yaml'."
+            )
         check_keys(section, cfg.get(section) or {}, allowed)
     for sc in cfg.get("spacecraft") or []:
         check_keys(f"Spacecraft {sc.get('id')!r}", sc, _SPACECRAFT_KEYS)
@@ -712,6 +720,7 @@ def _load_designs(cfg: Dict[str, Any]) -> Union[Constellation, List[Constellatio
     _check_config_keys(cfg)
     _check_payloads_stated(cfg)
     _check_settings(cfg)
+    load_requirements(cfg)  # raises on a missing file or a mistake in it
     unused = ["shells"] if mode == "variants" else ["variants", "spacecraft_sweep"]
     unused = [k for k in unused if cfg.get(k) is not None]
     if unused:

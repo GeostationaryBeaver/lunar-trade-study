@@ -217,15 +217,12 @@ def test_misspelled_settings_raise(load, section):
     "where, key, value",
     [
         ("sim_settings", "emin_deg", float("nan")),
-        ("sim_settings", "local_throughput_threshold_mbps", float("nan")),
         ("sim_settings", "prox_losses", [float("nan")]),
         ("sim_settings", "ROI", "500"),
         ("sim_settings", "ROI", -500),
         ("sim_settings", "site_lat_deg", 200),
         ("sim_settings", "emin_deg", 120),
         ("sim_settings", "prox_losses", 3),
-        ("sim_settings", "positional_accuracy_threshold_m", [10, 20]),
-        ("sim_settings", "local_throughput_threshold_mbps", None),
         ("monte_carlo", "n_samples", 0),
         ("monte_carlo", "enabled", "false"),
         ("monte_carlo", "prob_isl_failure", 5),
@@ -236,6 +233,28 @@ def test_settings_that_would_give_meaningless_scores_raise(load, where, key, val
     cfg = config()
     cfg[where][key] = value
     with pytest.raises(ValueError, match=key):
+        load(cfg)
+
+
+@pytest.mark.parametrize(
+    "section, key",
+    [
+        ("sim_settings", "local_throughput_threshold_mbps"),
+        ("sim_settings", "positional_accuracy_threshold_m"),
+        ("dte_settings", "dte_throughput_threshold_mbps"),
+    ],
+)
+def test_old_threshold_settings_point_to_the_requirements_file(load, section, key):
+    cfg = config()
+    cfg[section][key] = 10
+    with pytest.raises(ValueError, match=f"{key}.*moved to the requirements file"):
+        load(cfg)
+
+
+def test_a_config_needs_a_valid_requirements_file(load):
+    cfg = config()
+    del cfg["requirements"]
+    with pytest.raises(ValueError, match="needs a requirements file"):
         load(cfg)
 
 

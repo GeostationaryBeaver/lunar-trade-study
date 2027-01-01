@@ -246,7 +246,8 @@ def check_network(cases):
                      to_satellite_dicts=lambda: [dict(name=names[i], shell_name=f"SH{i}", spacecraft_id=f"SC{i}") for i in range(n)])
         with contextlib.redirect_stdout(io.StringIO()):
             m = net.run_network_throughput_for_constellation(
-                None, constel, dict(spacecraft=crafts, satellite_overrides=override), None, 10.0,
+                None, constel, dict(spacecraft=crafts, satellite_overrides=override), None,
+                u2u_threshold_mbps=10.0, u2d_threshold_mbps=10.0,
                 dte_emin_deg=0.0, prox_losses_db=prox_loss, isl_losses_db=isl_loss)
         got = np.concatenate([m.user_to_user_samples_mbps, m.user_to_dte_samples_mbps]) * 1e6
 

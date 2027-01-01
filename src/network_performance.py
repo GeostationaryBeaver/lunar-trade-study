@@ -62,6 +62,7 @@ from ephemeris import (
 )
 from power import CROSSLINK_TERMINALS_DEFAULT
 from presets import PROXIMITY_PRESETS, CROSSLINK_PRESETS, LinkParams
+from requirements import load_requirements
 from throughput import combine_link_params, estimate_data_rate
 from isl_performance import export_isl_primitives
 
@@ -78,7 +79,8 @@ class ConstellationNetworkMetrics:
     constellation_id: str
     users: int
     timesteps: int
-    threshold_mbps: float  # Same threshold for both user-to-user and user-to-DTE
+    u2u_threshold_mbps: float
+    u2d_threshold_mbps: float
 
     # User-to-User relay metrics (local lunar communications)
     user_to_user_mean_mbps: float
@@ -661,7 +663,8 @@ def run_network_throughput_for_constellation(
     constel: Constellation,
     raw_cfg: Dict[str, Any],
     cov_cfg: CoverageConfig,
-    threshold_mbps: float,
+    u2u_threshold_mbps: float,
+    u2d_threshold_mbps: float,
     dte_emin_deg: float,
     prox_losses_db: float = 0.0,
     isl_losses_db: float = 0.0,
@@ -674,7 +677,8 @@ def run_network_throughput_for_constellation(
         constel: Constellation object
         raw_cfg: Raw YAML config dict
         cov_cfg: Coverage configuration
-        threshold_mbps: Threshold for both user-to-user and user-to-DTE metrics
+        u2u_threshold_mbps: User-to-user limit, for the share of samples that meet it
+        u2d_threshold_mbps: The same for user-to-DTE
         dte_emin_deg: How far above the Moon's limb Earth must be for a satellite to
             count as an Earth relay (dte_settings.emin_deg)
         prox_losses_db: Additional proximity link losses
@@ -860,15 +864,15 @@ def run_network_throughput_for_constellation(
         return mean, p5, p50, p95, pct_ge
 
     u2u_mean, u2u_p5, u2u_p50, u2u_p95, u2u_pct = _compute_stats(
-        user_to_user_samples, threshold_mbps
+        user_to_user_samples, u2u_threshold_mbps
     )
     u2d_mean, u2d_p5, u2d_p50, u2d_p95, u2d_pct = _compute_stats(
-        user_to_dte_samples, threshold_mbps
+        user_to_dte_samples, u2d_threshold_mbps
     )
 
     # Print summary
     print(f"\n=== Network throughput for {constel_id} ===")
-    print(f"Users: {U}   Timesteps: {T}   Threshold: {threshold_mbps:.1f} Mbps")
+    print(f"Users: {U}   Timesteps: {T}   Thresholds: {u2u_threshold_mbps:.1f} Mbps user-to-user, {u2d_threshold_mbps:.1f} Mbps user-to-DTE")
     print(f"\nUser-to-User relay:")
     print(
         f"  mean={u2u_mean:7.2f}  p5={u2u_p5:7.2f}  p50={u2u_p50:7.2f}  p95={u2u_p95:7.2f}  %>=thr={u2u_pct:6.2f}%"
@@ -882,7 +886,8 @@ def run_network_throughput_for_constellation(
         constellation_id=constel_id,
         users=U,
         timesteps=T,
-        threshold_mbps=threshold_mbps,
+        u2u_threshold_mbps=u2u_threshold_mbps,
+        u2d_threshold_mbps=u2d_threshold_mbps,
         user_to_user_mean_mbps=u2u_mean,
         user_to_user_p5_mbps=u2u_p5,
         user_to_user_p50_mbps=u2u_p50,
@@ -915,7 +920,8 @@ def _write_csv(path: Path, rows: List[ConstellationNetworkMetrics]) -> None:
         "constellation_id",
         "users",
         "timesteps",
-        "threshold_mbps",
+        "threshold_mbps",  # user-to-user; the name is older than the separate limits
+        "u2d_threshold_mbps",
         "user_to_user_mean_mbps",
         "user_to_user_p5_mbps",
         "user_to_user_p50_mbps",
@@ -937,7 +943,8 @@ def _write_csv(path: Path, rows: List[ConstellationNetworkMetrics]) -> None:
                     "constellation_id": r.constellation_id,
                     "users": r.users,
                     "timesteps": r.timesteps,
-                    "threshold_mbps": r.threshold_mbps,
+                    "threshold_mbps": r.u2u_threshold_mbps,
+                    "u2d_threshold_mbps": r.u2d_threshold_mbps,
                     "user_to_user_mean_mbps": r.user_to_user_mean_mbps,
                     "user_to_user_p5_mbps": r.user_to_user_p5_mbps,
                     "user_to_user_p50_mbps": r.user_to_user_p50_mbps,
@@ -978,12 +985,6 @@ def main() -> None:
     # Get settings from YAML
     sim_settings = raw_cfg.get("sim_settings", {})
 
-    # Both user-to-user and user-to-DTE-sat use the local threshold (10 Mbps)
-    # The 100 Mbps DTE trunk threshold is evaluated separately in dte_performance.py
-    local_threshold_mbps = float(
-        sim_settings.get("local_throughput_threshold_mbps", 10.0)
-    )
-
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
 
     # Load constellation(s)
@@ -996,6 +997,7 @@ def main() -> None:
     prox_losses_db = sum(float(x) for x in prox_losses_list)
     isl_losses_db = sum(float(x) for x in isl_losses_list)
     dte_settings = DteSettings.from_yaml(cfg_path)
+    requirements = load_requirements(raw_cfg)
 
     print(f"[network] Evaluating {len(constellations)} constellation(s)...")
 
@@ -1007,7 +1009,8 @@ def main() -> None:
             constel=constel,
             raw_cfg=raw_cfg,
             cov_cfg=cov_cfg,
-            threshold_mbps=local_threshold_mbps,
+            u2u_threshold_mbps=requirements.limit_for("u2u_mbps"),
+            u2d_threshold_mbps=requirements.limit_for("u2d_mbps"),
             dte_emin_deg=dte_settings.emin_deg,
             prox_losses_db=prox_losses_db,
             isl_losses_db=isl_losses_db,

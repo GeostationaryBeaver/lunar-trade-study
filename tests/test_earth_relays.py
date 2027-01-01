@@ -49,7 +49,7 @@ def test_real_geometry_follows_the_only_relay(monkeypatch, tmp_path, emin):
     def u2d():
         m = net.run_network_throughput_for_constellation(
             cfg_path=path, constel=constel, raw_cfg=raw, cov_cfg=cov,
-            threshold_mbps=10.0, dte_emin_deg=emin,
+            u2u_threshold_mbps=10.0, u2d_threshold_mbps=10.0, dte_emin_deg=emin,
         )
         return m.user_to_dte_samples_mbps.reshape(len(sees_earth), -1)
 

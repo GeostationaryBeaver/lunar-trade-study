@@ -1,5 +1,6 @@
 # simple_lunar_config.yaml
 mode: manual   # or "sweep" (fields may be lists) or "variants" (named designs)
+requirements: requirements/lunar.yaml   # what designs are scored against; path from the repo root
 sim_settings:
   epoch: "2024-01-01T00:00:00"  # Start time (UTC); orbital elements hold at this instant
   emin_deg: 15.0        # Minimum elevation angle (degrees)
@@ -10,14 +11,11 @@ sim_settings:
   ROI: 50 # km radius; the other three users sit this far from the site
   prox_losses: []           # Optional dB loss margin, defaults to [0.0]
   isl_losses: []           # Optional dB loss margin, defaults to [0.0]
-  local_throughput_threshold_mbps: 10 # For local and ISL communications.
-  positional_accuracy_threshold_m: 10 # For position accuracy.
 
 dte_settings:
   # The epoch and time grid come from sim_settings.
   emin_deg: 0                # Optional, defaults to 0.0
   selection_rule: "best_link"   # Optional, defaults to "best_link"
-  dte_throughput_threshold_mbps: 10 # For DTE communications.
   losses: []           # Optional dB loss margin, defaults to [0.0]
 
 monte_carlo:

@@ -107,7 +107,8 @@ def current(case, ev):
     con, cfg = mc.apply_events_to_constellation_and_config(case.con, case.raw, ev)
     with contextlib.redirect_stdout(io.StringIO()):
         a = net.run_network_throughput_for_constellation(
-            case.path, con, cfg, case.cov, 10.0, case.dte.emin_deg, case.prox_loss, case.isl_loss)
+            case.path, con, cfg, case.cov, u2u_threshold_mbps=10.0, u2d_threshold_mbps=10.0,
+            dte_emin_deg=case.dte.emin_deg, prox_losses_db=case.prox_loss, isl_losses_db=case.isl_loss)
         b = dte.run_dte_for_constellation(con, cfg, case.cov, case.dte)
         c = pnt.run_pnt_for_constellation(con, cfg, case.cov, 10.0)
     return a.user_to_user_samples_mbps, a.user_to_dte_samples_mbps, b.samples_mbps, c.sigma2d_samples_m

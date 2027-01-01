@@ -37,6 +37,7 @@ from ephemeris import (  # SPICE names are re-exported for widest_path_dte.py an
     get_states,
     satellite_ids,
 )
+from requirements import load_requirements
 from throughput import estimate_data_rate
 from presets import LinkParams
 from roi_coverage import CoverageConfig, reject_stray_time_keys
@@ -50,7 +51,7 @@ ABERRATION = "LT+S"
 
 @dataclass
 class DteSettings:
-    """DTE link settings from YAML. The epoch and time grid come from sim_settings."""
+    """DTE link settings from YAML, and the DTE limit from the requirements file."""
 
     emin_deg: float
     selection_rule: str  # 'best_link' | 'per_sat' | 'sum'
@@ -72,12 +73,7 @@ class DteSettings:
 
         losses_db = [float(x) for x in (dte.get("losses", []) or [])]
 
-        try:
-            thr = float(dte["dte_throughput_threshold_mbps"])
-        except KeyError:
-            raise ValueError("dte_settings.dte_throughput_threshold_mbps is required")
-
-        return cls(emin, selection, losses_db, thr)
+        return cls(emin, selection, losses_db, load_requirements(raw).limit_for("dte_mbps"))
 
 
 @dataclass

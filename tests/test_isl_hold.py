@@ -101,7 +101,7 @@ def test_real_run_holds_links_and_stays_connected(monkeypatch, tmp_path, failed)
     monkeypatch.chdir(tmp_path)
     net.run_network_throughput_for_constellation(
         cfg_path=path, constel=constel, raw_cfg=raw, cov_cfg=CoverageConfig.from_yaml(str(path)),
-        threshold_mbps=10.0, dte_emin_deg=0.0,
+        u2u_threshold_mbps=10.0, u2d_threshold_mbps=10.0, dte_emin_deg=0.0,
     )
     new = sum(len(pairs(b) - pairs(a)) for a, b in zip(steps, steps[1:]))
     hours = (len(steps) - 1) * 200 / 3600

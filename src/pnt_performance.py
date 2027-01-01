@@ -32,6 +32,7 @@ import numpy as np
 import yaml
 
 from constellation import Constellation, load_from_yaml_auto, resolve_for_pnt
+from requirements import load_requirements
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 
 
@@ -483,14 +484,12 @@ def main() -> None:
     with cfg_path.open("r") as f:
         raw_cfg = yaml.safe_load(f) or {}
 
-    sim_settings = raw_cfg.get("sim_settings", {})
-    threshold_m = float(sim_settings.get("positional_accuracy_threshold_m", 10.0))
-
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
 
     # Load constellation(s)
     obj = load_from_yaml_auto(str(cfg_path))
     constellations = obj if isinstance(obj, list) else [obj]
+    threshold_m = load_requirements(raw_cfg).limit_for("pnt_m")
 
     print(f"[pnt] Evaluating {len(constellations)} constellation(s)")
     print(f"[pnt] Horizontal accuracy threshold: {threshold_m:.1f} m")

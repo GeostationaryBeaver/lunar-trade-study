@@ -37,6 +37,16 @@ FLEET = [
 FAILURES = dict(spacecraft=0.1, prox=0.15, isl=0.3, dte=0.3, pnt=0.15)
 
 
+REQUIREMENTS = [  # limits that split the samples of this fleet
+    dict(id=i, name=i, category="test", metrics=m, unit=u, availability_pct=95, source="test", placeholder=True, **limit)
+    for i, m, u, limit in [
+        ("COMM-01", ["u2u_mbps", "u2d_mbps"], "Mbps", {"at_least": 100}),
+        ("COMM-02", ["dte_mbps"], "Mbps", {"at_least": 250}),
+        ("PNT-01", ["pnt_m"], "m", {"at_most": 30}),
+    ]
+]
+
+
 def _config(dte_emin_deg=DTE_EMIN_DEG):
     cfg = yaml.safe_load(CONFIG.read_text())
     cfg["sim_settings"].update(
@@ -44,10 +54,9 @@ def _config(dte_emin_deg=DTE_EMIN_DEG):
         epoch="2024-01-01T00:00:00", site_lat_deg=-85.0, site_lon_deg_e=0.0, ROI=500.0, emin_deg=15.0,
         duration_lunar_days=2.3e6 / LUNAR_DAY_SECONDS, step_s=150000,
         prox_losses=[2.0, 1.0], isl_losses=[20.0, 12.0],
-        local_throughput_threshold_mbps=100, positional_accuracy_threshold_m=30,
     )
     cfg["dte_settings"].update(
-        emin_deg=dte_emin_deg, selection_rule="best_link", losses=[3.0], dte_throughput_threshold_mbps=250
+        emin_deg=dte_emin_deg, selection_rule="best_link", losses=[3.0]
     )
     cfg["monte_carlo"].update(
         enabled=True, n_samples=5, random_seed=SEED,
@@ -67,11 +76,19 @@ def _config(dte_emin_deg=DTE_EMIN_DEG):
     return cfg
 
 
-def _run(monkeypatch, workdir, cfg, name="fleet", module=main, output="main_runs", args=()):
+def _write(workdir, cfg, name="fleet", requirements=REQUIREMENTS):
+    """Save this config and its requirements file; return the config's path."""
+    limits = workdir / "requirements.yaml"
+    limits.write_text(yaml.safe_dump({"requirements": requirements}))
+    path = workdir / f"{name}.yaml"
+    path.write_text(yaml.safe_dump({**cfg, "requirements": str(limits)}))
+    return path
+
+
+def _run(monkeypatch, workdir, cfg, name="fleet", module=main, output="main_runs", args=(), requirements=REQUIREMENTS):
     """Run a CLI on this config inside workdir and return the rows of its CSV."""
     workdir.mkdir(exist_ok=True)
-    path = workdir / f"{name}.yaml"
-    path.write_text(yaml.safe_dump(cfg))
+    path = _write(workdir, cfg, name, requirements)
     monkeypatch.setattr("sys.argv", ["prog", str(path), *args])
     monkeypatch.chdir(workdir)  # results/ is relative to the working directory
     module.main()
@@ -211,6 +228,40 @@ def test_network_cli_matches_independent_results(monkeypatch, tmp_path):
         assert float(row[f"user_to_{name}_pct_ge_threshold"]) == pytest.approx(100 * np.mean(values >= 100))
 
 
+def test_every_tool_reads_its_own_limit_from_the_requirements_file(monkeypatch, tmp_path):
+    import dte_performance
+    import pnt_performance
+    import prox_performance
+
+    cfg = _config()
+    cfg["monte_carlo"]["enabled"] = False
+    base = dict(name="x", category="test", availability_pct=95, source="test", placeholder=True)
+    limits = [
+        dict(base, id="A", metrics=["u2u_mbps"], at_least=1210, unit="Mbps"),
+        dict(base, id="B", metrics=["u2d_mbps"], at_least=1500, unit="Mbps"),
+        dict(base, id="C", metrics=["dte_mbps"], at_least=250, unit="Mbps"),
+        dict(base, id="D", metrics=["pnt_m"], at_most=40, unit="m"),
+    ]
+
+    def run(name, module, output, args=("--save-csv",)):
+        return _run(monkeypatch, tmp_path / name, cfg, module=module, output=output, args=args, requirements=limits)[0]
+
+    u2u, u2d, dte, pnt = _expected_sample(_draw_working(), DTE_EMIN_DEG)
+    share = {"u2u": u2u >= 1210, "u2d": u2d >= 1500, "dte": dte >= 250, "pnt": pnt <= 40}
+    share = {k: 100 * np.mean(v) for k, v in share.items()}
+    # Only useful if a swapped or old limit would change the answer
+    assert share["u2u"] != 100 * np.mean(u2u >= 1500) and share["u2d"] != 100 * np.mean(u2d >= 1210)
+    row = run("main", main, "main_runs", ())
+    assert {k: float(row[f"{k}_pct_threshold"]) for k in share} == {k: pytest.approx(v, abs=0.0051) for k, v in share.items()}
+    row = run("network", net, "network_runs")
+    assert float(row["user_to_user_pct_ge_threshold"]) == pytest.approx(share["u2u"])
+    assert float(row["user_to_dte_pct_ge_threshold"]) == pytest.approx(share["u2d"])
+    assert (float(row["threshold_mbps"]), float(row["u2d_threshold_mbps"])) == (1210, 1500)
+    assert float(run("dte", dte_performance, "dte_runs")["threshold_mbps"]) == 250
+    assert float(run("pnt", pnt_performance, "pnt_runs")["threshold_m"]) == 40
+    assert float(run("prox", prox_performance, "prox_runs")["threshold_mbps"]) == 1210
+
+
 # ---------------------------- Sweeps and variants ----------------------------
 
 
@@ -344,7 +395,7 @@ def test_an_error_stops_the_run_and_keeps_finished_rows(monkeypatch, tmp_path, f
     monkeypatch.setattr(main, function, broken)
     with pytest.raises(RuntimeError) as error:
         _run(monkeypatch, tmp_path, cfg, args=["--quiet"])
-    (tmp_path / "fleet.yaml").write_text(yaml.safe_dump(cfg))
+    _write(tmp_path, cfg)
     ids = [c.identifier for c in load_from_yaml_auto(tmp_path / "fleet.yaml")]
     assert ids[0] != ids[1]
     assert str(error.value) == where.format(id=ids[1]) + ": KeyError: 'boom'"
@@ -354,7 +405,7 @@ def test_an_error_stops_the_run_and_keeps_finished_rows(monkeypatch, tmp_path, f
 def test_a_failed_run_has_a_nonzero_exit_code(tmp_path):
     cfg = _config()
     cfg["spacecraft"][0]["dte_comms"] = "no_such_radio"
-    (tmp_path / "bad.yaml").write_text(yaml.safe_dump(cfg))
+    _write(tmp_path, cfg, "bad")
     (tmp_path / "spice").symlink_to(ROOT / "spice")
     run = subprocess.run(
         [sys.executable, str(ROOT / "src" / "main.py"), "bad.yaml", "--quiet"],

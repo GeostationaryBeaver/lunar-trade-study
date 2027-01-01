@@ -58,6 +58,7 @@ from network_performance import (
     run_network_throughput_for_constellation,
 )
 from pnt_performance import PntMetrics, run_pnt_for_constellation
+from requirements import Requirements, load_requirements
 from monte_carlo import (
     MonteCarloSettings,
     sample_failures_for_satellites,
@@ -231,8 +232,7 @@ def run_monte_carlo_for_constellation(
     dte_settings: DteSettings,
     f_dte_by_sat: Dict[str, float],
     mc: MonteCarloSettings,
-    threshold_mbps: float,
-    pnt_threshold_m: float,
+    requirements: Requirements,
     mc_enabled: bool = True,
 ) -> ConstellationResult:
     """
@@ -246,6 +246,9 @@ def run_monte_carlo_for_constellation(
     Returns aggregated results with appropriate fields based on mode.
     """
     constel_id = constel.identifier
+    u2u_threshold_mbps = requirements.limit_for("u2u_mbps")
+    u2d_threshold_mbps = requirements.limit_for("u2d_mbps")
+    pnt_threshold_m = requirements.limit_for("pnt_m")
 
     # Get individual satellite names from constellation
     sat_dicts = constel.to_satellite_dicts()
@@ -338,7 +341,8 @@ def run_monte_carlo_for_constellation(
                     constel=constel_scn,
                     raw_cfg=cfg_scn,
                     cov_cfg=cov_cfg,
-                    threshold_mbps=threshold_mbps,
+                    u2u_threshold_mbps=u2u_threshold_mbps,
+                    u2d_threshold_mbps=u2d_threshold_mbps,
                     dte_emin_deg=dte_settings.emin_deg,
                     prox_losses_db=prox_losses_db,
                     isl_losses_db=isl_losses_db,
@@ -446,10 +450,10 @@ def run_monte_carlo_for_constellation(
 
     # Flattened raw metrics (MC mode)
     mc_u2u_p5, mc_u2u_p50, mc_u2u_p95, mc_u2u_pct = _flat_percentiles(
-        u2u_all_samples, threshold=threshold_mbps, higher_is_better=True
+        u2u_all_samples, threshold=u2u_threshold_mbps, higher_is_better=True
     )
     mc_u2d_p5, mc_u2d_p50, mc_u2d_p95, mc_u2d_pct = _flat_percentiles(
-        u2d_all_samples, threshold=threshold_mbps, higher_is_better=True
+        u2d_all_samples, threshold=u2d_threshold_mbps, higher_is_better=True
     )
     mc_dte_p5, mc_dte_p50, mc_dte_p95, mc_dte_pct = _flat_percentiles(
         dte_all_samples,
@@ -818,15 +822,11 @@ def main() -> None:
 
     cov_cfg = CoverageConfig.from_yaml(str(cfg_path))
 
-    # Thresholds
-    sim_settings = raw_cfg.get("sim_settings", {})
-    threshold_mbps = float(sim_settings.get("local_throughput_threshold_mbps", 10.0))
-    pnt_threshold_m = float(sim_settings.get("positional_accuracy_threshold_m", 10.0))
-
     # Load constellations
     obj = load_from_yaml_auto(str(cfg_path))
     constellations = obj if isinstance(obj, list) else [obj]
     dte_settings = DteSettings.from_yaml(cfg_path)
+    requirements = load_requirements(raw_cfg)
     n_constellations = len(constellations)
 
     # Compute timesteps and satellite counts for runtime estimate
@@ -846,10 +846,9 @@ def main() -> None:
         f"Estimated runtime: {_estimate_runtime(n_constellations, mc.n_samples, n_timesteps, n_sats_approx)}"
     )
     print()
-    print(f"Thresholds:")
-    print(f"  Local/DTE-access: {threshold_mbps:.1f} Mbps")
-    print(f"  DTE trunk: {dte_settings.throughput_threshold_mbps:.1f} Mbps")
-    print(f"  PNT accuracy: {pnt_threshold_m:.1f} m")
+    print(f"Requirements ({raw_cfg['requirements']}):")
+    for req in requirements.items:
+        print(f"  {req.text}")
     print()
     print(f"MC settings:")
     print(f"  Spacecraft failure prob: {mc.prob_spacecraft_failure:.1%}")
@@ -903,8 +902,7 @@ def main() -> None:
             dte_settings=dte_settings,
             f_dte_by_sat=f_dte_by_sat,
             mc=mc,
-            threshold_mbps=threshold_mbps,
-            pnt_threshold_m=pnt_threshold_m,
+            requirements=requirements,
             mc_enabled=original_mc_enabled,
         )
 

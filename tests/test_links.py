@@ -410,7 +410,7 @@ def _run_network(monkeypatch, ranges, terminals, failed=(), spacecraft=None, blo
     monkeypatch.setattr(net, "earth_visibility_mask", lambda *a, **k: visible)
     return net.run_network_throughput_for_constellation(
         cfg_path=None, constel=Constellation(shells=shells), raw_cfg=cfg,
-        cov_cfg=SimpleNamespace(duration_lunar_days=1.0, step_s=1.0), threshold_mbps=1.0,
+        cov_cfg=SimpleNamespace(duration_lunar_days=1.0, step_s=1.0), u2u_threshold_mbps=1.0, u2d_threshold_mbps=1.0,
         dte_emin_deg=0.0, **losses,
     )
 

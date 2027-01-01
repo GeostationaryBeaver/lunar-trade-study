@@ -42,6 +42,7 @@ import monte_carlo as mc
 import network_performance as net
 from constellation import load_from_yaml_auto
 from dte_performance import DteSettings, earth_visibility_mask
+from requirements import load_requirements
 from isl_performance import SatSatVisibilityOpts, compute_sat_sat_visibility
 from presets import CROSSLINK_PRESETS, PROXIMITY_PRESETS
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
@@ -235,7 +236,9 @@ class Scenario:
         sim = self.cfg["sim_settings"]
         self.prox_loss = sum(map(float, sim.get("prox_losses") or []))
         self.isl_loss = sum(map(float, sim.get("isl_losses") or []))
-        self.threshold = float(sim["local_throughput_threshold_mbps"]) * 1e6
+        limits = load_requirements(self.cfg)
+        self.u2u_threshold = limits.limit_for("u2u_mbps") * 1e6
+        self.u2d_threshold = limits.limit_for("u2d_mbps") * 1e6
         by_sat = net._isl_terminals_by_sat(self.constel, self.cfg)
         self.config_terminals = [by_sat[s] for s in self.ids]
 
@@ -295,8 +298,8 @@ def score(sc, names, terminals_of, draws, every, exact=True):
                 for k in chosen:
                     out.setdefault(k.i, []).append((k.j, k.cap_ij_bps))
                     out.setdefault(k.j, []).append((k.i, k.cap_ji_bps))
-                r["u2d"] += sum(net._widest_path_to_sinks(u, out, dte & sc.earth[t], S) >= sc.threshold for u in users)
-                r["u2u"] += sum(net._widest_path_to_user(a, out, b, S) >= sc.threshold for a, b in itertools.permutations(users, 2))
+                r["u2d"] += sum(net._widest_path_to_sinks(u, out, dte & sc.earth[t], S) >= sc.u2d_threshold for u in users)
+                r["u2u"] += sum(net._widest_path_to_user(a, out, b, S) >= sc.u2u_threshold for a, b in itertools.permutations(users, 2))
             if exact and split:
                 # A rule that connects the network proves it possible; solve only if none does.
                 possible = any(k not in split for k in names if k != "unlimited")

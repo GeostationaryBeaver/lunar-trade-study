@@ -26,6 +26,7 @@ import numpy as np
 from constellation import Constellation, load_from_yaml_auto, resolve_for_proximity
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
 from presets import LinkParams
+from requirements import load_requirements
 from throughput import estimate_data_rate
 
 
@@ -42,8 +43,7 @@ def _parse_args() -> argparse.Namespace:
     p.add_argument(
         "--threshold-mbps",
         type=float,
-        default=10.0,
-        help="Threshold in Mbps for success metric (default 10 Mbps)",
+        help="Threshold in Mbps for success metric (default: the user-to-user limit in the requirements file)",
     )
     p.add_argument(
         "--save-csv",
@@ -259,6 +259,9 @@ def main() -> None:
     # Load constellation(s)
     obj = load_from_yaml_auto(str(cfg_path))
     constellations = obj if isinstance(obj, list) else [obj]
+    threshold_mbps = args.threshold_mbps
+    if threshold_mbps is None:
+        threshold_mbps = load_requirements(raw_cfg).limit_for("u2u_mbps")
 
     # Get prox_losses from sim_settings (sum list of dB values)
     sim_settings = raw_cfg.get("sim_settings", {})
@@ -299,7 +302,7 @@ def main() -> None:
 
         # report + collect metrics - pass constellation object instead of just ID
         rows.append(
-            _summarize_and_collect(constel, user_points, best_bps, args.threshold_mbps)
+            _summarize_and_collect(constel, user_points, best_bps, threshold_mbps)
         )
 
     # One CSV for all constellations

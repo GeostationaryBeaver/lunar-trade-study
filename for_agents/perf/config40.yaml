@@ -1,8 +1,9 @@
 # 40 satellites, for the benchmarks only. Mixes capped Ka-band with uncapped X-band
 # proximity links, and optical with Ka-band ISLs (which cannot talk to each other).
 mode: manual
-sim_settings: {epoch: "2024-01-01T00:00:00", emin_deg: 15.0, duration_lunar_days: 1.0, step_s: 200, site_lat_deg: -85.0, site_lon_deg_e: 0.0, ROI: 500, prox_losses: [], isl_losses: [], local_throughput_threshold_mbps: 10, positional_accuracy_threshold_m: 10}
-dte_settings: {emin_deg: 0, selection_rule: best_link, dte_throughput_threshold_mbps: 10, losses: []}
+requirements: requirements/lunar.yaml
+sim_settings: {epoch: "2024-01-01T00:00:00", emin_deg: 15.0, duration_lunar_days: 1.0, step_s: 200, site_lat_deg: -85.0, site_lon_deg_e: 0.0, ROI: 500, prox_losses: [], isl_losses: []}
+dte_settings: {emin_deg: 0, selection_rule: best_link, losses: []}
 monte_carlo: {enabled: false, n_samples: 20, random_seed: 42, prob_spacecraft_failure: 0.05, prob_prox_failure: 0.05, prob_isl_failure: 0.05, prob_dte_failure: 0.05, prob_pnt_failure: 0.05}
 spacecraft:
   - {id: SAT_1, bus: XL, proximity_comms: ka_band, crosslink_comms: optical, crosslink_terminals: 3, dte_comms: ka_lunar_dte, pnt_payload: gnss_10m}
