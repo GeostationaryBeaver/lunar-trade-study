@@ -16,7 +16,7 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 | The launch limits of 16,800 kg and 120 m³ are for one rocket, and the mass limit is for a Mars transfer | `LV_*` in `cost.py` | Yes, the volume limit. It sets the launch count (0.34, against 0.20 by mass) | Sweep over rockets; see "Deployment rockets" |
 | `ka_band` proximity link is sized from Mars relay studies at 19,500 km | `PROXIMITY_PRESETS` in `presets.py` | Yes | Lunar terminals with sourced rate caps (§4 item 5) |
 | PNT error values come from the Mars study | `PNT_PRESETS` in `presets.py` | Yes | Lunar error budget (§4 item 10b) |
-| Requirement values are inherited | The config | Yes | See "Requirements" below |
+| Requirement values are inherited | `requirements/lunar.yaml` | Yes | See "Requirements" below |
 | `optical` proximity link has a 5 dB "atmospheric" loss and a laser sized for 17,000 km | `presets.py` | No | Remove the loss; resize (§4 item 5) |
 | No replacement for the removed dust model. A simple fixed loss margin is wanted, e.g. for dust settling on surface terminals. `prox_losses` already accepts a fixed dB value | The config | No | Choose a value |
 
@@ -92,21 +92,20 @@ Share of a 3-sample Monte Carlo run at 15 satellites, with the ISL file already 
 
 Run `for_agents/perf/bench.py check` after each step.
 
-#### Requirements: one file, then real values (C H)
-*(Planned with the user 2026-12-31. Not started.)*
+#### Requirements: real values (C H)
+*(The single file exists: `requirements/lunar.yaml`. It explains how to add a requirement.)*
 
 - **Replace the placeholder requirements with real, sourced ones.** Every current value is a placeholder. Keep them as they are until real ones exist (sources to check: §7 item 1).
 
-  | Requirement | Now, in the lunar config | MELIORA configs |
+  | Requirement | Now | MELIORA configs |
   |---|---|---|
-  | User data rate, `local_throughput_threshold_mbps` | 10 Mbps | 10 Mbps |
-  | Position accuracy, `positional_accuracy_threshold_m` | 10 m | 10 m |
-  | Direct-to-Earth rate, `dte_throughput_threshold_mbps` | 10 Mbps | 100 Mbps |
+  | `COMM-01` User data rate | 10 Mbps | 10 Mbps |
+  | `COMM-02` Direct-to-Earth rate | 10 Mbps | 100 Mbps |
+  | `PNT-01` Position accuracy | 10 m | 10 m |
 
-- **Move these three into one requirements YAML file** that every config points to. Today each config holds its own copy, and the first two silently default to 10 if left out.
-  - Give each one an ID, value, unit, required availability, source and placeholder flag.
-  - Required availability is 95% for now. That is the user's placeholder; MELIORA set none.
-  - **Don't invent requirements.** Only these three go in. Other ideas may be added as comments.
+  - Each must be met 95% of the time. That is the user's placeholder; MELIORA set none.
+  - **Don't invent requirements.** Other ideas may be added to the file as comments.
+- **Optional: score the worst-served user.** The 95% pools all users, so it can hide one who is badly served.
 - **Later, if useful:** save the time-by-time results, so designs can be scored against new targets without a full rerun.
 
 #### Benchmarks: catch code errors and check the physics
@@ -259,7 +258,7 @@ Difficulty is relative. Tiers are ordered easiest to hardest, and so are the ite
   - **Latency.** The ISL NPZ already stores light-time `tau_s`, but `_load_isl_npz` in `network_performance.py` never loads it. Add end-to-end latency and hop count to the widest path.
   - **Per-user and per-class stats.** Today all (user, t) samples are pooled.
   - **Outage-gap statistics.** Add the maximum gap and the gap distribution for every link class. These matter more than mean throughput for the polar and far-side cases that motivate LunaNet.
-  - Adding a CSV column touches four places in `main.py`: `ConstellationResult`, its two constructor calls in `run_monte_carlo_for_constellation`, `_get_fieldnames`, and `_result_to_row`.
+  - Adding a CSV column, other than a requirement's, touches four places in `main.py`: `ConstellationResult`, its two constructor calls in `run_monte_carlo_for_constellation`, `_get_fieldnames`, and `_result_to_row`.
 - **Unknowns:**
   - Figures of merit and thresholds. **No numeric link-rate, latency, coverage, or PNT requirement exists in any of the R3 notes**. They must come from the RASC-AL theme document, the LCRNS SRD, or LNIS V4.
   - Course method (`tradespace.md:7-9, 58`): fix stakeholders → goals → metrics first, then decide which outputs to build.
@@ -738,6 +737,7 @@ Nothing here needs work. Trim this part once the refactor is done; agents and do
 - **2026-12-31, config checks:** time steps as long as the run, negative losses, a missing `bus`, missing payload keys, and repeated designs all stop at load now.
 - **2027-01-01:** solar arrays resized for sunlight at the Moon, Mars orbit insertion removed, Earth terminals resized, and the baseline's user radius cut from 500 km to 50 km.
 - **2027-01-01:** Mars wording in the comments of `presets.py`, `throughput.py`, `cost.py` and `constellation.py` replaced with lunar equivalents, except where it records where a value came from, and results from before the refactor deleted.
+- **2027-01-01:** every limit moved into one requirements file, and results say whether a design passes each one.
 
 ### Scrapped TODOs: superseded by the ephemeris catalogue
 

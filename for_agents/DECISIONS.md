@@ -1,6 +1,6 @@
 # Decisions from the lunar refactor (2026-12-29 to 2027-01-01)
 
-These cover commits `1c3bfc3..3a5c6ed`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
+These cover commits `1c3bfc3..46c3a58`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
 
 ## Open: do not treat as decided
 
@@ -133,6 +133,15 @@ A held link that still works is given up only if that leaves fewer separate grou
 | Earth terminals are sized for the Earth–Moon distance. **Placeholders** | The old ones were sized for Mars, and gave Tbps at the Moon without the cap | `ka_band` is LRO-class: 40 W is from eoPortal, the 0.75 m dish and 18 m ground antenna are not. `optical` is LLCD-class, with losses set to match its 622 Mbps | User asked for it; agent chose the numbers, 2027-01-01 |
 | Deployment rockets will be swept. Not yet implemented | Several may be available | `TODOS.md` "Deployment rockets" | User, 2027-01-01 |
 | The baseline's users are within 50 km of the site, was 500 km | The user's choice | `ROI` in `simple_lunar_config.yaml` | User, 2027-01-01 |
+
+## Requirements
+
+| Decision | Reason | Evidence | Who, when |
+|---|---|---|---|
+| All requirements live in one YAML file that each config points to | New ones, such as science or instruments, can be added without disturbing the others | `requirements/lunar.yaml`, `src/requirements.py` | User, 12-31; plan approved 2027-01-01 |
+| It holds only the three inherited requirements. Don't invent others | The user's rule. All values are placeholders until sourced | `TODOS.md` "Requirements" | User, 12-31 |
+| Each must be met 95% of the time, pooled over all users, time steps and Monte Carlo samples | 95% is the user's placeholder. Pooling matches the older scores, but can hide one badly served user | `score` in `requirements.py` | User, 12-31 and 2027-01-01 |
+| A requirement the model can't evaluate yet is allowed if flagged `not_yet_modelled`, and is reported as "not evaluated" | It can be written down early without being mistaken for a pass | `tests/test_requirements.py` | Plan approved by the user, 2027-01-01 |
 
 ## Inherited code
 

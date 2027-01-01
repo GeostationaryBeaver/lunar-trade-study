@@ -1,6 +1,6 @@
 # Agent Summary: Lunar Trade Study
 
-The entry point for coding agents. The code described here is `chore/invasive-refactor` at commit `3a5c6ed` (2027-01-01). If `git log 3a5c6ed..HEAD -- src` shows newer commits, check them first.
+The entry point for coding agents. The code described here is `chore/invasive-refactor` at commit `46c3a58` (2027-01-01). If `git log 46c3a58..HEAD -- src` shows newer commits, check them first.
 
 ## Start here
 
@@ -9,7 +9,7 @@ The entry point for coding agents. The code described here is `chore/invasive-re
 **Run and test,** from the repo root, in the conda env `Astro_SP`:
 
 ```
-conda run -n Astro_SP python -m pytest -q                                              # 485 tests, about 15 s
+conda run -n Astro_SP python -m pytest -q                                              # 533 tests, about 17 s
 conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml       # about 12 s, prints at the end
 ```
 
@@ -70,6 +70,7 @@ conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml
 | `tests/` | pytest suite (§4.5) |
 | `for_agents/` | Settled decisions, independent checks and benchmarks |
 | `configurations/simple_lunar_config.yaml` | The baseline, and the only config in `configurations/` that runs |
+| `requirements/lunar.yaml` | What every design is scored against. Explains its own fields |
 | `configurations/meliora-reference/` | 116 original Mars configs. They use old time keys and will not load |
 | `plot/` | CSV plotting scripts from the Mars study. **Many misread current results without an error** (§5) |
 | `results/` | Run outputs, created as needed. Nothing in it is tracked |
@@ -94,6 +95,8 @@ With `monte_carlo.enabled: false`, it runs one sample without failures.
 | `ephemeris.py` | The only source of satellite states. `STATE_SOURCES` holds one function per orbit type. `get_states(sats, times_et, epoch_et)` returns position and velocity, each (T, N, 3), Moon-centred J2000, in km and km/s. Also the SPICE loader, `time_grid`, the `IAU_MOON` rotation, the Moon's GM and `GEOMETRY_VERSION` |
 | `constants.py` | Moon radius, lunar day, physical constants |
 | `orbits.py` | `Orbit`, `KeplerOrbit`, `ORBIT_TYPES`, phase conversions and the periapsis limits. The only place that interprets an orbit's config |
+| `requirements.py` | Loads and checks the requirements file, and scores designs against it. `METRICS` lists what can be required and which result holds it |
+| `yaml_loader.py` | Reads YAML, and rejects repeated keys |
 | `fill.py` | Places satellites: `even_phases` and `FILL_METHODS` within one plane, `walker_layout` across planes |
 | `constellation.py` | `Plane`, `Shell`, `Spacecraft`, `Constellation`, the config checks, modes, `constellation_id` and preset lookup |
 | `roi_coverage.py` | `CoverageConfig`. Four users: the site, plus three points at the ROI radius. `simulate_visible_ephemerides_roi` returns a list of dicts per user and timestep |
@@ -146,8 +149,9 @@ Planes are never spread unless the config asks for `walker`. A shell is spherica
 - `variants`: named designs, each with its own `shells`. Lists expand as in a sweep. `spacecraft_sweep` puts each listed type on every shell.
 
 **Other sections**
-- **`sim_settings`:** `epoch` (UTC), `duration_lunar_days`, `step_s`, `site_lat_deg`, `site_lon_deg_e`, `ROI` and `emin_deg` are required. `step_s` must be shorter than the run. Losses and the two thresholds are optional. Losses are lists of dB values, 0 or more.
-- **`dte_settings`:** only `dte_throughput_threshold_mbps` is required. Time keys here raise an error.
+- **`sim_settings`:** `epoch` (UTC), `duration_lunar_days`, `step_s`, `site_lat_deg`, `site_lon_deg_e`, `ROI` and `emin_deg` are required. `step_s` must be shorter than the run. Losses are optional. They are lists of dB values, 0 or more.
+- **`requirements`:** the path of the requirements file, from the repo root. Required. The old `*_threshold_*` settings raise an error that points here.
+- **`dte_settings`:** the section must be there, but every key in it is optional. Time keys here raise an error.
 - **`monte_carlo`:** every key in the example is required, even when it is disabled. An enabled `dust` block raises an error.
 - **`spacecraft`:** each entry needs an `id`, a `bus` and all four payloads: `proximity_comms`, `crosslink_comms`, `dte_comms` and `pnt_payload`. Write `none` for a payload it does not have, and `bus: auto` to pick a bus from payload power. `crosslink_terminals` limits ISLs as well as setting power; leaving it out means 1.
 
@@ -160,6 +164,8 @@ Planes are never spread unless the config asks for `walker`. A shell is spherica
 - **`u2u`** is user to user. **`u2d`** is user to a satellite that can see Earth; it is not user to Earth.
 - A PNT value of 1,000,000 m means no fix.
 - **`constellation_id`** is a readable label plus a hash, e.g. `low_polar_15xSAT_1-5ef28f22`. The hash covers orbits, positions and each spacecraft's settings. It leaves out `sim_settings` and the numbers inside presets. The order of shells and satellites changes it.
+- **`req_<id>_score`** and **`req_<id>_status`** are written for every requirement. The score is the share of all users, time steps and Monte Carlo samples that meet the limit, and `pass` means it reaches `availability_pct`. With several metrics, the worst counts. For values that don't change with time, such as mass, the score is the value itself. Requirements flagged `not_yet_modelled` read `not evaluated`.
+- **Limits for the older columns** (`*_pct_threshold`, `*_pct_p*`) come from the first requirement on each metric.
 - **`low_periapsis`** is True if any shell's orbit is below 20 km.
 - **`shell_<n>_*`** columns describe each shell: orbit elements, periapsis and apoapsis altitude, `spherical`, and `layout`, which lists each plane's RAAN offset and phases. **Read these instead of parsing `constellation_id`.**
 - **`spacecraft_<n>_*`** columns cover as many spacecraft types as the largest design uses.
@@ -176,6 +182,7 @@ Planes are never spread unless the config asks for `walker`. A shell is spherica
 | `test_geometry.py` | Frames, sites, Earth visibility, PNT geometry |
 | `test_links.py` | Link budgets, connect-first selection, terminal limits, dust guard |
 | `test_earth_relays.py` | Relays count only while they see Earth |
+| `test_requirements.py` | The requirements file's format, its mistakes, and scoring |
 | `test_reference.py` | Geometry against values computed without this repo |
 | `test_main.py` | `main.py` end to end, and the CSV columns |
 | `test_fix_*.py` | The five mistakes that now stop at load: time step, losses, bus, payloads and repeated designs |
@@ -228,6 +235,8 @@ Commits `9cbf44a..3a5c6ed`:
 - **`ROI`** in `simple_lunar_config.yaml` (`d174c94`) is 50 km, was 500. `tests/test_main.py` now sets its own 500 km scene, because its reference geometry was computed there. `test_constellation.py`, `test_fix_bus.py` and `test_fix_step.py` also set values they used to take from the config, and `test_geometry.py` checks that the radius comes from the config. `for_agents/perf/config40.yaml` still uses 500 km.
 - **Comments** (`6d78013`) about Mars in `presets.py`, `throughput.py`, `cost.py` and `constellation.py` replaced with lunar equivalents, except where they record where a value came from. Old results deleted (`3a5c6ed`).
 
+**Requirements file,** `065c625..46c3a58`. All limits moved from the configs to `requirements/lunar.yaml`, with their values unchanged. Baseline results did not change. The baseline passes COMM-01 and COMM-02 and fails PNT-01.
+
 ---
 
 ## 5. Leftovers from the Mars version
@@ -256,7 +265,7 @@ The full list is in `TODOS.md`, "Left from the Mars version". Bugs and limitatio
 
 Other files cite these section and item numbers, so don't renumber them.
 
-**Suggested next step:** ask the user. The main candidates are an SPK orbit type with the first `orbit_gen/` trajectory (§4 item 7, §5), the planned benchmarks, the requirements file, satellite buses, "Known bugs", and the speed work. The `plot/` refactor is saved for near the end.
+**Suggested next step:** ask the user. The main candidates are an SPK orbit type with the first `orbit_gen/` trajectory (§4 item 7, §5), the planned benchmarks, real requirement values, satellite buses, "Known bugs", and the speed work. The `plot/` refactor is saved for near the end.
 
 ---
 

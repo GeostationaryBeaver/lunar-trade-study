@@ -23,6 +23,7 @@ A comprehensive trade study tool for lunar satellite constellations and surface 
 - solar arrays are resized for sunlight at the Moon, and direct-to-Earth terminals for the Earth-Moon distance. Both are placeholders
 - every satellite carries 150 m/s of delta-v. Mars orbit insertion was removed, and lunar orbit insertion is not modelled yet
 - users in `configurations/simple_lunar_config.yaml` are now within 50 km of the site, instead of 500 km
+- requirements moved from each config into `requirements/lunar.yaml`, and results now say whether a design passes each one. The file explains how to add more
 
 # Key Packages
 
