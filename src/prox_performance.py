@@ -152,37 +152,16 @@ def _summarize_and_collect(
         f"min = {min_pct:.2f}%  p95 = {p95_pct:.2f}%"
     )
 
-    # Extract shell information with 1-based numbering
+    # Describe each shell, numbered from 1
+    payloads = {sc.id: sc.meta for sc in constellation.spacecraft_catalog}
     shell_info = {}
-    for i, shell in enumerate(constellation.shells):
-        shell_num = i + 1  # Convert to 1-based numbering
-        shell_prefix = f"shell_{shell_num}_" if len(constellation.shells) > 1 else ""
-
-        # Get proximity_comms for this shell
-        proximity_comms = "unspecified"
-        if shell.spacecraft_id:
-            # Look up proximity_comms from spacecraft catalog
-            for sc in constellation.spacecraft_catalog or []:
-                if sc.id == shell.spacecraft_id and "proximity_comms" in sc.meta:
-                    proximity_comms = sc.meta["proximity_comms"]
-                    break
-        elif shell.meta and "proximity_comms" in shell.meta:
-            proximity_comms = shell.meta["proximity_comms"]
-
-        shell_info.update(
-            {
-                f"{shell_prefix}name": shell.name,
-                f"{shell_prefix}proximity_comms": proximity_comms,
-                f"{shell_prefix}altitude_km": shell.altitude_km,
-                f"{shell_prefix}eccentricity": shell.eccentricity,
-                f"{shell_prefix}inclination_deg": shell.inclination_deg,
-                f"{shell_prefix}planes": shell.planes,
-                f"{shell_prefix}sats_per_plane": shell.sats_per_plane,
-                f"{shell_prefix}raan_deg": shell.raan_deg,
-                f"{shell_prefix}F": shell.F,
-                f"{shell_prefix}spacecraft_id": shell.spacecraft_id or "unspecified",
-            }
+    for i, shell in enumerate(constellation.shells, start=1):
+        prefix = f"shell_{i}_"
+        shell_info[f"{prefix}name"] = shell.name
+        shell_info[f"{prefix}proximity_comms"] = payloads.get(shell.spacecraft_id, {}).get(
+            "proximity_comms", "unspecified"
         )
+        shell_info.update({f"{prefix}{k}": v for k, v in shell.summary().items()})
 
     return {
         "constellation_id": constel_id,
@@ -232,36 +211,8 @@ def _save_metrics_csv(
         "num_shells",
     ]
 
-    # Add shell-specific columns in the requested order
-    shell_cols = []
-    # First, collect all shell numbers present
-    shell_numbers = set()
-    for k in all_keys:
-        if k.startswith("shell_") and "_" in k:
-            parts = k.split("_")
-            if len(parts) >= 2 and parts[1].isdigit():
-                shell_numbers.add(int(parts[1]))
-
-    # Sort shell numbers and add columns in the requested order for each shell
-    for shell_num in sorted(shell_numbers):
-        shell_prefix = f"shell_{shell_num}_"
-        # Add columns in the requested order: name, proximity_comms, altitude, eccentricity, inclination
-        for suffix in [
-            "name",
-            "proximity_comms",
-            "altitude_km",
-            "eccentricity",
-            "inclination_deg",
-        ]:
-            col_name = f"{shell_prefix}{suffix}"
-            if col_name in all_keys:
-                shell_cols.append(col_name)
-
-        # Add remaining shell columns
-        for suffix in ["planes", "sats_per_plane", "raan_deg", "F", "spacecraft_id"]:
-            col_name = f"{shell_prefix}{suffix}"
-            if col_name in all_keys:
-                shell_cols.append(col_name)
+    # Then each shell's columns, in the order they were added
+    shell_cols = list(dict.fromkeys(k for row in rows for k in row if k.startswith("shell_")))
 
     # Combine all columns, removing duplicates while preserving order
     cols = []

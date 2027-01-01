@@ -1,5 +1,5 @@
 # simple_lunar_config.yaml
-mode: manual   # options: "manual" or "sweep"
+mode: manual   # or "sweep" (fields may be lists) or "variants" (named designs)
 sim_settings:
   epoch: "2024-01-01T00:00:00"  # Start time (UTC); orbital elements hold at this instant
   emin_deg: 15.0        # Minimum elevation angle (degrees)
@@ -46,31 +46,29 @@ spacecraft:
     dte_comms: ka_lunar_dte
     pnt_payload: gnss_10m
 
-  # - id: SAT_2  
-  #   bus: medium
-  #   proximity_comms: ka_band_phased_array
-  #   crosslink_comms: ka_phased_array
-  #   crosslink_terminals: 1
-  #   dte_comms: none
-  #   pnt_payload: gnss_10m
-
-
-
-# Define up to 3 orbital shells.
-# Angles use the Moon's own axes at the epoch: inclination is from the lunar equator,
-# and raan_deg is the lunar longitude (E) of the ascending node at that instant.
-shells:
-
-  - name: SHELL_1
-    altitude_km: 500
-    eccentricity: 0.001
-    inclination_deg: 85
+# Orbits. Angles use the Moon's own axes at the epoch: inc_deg is from the lunar equator, and
+# raan_deg is the lunar longitude (E) of the ascending node at that instant.
+# sma_km is measured from the Moon's centre, so a 500 km circular orbit is 1737.4 + 500.
+orbits:
+  low_polar:
+    type: kepler   # the only type so far
+    sma_km: 2237.4
+    ecc: 0.001
+    inc_deg: 85
     raan_deg: 0
-    arg_perigee_deg: 0
-    true_anomaly_deg: 0
-    planes: 3
-    sats_per_plane: 5
-    F: 1
-    spacecraft_id: SAT_1
+    argp_deg: 0
 
-
+# Shells: satellites of one spacecraft type on one orbit. Add as many as you like, on any mix
+# of orbits. Any eccentricity above 0 makes a shell non-spherical: its satellites change altitude.
+# Place satellites with exactly one of:
+#   phases: [0, 0.25]                       fractions of a period since periapsis
+#   true_anomalies_deg: [0, 90]             the same as angles
+#   planes: [...]                           several planes where you choose each one, as below
+shells:
+  - name: SHELL_1
+    orbit: low_polar
+    spacecraft: SAT_1
+    planes:
+      - {raan_offset_deg: 0, true_anomalies_deg: [0, 72, 144, 216, 288]}
+      - {raan_offset_deg: 120, true_anomalies_deg: [120, 192, 264, 336, 48]}
+      - {raan_offset_deg: 240, true_anomalies_deg: [240, 312, 24, 96, 168]}

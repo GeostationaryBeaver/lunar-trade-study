@@ -899,6 +899,8 @@ def main() -> None:
 
         print(f"\n[{idx + 1}/{n_constellations}] {constel_id}")
         print(f"    Satellites: {len(constel)}")
+        for sh in constel.shells:
+            print(f"    Shell {sh.name}: {len(sh)} x {sh.spacecraft_id}, {sh.shape}")
         print(f"    Running {mc.n_samples} MC samples...")
 
         try:

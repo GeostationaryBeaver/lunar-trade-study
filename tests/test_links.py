@@ -374,15 +374,15 @@ def _run_network(monkeypatch, ranges, terminals, failed=(), spacecraft=None, blo
     """Metrics for the line above. ranges maps (i, j) to km; blocked pairs lack line of sight.
 
     isl_order lists the satellites in the order the ISL file stores them."""
-    from constellation import Constellation, Shell
+    from constellation import Constellation, Plane, Shell
+    from orbits import KeplerOrbit
 
     n = 1 + max(max(k) for k in ranges)
     default = {"proximity_comms": "x_band", "crosslink_comms": "optical"}
     if terminals is not None:
         default["crosslink_terminals"] = terminals
     shells = [
-        Shell(name=f"S{i}", altitude_km=500.0, eccentricity=0.0, inclination_deg=90.0,
-              raan_deg=0.0, arg_perigee_deg=0.0, true_anomaly_deg=0.0, spacecraft_id=f"SC{i}")
+        Shell(f"S{i}", KeplerOrbit("o", 2237.4, 0.0, 90.0), (Plane(0.0, (0.0,)),), f"SC{i}")
         for i in range(n)
     ]
     ids = [f"S{i}_p0_s0" for i in range(n)]

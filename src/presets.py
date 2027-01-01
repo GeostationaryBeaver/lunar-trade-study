@@ -173,7 +173,7 @@ PNT_PRESETS = {
 #   1. Add a LinkParams entry here, with a source for each number. Set photons_per_bit for
 #      optical, or noise_temp_K and required_ebn0_db for RF, and max_rate_bps for the modem.
 #   2. Name it in a spacecraft's `crosslink_comms` in the config. Nothing else has to change.
-# Two satellites link only if their types are compatible; see
+# One design may mix types. Two satellites link only if their types are compatible; see
 # throughput.combine_link_params for the rule. For example, a 1550 nm terminal can't link to the
 # 1064 nm `optical` type below.
 CROSSLINK_PRESETS = {

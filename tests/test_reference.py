@@ -17,8 +17,9 @@ import cost
 import dte_performance as dte
 import main
 from constants import LUNAR_DAY_SECONDS, MOON_RADIUS_KM
-from constellation import Constellation, Shell, Spacecraft
+from constellation import Constellation, Plane, Shell, Spacecraft
 from ephemeris import get_states
+from orbits import KeplerOrbit, true_anomaly_to_phase
 from isl_performance import SatSatVisibilityOpts, compute_sat_sat_visibility
 import power
 from pnt_performance import run_pnt_for_constellation
@@ -43,21 +44,34 @@ def cov(emin_deg=15.0):
     )
 
 
+def shell(name, altitude_km, eccentricity, inclination_deg, raan_deg, arg_perigee_deg, true_anomaly_deg, planes=1, per_plane=1):
+    """Planes 360/planes apart; each one's satellites start that much further along too."""
+    step = 360.0 / planes
+    layout = tuple(
+        Plane(k * step, tuple(
+            true_anomaly_to_phase(true_anomaly_deg + k * step + 360.0 * j / per_plane, eccentricity)
+            for j in range(per_plane)))
+        for k in range(planes)
+    )
+    elements = KeplerOrbit(name, MOON_RADIUS_KM + altitude_km, eccentricity, inclination_deg, raan_deg, arg_perigee_deg)
+    return Shell(name, elements, layout, "SC")
+
+
 def constellation(*shells):
     return Constellation(
-        shells=[Shell(spacecraft_id="SC", **s) for s in shells],
+        shells=[shell(**s) for s in shells],
         spacecraft_catalog=[Spacecraft("SC", meta={k: v for k, v in SC.items() if k != "id"})],
     )
 
 
-def orbit(name, alt, e, inc, raan=0.0, argp=0.0, nu=0.0, **walker):
+def orbit(name, alt, e, inc, raan=0.0, argp=0.0, nu=0.0, **layout):
     return dict(
         name=name, altitude_km=alt, eccentricity=e, inclination_deg=inc,
-        raan_deg=raan, arg_perigee_deg=argp, true_anomaly_deg=nu, **walker,
+        raan_deg=raan, arg_perigee_deg=argp, true_anomaly_deg=nu, **layout,
     )
 
 
-WALKER = orbit("W", 500, 0.001, 85, planes=3, sats_per_plane=5, F=1)
+WALKER = orbit("W", 500, 0.001, 85, planes=3, per_plane=5)
 # The order of the columns in the reference Earth-visibility arrays
 FLEET = constellation(
     WALKER,
@@ -205,7 +219,9 @@ def test_sweeps_use_each_constellations_own_dte_duty_factor(module, monkeypatch,
     raw = yaml.safe_load(Path("configurations/simple_lunar_config.yaml").read_text())
     raw["mode"] = "sweep"
     raw["sim_settings"]["duration_lunar_days"] = 0.05
-    raw["shells"][0].update(altitude_km=[500, 20000], planes=1, sats_per_plane=2)
+    raw["orbits"]["low_polar"]["sma_km"] = [2237.4, 21737.4]
+    del raw["shells"][0]["planes"]
+    raw["shells"][0]["phases"] = [0, 0.5]
     path = tmp_path / "sweep.yaml"
     path.write_text(yaml.safe_dump(raw))
 
@@ -220,7 +236,7 @@ def test_sweeps_use_each_constellations_own_dte_duty_factor(module, monkeypatch,
         pass
 
     def record(**kwargs):
-        used.append((kwargs["constel"].shells[0].altitude_km, kwargs["f_dte_by_sat"]))
+        used.append((kwargs["constel"].shells[0].orbit.sma_km, kwargs["f_dte_by_sat"]))
         if len(used) == 2:
             raise Done
         return real(**kwargs)
@@ -234,7 +250,7 @@ def test_sweeps_use_each_constellations_own_dte_duty_factor(module, monkeypatch,
         module.main()
 
     # The Moon hides a much smaller part of the sky from 20000 km than from 500 km
-    assert [alt for alt, _ in used] == [500, 20000]
+    assert [alt for alt, _ in used] == [2237.4, 21737.4]
     low, high = (np.mean(list(f.values())) for _, f in used)
     assert low < 0.95 < high
 
@@ -251,3 +267,18 @@ def test_a_failed_dte_duty_factor_stops_the_run(module, monkeypatch, tmp_path):
     # main wraps the error to add the constellation
     with pytest.raises((ValueError, RuntimeError), match="no Earth position"):
         module.main()
+
+
+def test_average_power_weights_shells_by_their_satellites(monkeypatch):
+    """One type on a shell of 1 and a shell of 3: the duty factor is the mean over satellites."""
+    constel = constellation(orbit("a", 500, 0.0, 90), orbit("b", 900, 0.0, 90, per_plane=3))
+    monkeypatch.setattr(power, "compute_proximity_visibility_per_shell_for_constellation", lambda *a: {"a": 1.0, "b": 0.2})
+    monkeypatch.setattr(power, "compute_dte_visibility_per_shell_for_constellation", lambda *a: {"a": 0.0, "b": 0.8})
+    def average(f_prox, f_dte):
+        monkeypatch.setattr(power, "compute_proximity_visibility_per_shell_for_constellation", lambda *a: dict.fromkeys("ab", f_prox))
+        monkeypatch.setattr(power, "compute_dte_visibility_per_shell_for_constellation", lambda *a: dict.fromkeys("ab", f_dte))
+        return run()
+    def run():
+        raw = {"spacecraft": [{**SC, "bus": "xl", "proximity_comms": "ka_band"}]}
+        return power.run_power_for_constellation(constel, raw, None, None, {})["SC"]
+    assert run() == average((1.0 + 3 * 0.2) / 4, 3 * 0.8 / 4)

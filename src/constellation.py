@@ -1,120 +1,164 @@
 """
-Constellation modeling and YAML parsing utilities.
+Constellations: what a design is made of, and how a config file describes it.
 
-This module defines simple dataclasses and helpers to describe satellite
-constellations, expand them into per-satellite parameter dictionaries, and
-optionally resolve hardware selections via preset catalogs.
+- Orbit (orbits.py): one path around the Moon.
+- Shell: satellites of one spacecraft type on one orbit, in one plane or several.
+- Spacecraft: a catalogue entry with its payloads.
+- Constellation: the whole design, i.e. one row of results. Its shells need not be related:
+  any mix of orbits is allowed, and nothing assumes a symmetric pattern.
 
-Main components
-- Shell: orbital shell specification (altitude, eccentricity, inclination,
-  planes, satellites per plane, phasing F, RAAN/argument of perigee/true anomaly).
-  Provides to_satellite_dicts() to synthesize evenly spaced satellites across
-  planes and within planes using Walker-like phasing.
-- Spacecraft: catalog entry keyed by an id with optional name and metadata; its
-  metadata is merged into satellites that reference the id.
-- Constellation: collection of shells with an optional spacecraft catalog.
-  - identifier: stable label combining used spacecraft ids/names and shell
-    altitudes (e.g., "SAT_1+SAT_2__alts_500-1200").
-  - to_satellite_dicts(): flattens shells into per-satellite dicts and merges
-    catalog metadata; preserves original fields under each satellite.
-  - __len__(): returns the total satellite count across all shells.
+Config layout (see configurations/simple_lunar_config.yaml):
 
-YAML helpers
-- load_yaml(path): safe load of a YAML file into a dict.
-- parse_constellation_from_yaml(cfg): build a single constellation from a
-  config with 'shells' and optional 'spacecraft' entries.
-- iter_constellations_from_yaml_sweep(cfg): enumerate a parameter sweep where
-  scalar fields may be provided as lists; yields one Constellation per combo.
-- load_from_yaml_auto(path): select between 'manual' and 'sweep' modes based on
-  cfg['mode'].
+    orbits:
+      south_ellipse: {sma_km: 6540, ecc: 0.6, inc_deg: 56.2, raan_deg: 30, argp_deg: 90}
+    shells:
+      - {name: RELAYS, orbit: south_ellipse, spacecraft: SAT_1, phases: [0, 0.25, 0.5]}
 
-Hardware resolution
-- resolve_hardware_for_sats(...): expand subsystem selections (bus, proximity
-  comms, crosslink comms, DTE comms, PNT payload, science instruments) into
-  concrete objects using preset dictionaries imported from presets.py. Behavior
-  is configurable via allow_none and strict.
-- Convenience wrappers: resolve_for_proximity, resolve_for_pnt,
-  resolve_for_dte, resolve_for_crosslink.
+Satellites are placed in exactly one of these ways:
+    phases               fractions of a period since periapsis
+    true_anomalies_deg   the same thing as angles (Kepler orbits only)
+    planes               a list of {raan_offset_deg, and one of the two above}. You choose each
+                         plane. The offset is added to the orbit's RAAN
+
+Modes:
+    manual     one design
+    sweep      an orbit element, `orbit` or `spacecraft` may be a list; every
+               combination is run
+    variants   named designs under `variants`, each with its own `shells`. Lists are
+               expanded as in a sweep. `spacecraft_sweep` puts each listed type on every shell
+
+The second half of this file turns payload names into the hardware in presets.py.
 """
 
 from __future__ import annotations
 
+import hashlib
+import json
+import math
 from dataclasses import dataclass, field
 from itertools import product
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional, Union, Iterable
+from typing import Any, Dict, Iterable, Iterator, List, Optional, Tuple, Union
 
 import yaml
+
+from orbits import (
+    Orbit,
+    check_keys,
+    parse_orbit,
+    wrap_phase,
+)
+
+_TOP_KEYS = (
+    "mode", "sim_settings", "dte_settings", "monte_carlo", "spacecraft", "orbits", "shells",
+    "variants", "spacecraft_sweep",
+)
+_SECTION_KEYS = {
+    "sim_settings": (
+        "epoch", "duration_lunar_days", "step_s", "emin_deg", "site_lat_deg", "site_lon_deg_e", "ROI",
+        "prox_losses", "isl_losses", "local_throughput_threshold_mbps", "positional_accuracy_threshold_m",
+    ),
+    "dte_settings": ("emin_deg", "selection_rule", "losses", "dte_throughput_threshold_mbps"),
+    "monte_carlo": (
+        "enabled", "n_samples", "random_seed", "prob_spacecraft_failure", "prob_prox_failure",
+        "prob_isl_failure", "prob_dte_failure", "prob_pnt_failure", "dust",
+    ),
+}
+_SPACECRAFT_KEYS = (
+    "id", "name", "bus", "proximity_comms", "crosslink_comms", "crosslink_terminals", "dte_comms",
+    "pnt_payload", "science_instruments",
+)
+_POSITION_KEYS = ("phases", "true_anomalies_deg")  # within one plane
+_LAYOUT_KEYS = (*_POSITION_KEYS, "planes")
+_SHELL_KEYS = ("name", "orbit", "spacecraft", *_LAYOUT_KEYS)
+_OLD_SHELL_KEYS = {"altitude_km", "eccentricity", "inclination_deg", "sats_per_plane", "F", "spacecraft_id"}
+
+
+@dataclass(frozen=True)
+class Plane:
+    """One copy of a shell's orbit: how far its RAAN is turned, and each satellite's phase."""
+
+    raan_offset_deg: float
+    phases: Tuple[float, ...]
 
 
 @dataclass(frozen=True)
 class Shell:
+    """
+    Satellites of one spacecraft type on one orbit, in one or more planes.
+
+    Planes are copies of the same orbit turned about the Moon's pole, so they share its size,
+    shape, inclination and argument of periapsis, and differ only in RAAN. They can sit at
+    any RAANs; they need not be evenly spread. Use separate shells for different orbits.
+
+    A shell is only a sphere if its orbit is circular. With any eccentricity, altitude changes
+    along the orbit, so the satellites move between two altitudes instead of staying on one
+    surface. That matters when reading results: a non-spherical shell has no single altitude,
+    its satellites spend most of their time near the high end, and coverage is better under
+    that end than under the other. Use is_spherical and shape to tell which kind it is.
+    """
+
     name: str
-    altitude_km: float
-    eccentricity: float
-    inclination_deg: float
-    raan_deg: float = 0.0
-    arg_perigee_deg: float = 0.0
-    true_anomaly_deg: float = 0.0
-    planes: int = 1
-    sats_per_plane: int = 1
-    F: int = 0
-    longitude_cluster_deg: Optional[float] = None  # For regional clustering
-    meta: Dict[str, Any] = field(default_factory=dict)
+    orbit: Orbit
+    planes: Tuple[Plane, ...]
     spacecraft_id: Optional[str] = None
-    spacecraft_ids: Optional[List[str]] = None
+
+    def __len__(self) -> int:
+        return sum(len(p.phases) for p in self.planes)
+
+    @property
+    def is_spherical(self) -> bool:
+        """True only for an exactly circular orbit."""
+        return self.orbit.is_circular
+
+    @property
+    def shape(self) -> str:
+        """One line for reports, e.g. 'NOT spherical: altitude 100.0 to 4,000.0 km'."""
+        low, high = self.orbit.periapsis_alt_km, self.orbit.apoapsis_alt_km
+        if self.is_spherical:
+            return f"spherical: altitude {low:,.1f} km"
+        return f"NOT spherical: altitude {low:,.1f} to {high:,.1f} km"
+
+    def summary(self) -> Dict[str, Any]:
+        """The shell as flat values, for result files."""
+        o = self.orbit
+        return {
+            "orbit": o.name,
+            "spacecraft": self.spacecraft_id,
+            "n_sats": len(self),
+            "n_planes": len(self.planes),
+            "spherical": self.is_spherical,
+            "periapsis_alt_km": o.periapsis_alt_km,
+            "apoapsis_alt_km": o.apoapsis_alt_km,
+            "orbit_type": o.type,
+            **o.summary(),
+        }
 
     def to_satellite_dicts(self, group_id: int) -> List[Dict[str, Any]]:
+        """
+        One dict per satellite, as used by the rest of src/.
+
+        For Kepler orbits it includes the elements. `altitude_km` is then the semi-major axis
+        minus the Moon's radius, which is the altitude only if the shell is spherical.
+        """
         out: List[Dict[str, Any]] = []
-        P, S, Fp = self.planes, self.sats_per_plane, self.F
-        cycle_ids = (
-            list(self.spacecraft_ids) if isinstance(self.spacecraft_ids, list) else []
-        )
-
-        # Check if using longitude clustering (for regional coverage)
-        use_clustering = self.longitude_cluster_deg is not None and P == 1 and S >= 2
-
-        for k in range(P):
-            raan_k = (self.raan_deg + (360.0 / P) * k) % 360.0
-            for j in range(S):
-                if use_clustering:
-                    # Cluster satellites within longitude_cluster_deg, centered on raan_deg
-                    # For S sats: spread evenly across cluster
-                    if S == 1:
-                        offset = 0.0
-                    else:
-                        # Offsets from -cluster/2 to +cluster/2
-                        offset = (
-                            -self.longitude_cluster_deg / 2
-                            + (self.longitude_cluster_deg / (S - 1)) * j
-                        )
-                    nu_js = (self.true_anomaly_deg + offset) % 360.0
-                else:
-                    # Standard Walker phasing
-                    nu_js = (
-                        self.true_anomaly_deg + (360.0 * j / S + (360.0 * Fp / P) * k)
-                    ) % 360.0
-
-                sc_id = self.spacecraft_id
-                if not sc_id and cycle_ids:
-                    sc_id = cycle_ids[(k * S + j) % len(cycle_ids)]
+        for k, plane in enumerate(self.planes):
+            for j, phase in enumerate(plane.phases):
                 sat = {
                     "name": f"{self.name}_p{k}_s{j}",
                     "shell_name": self.name,
                     "group_id": group_id,
-                    "altitude_km": float(self.altitude_km),
-                    "eccentricity": float(self.eccentricity),
-                    "inclination_deg": float(self.inclination_deg),
-                    "raan_deg": float(raan_k),
-                    "arg_perigee_deg": float(self.arg_perigee_deg),
-                    "true_anomaly_deg": float(nu_js),
+                    "orbit_type": self.orbit.type,
                     "plane_index": k,
                     "sat_index": j,
                 }
-                if sc_id:
-                    sat["spacecraft_id"] = sc_id
-                if self.meta:
-                    sat["meta"] = self.meta
+                inputs = self.orbit.state_inputs(phase, plane.raan_offset_deg)
+                if self.orbit.type == "kepler":
+                    sat.update(inputs)
+                else:
+                    sat["state_inputs"] = inputs
+                if self.spacecraft_id:
+                    sat["spacecraft_id"] = self.spacecraft_id
                 out.append(sat)
         return out
 
@@ -126,240 +170,83 @@ class Spacecraft:
     meta: Dict[str, Any] = field(default_factory=dict)
 
 
+def _rounded(inputs: Dict[str, Any]) -> Dict[str, Any]:
+    """Numbers rounded so that rounding error, or 360 deg more, doesn't change a label."""
+    out = dict(inputs)
+    for key, value in inputs.items():
+        if isinstance(value, float):
+            out[key] = round(value % 360.0, 6) % 360.0 if key.endswith("_deg") else round(value, 9)
+    return out
+
+
 @dataclass(frozen=True)
 class Constellation:
     shells: List[Shell]
     spacecraft_catalog: List[Spacecraft] = field(default_factory=list)
-    name: Optional[str] = None  # Optional name for variants mode
+    name: Optional[str] = None  # set in variants mode
 
     @property
     def identifier(self) -> str:
         """
-        Generate a unique, human-readable identifier for the constellation.
+        A readable label plus a short hash of the whole design, e.g.
+        'low_polar_15xSAT_1-3fa9c2d1'.
 
-        Format per shell: {alt}km_e{ecc}_{inc}deg_R{raan}_{planes}x{spp}F{F}_{spacecraft}
-        Full format: S1(...)_S2(...)_S3(...)
-
-        Example:
-        S1(500km_e0.001_68deg_R0_4x6F1_SAT1)_S2(4000km_e0.001_68deg_R0_3x3F1_SAT2)
+        The hash covers every orbit, position and payload, so designs that differ in any of
+        them get different labels. Angles that differ by less than about 1e-6 deg count as equal.
+        Names of shells and orbits don't affect the hash, but the order of shells and satellites does.
         """
-        parts = []
-        for i, sh in enumerate(self.shells):
-            shell_num = i + 1
-
-            # Format altitude (keep decimals if present, otherwise integer)
-            alt = sh.altitude_km
-            if alt == int(alt):
-                alt_str = f"{int(alt)}km"
-            else:
-                alt_str = f"{alt}km"
-
-            # Format eccentricity
-            ecc_str = f"e{sh.eccentricity}"
-
-            # Format inclination (keep decimals if present, otherwise integer)
-            inc = sh.inclination_deg
-            if inc == int(inc):
-                inc_str = f"{int(inc)}deg"
-            else:
-                inc_str = f"{inc}deg"
-
-            # Format RAAN (keep decimals if present, otherwise integer)
-            raan = sh.raan_deg
-            if raan == int(raan):
-                raan_str = f"R{int(raan)}"
-            else:
-                raan_str = f"R{raan}"
-
-            # Format Walker-style: planes x sats_per_plane, F
-            walker_str = f"{sh.planes}x{sh.sats_per_plane}F{sh.F}"
-
-            # Add cluster suffix if using longitude clustering
-            if sh.longitude_cluster_deg is not None:
-                cluster = sh.longitude_cluster_deg
-                if cluster == int(cluster):
-                    walker_str += f"C{int(cluster)}"
-                else:
-                    walker_str += f"C{cluster}"
-
-            # Spacecraft ID
-            sc_id = sh.spacecraft_id or "none"
-
-            shell_str = f"S{shell_num}({alt_str}_{ecc_str}_{inc_str}_{raan_str}_{walker_str}_{sc_id})"
-            parts.append(shell_str)
-
-        return "_".join(parts)
+        label = "+".join(
+            f"{sh.orbit.name}_{len(sh)}x{sh.spacecraft_id or 'none'}" for sh in self.shells
+        )
+        payloads = {sc.id: sc.meta for sc in self.spacecraft_catalog}
+        design = [
+            [
+                sh.orbit.type,
+                [
+                    _rounded(sh.orbit.state_inputs(phase, plane.raan_offset_deg))
+                    for plane in sh.planes
+                    for phase in plane.phases
+                ],
+                payloads.get(sh.spacecraft_id, sh.spacecraft_id),
+            ]
+            for sh in self.shells
+        ]
+        text = json.dumps(design, sort_keys=True, default=str)
+        return f"{label}-{hashlib.sha256(text.encode('utf-8')).hexdigest()[:8]}"
 
     def to_satellite_dicts(self) -> List[Dict[str, Any]]:
         out: List[Dict[str, Any]] = []
         for gid, sh in enumerate(self.shells):
             out.extend(sh.to_satellite_dicts(group_id=gid))
         id_str = self.identifier
-
-        sc_meta: Dict[str, Dict[str, Any]] = {}
-        for sc in self.spacecraft_catalog or []:
-            m = dict(sc.meta) if sc.meta else {}
-            if "science_instruments" in m:
-                m = {k: v for k, v in m.items() if k != "science_instruments"}
-            sc_meta[sc.id] = m
-
+        payloads = {sc.id: sc.meta for sc in self.spacecraft_catalog}
         for d in out:
             d["constellation"] = id_str
-            if "meta" not in d or not isinstance(d["meta"], dict):
-                d["meta"] = {}
+            d["meta"] = {}
             sc_id = d.get("spacecraft_id")
             if sc_id:
-                d["meta"].setdefault("spacecraft_id", sc_id)
-                if sc_id in sc_meta:
-                    merged = {**sc_meta[sc_id], **d["meta"]}
-                    d["meta"] = merged
+                d["meta"] = {**payloads.get(sc_id, {}), "spacecraft_id": sc_id}
         return out
 
     def __len__(self) -> int:
-        return sum(sh.planes * sh.sats_per_plane for sh in self.shells)
+        return sum(map(len, self.shells))
 
 
-def _as_list(v: Any) -> List[Any]:
-    return v if isinstance(v, list) else [v]
-
-
-def _normalize_shell_dict(d: Dict[str, Any]) -> Dict[str, Any]:
-    dd = dict(d)
-    if "altitude_km" not in dd:
-        raise ValueError("Shell must define altitude_km (+/-eccentricity).")
-    dd["altitude_km"] = float(dd["altitude_km"])
-    dd["eccentricity"] = float(dd.get("eccentricity", 0.0))
-    return dd
-
-
-def _shell_from_scalar_dict(d: Dict[str, Any]) -> Shell:
-    dd = _normalize_shell_dict(d)
-    name = str(dd.get("name", "Shell"))
-    altitude_km = float(dd["altitude_km"])
-    e = float(dd.get("eccentricity", 0.0))
-    inc = float(dd["inclination_deg"])
-    raan = float(dd.get("raan_deg", 0.0))
-    argp = float(dd.get("arg_perigee_deg", 0.0))
-    nu = float(dd.get("true_anomaly_deg", 0.0))
-    planes = int(dd.get("planes", 1))
-    spp = int(dd.get("sats_per_plane", 1))
-    F = int(dd.get("F", 0))
-    spacecraft_id = dd.get("spacecraft_id")
-    spacecraft_ids = dd.get("spacecraft_ids")
-
-    meta_keys = set(dd.keys()) - {
-        "name",
-        "altitude_km",
-        "eccentricity",
-        "inclination_deg",
-        "raan_deg",
-        "arg_perigee_deg",
-        "true_anomaly_deg",
-        "planes",
-        "sats_per_plane",
-        "F",
-        "spacecraft_id",
-        "spacecraft_ids",
-    }
-    meta = {k: dd[k] for k in meta_keys}
-
-    return Shell(
-        name=name,
-        altitude_km=altitude_km,
-        eccentricity=e,
-        inclination_deg=inc,
-        raan_deg=raan,
-        arg_perigee_deg=argp,
-        true_anomaly_deg=nu,
-        planes=planes,
-        sats_per_plane=spp,
-        F=F,
-        longitude_cluster_deg=float(dd["longitude_cluster_deg"])
-        if dd.get("longitude_cluster_deg") is not None
-        else None,
-        meta=meta,
-        spacecraft_id=str(spacecraft_id) if spacecraft_id is not None else None,
-        spacecraft_ids=list(spacecraft_ids)
-        if isinstance(spacecraft_ids, list)
-        else None,
-    )
-
-
-def _enumerate_shell_options(sh_dict: Dict[str, Any]) -> List[Shell]:
-    name_list = _as_list(sh_dict.get("name", "Shell"))
-    inc_list = _as_list(sh_dict.get("inclination_deg", 0.0))
-    planes_list = _as_list(sh_dict.get("planes", 1))
-    spp_list = _as_list(sh_dict.get("sats_per_plane", 1))
-    F_list = _as_list(sh_dict.get("F", 0))
-    raan_base_list = _as_list(sh_dict.get("raan_deg", 0.0))
-    argp_list = _as_list(sh_dict.get("arg_perigee_deg", 0.0))
-    nu_base_list = _as_list(sh_dict.get("true_anomaly_deg", 0.0))
-    alt_list = _as_list(sh_dict["altitude_km"])
-    e_list = _as_list(sh_dict.get("eccentricity", 0.0))
-
-    # sweep spacecraft bindings like other fields
-    sc_id_values = sh_dict.get("spacecraft_id", None)
-    sc_id_list = _as_list(sc_id_values) if sc_id_values is not None else [None]
-    sc_ids_values = sh_dict.get("spacecraft_ids", None)
-    sc_ids_list = _as_list(sc_ids_values) if sc_ids_values is not None else [None]
-
-    # longitude clustering for regional coverage
-    cluster_values = sh_dict.get("longitude_cluster_deg", None)
-    cluster_list = _as_list(cluster_values) if cluster_values is not None else [None]
-
-    shells: List[Shell] = []
-    for (
-        name,
-        alt,
-        e,
-        inc,
-        P,
-        S,
-        Fv,
-        raan0,
-        argp,
-        nu0,
-        sc_id,
-        sc_ids,
-        cluster,
-    ) in product(
-        name_list,
-        alt_list,
-        e_list,
-        inc_list,
-        planes_list,
-        spp_list,
-        F_list,
-        raan_base_list,
-        argp_list,
-        nu_base_list,
-        sc_id_list,
-        sc_ids_list,
-        cluster_list,
-    ):
-        shells.append(
-            Shell(
-                name=str(name),
-                altitude_km=float(alt),
-                eccentricity=float(e),
-                inclination_deg=float(inc),
-                raan_deg=float(raan0),
-                arg_perigee_deg=float(argp),
-                true_anomaly_deg=float(nu0),
-                planes=int(P),
-                sats_per_plane=int(S),
-                F=int(Fv),
-                longitude_cluster_deg=float(cluster) if cluster is not None else None,
-                spacecraft_id=str(sc_id) if sc_id is not None else None,
-                spacecraft_ids=list(sc_ids) if isinstance(sc_ids, list) else None,
-            )
-        )
-    return shells
+# ---------------------------- Config checks ----------------------------
 
 
 def load_yaml(path: Union[str, Path]) -> Dict[str, Any]:
     with open(Path(path), "r") as f:
         return yaml.safe_load(f) or {}
+
+
+def _check_config_keys(cfg: Dict[str, Any]) -> None:
+    """Raise on keys nothing reads, which are usually typing mistakes."""
+    check_keys("Config", cfg, _TOP_KEYS)
+    for section, allowed in _SECTION_KEYS.items():
+        check_keys(section, cfg.get(section) or {}, allowed)
+    for sc in cfg.get("spacecraft") or []:
+        check_keys(f"Spacecraft {sc.get('id')!r}", sc, _SPACECRAFT_KEYS)
 
 
 def reject_enabled_dust(cfg: Dict[str, Any]) -> None:
@@ -422,209 +309,191 @@ def _parse_spacecraft_list(cfg: Dict[str, Any]) -> List[Spacecraft]:
     return out
 
 
-def _has_compatible_crosslinks(sc_id_combo: tuple, catalog: List[Spacecraft]) -> bool:
+# ---------------------------- Shells and designs ----------------------------
+
+
+def _positions(where: str, cfg: Dict[str, Any], orbit: Orbit) -> Tuple[float, ...]:
+    """Phases in one plane, from any way of giving them."""
+    given = [k for k in _POSITION_KEYS if cfg.get(k) is not None]
+    if len(given) != 1:
+        raise ValueError(f"{where}: give exactly one of {list(_POSITION_KEYS)}.")
+    values = cfg[given[0]]
+    if not isinstance(values, list) or not values:
+        raise ValueError(f"{where}: {given[0]} must be a non-empty list.")
+    values = [_number(f"{where}, {given[0]}", v) for v in values]
+    if given[0] == "true_anomalies_deg":
+        phases = tuple(orbit.phase_from_true_anomaly(v) for v in values)
+    elif all(0.0 <= v < 1.0 for v in values):
+        phases = tuple(values)
+    else:
+        raise ValueError(f"{where}: phases are fractions of a period, from 0 up to 1, got {values}.")
+    if len({round(p, 9) % 1.0 for p in phases}) != len(phases):
+        raise ValueError(f"{where}: two satellites share the same position.")
+    return phases
+
+
+def _number(where: str, value: Any) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value):
+        raise ValueError(f"{where}: expected a finite number, got {value!r}.")
+    return float(value)
+
+
+def parse_shell(cfg: Dict[str, Any], orbit: Orbit) -> Shell:
     """
-    Check if all spacecraft in a combination have compatible crosslink types.
+    Build a Shell from one entry of the config's `shells` section, on the given orbit.
 
-    Returns True if all spacecraft use the same crosslink_comms type (or none).
-    Returns False if there's a mismatch (e.g., ka_band and optical).
+    The result is a sphere only if the orbit is circular. Otherwise the satellites move
+    between two altitudes; see Shell for what that means.
     """
-    # Build lookup from catalog
-    sc_meta = {sc.id: sc.meta for sc in catalog}
+    where = f"Shell {cfg['name']!r}"
+    given = [k for k in _LAYOUT_KEYS if cfg.get(k) is not None]
+    if len(given) != 1:
+        raise ValueError(f"{where}: give exactly one of {list(_LAYOUT_KEYS)}, got {given}.")
+    if given[0] == "planes":
+        if not isinstance(cfg["planes"], list) or not cfg["planes"]:
+            raise ValueError(f"{where}: planes must be a non-empty list.")
+        planes = []
+        for k, plane in enumerate(cfg["planes"]):
+            here = f"{where}, plane {k}"
+            if not isinstance(plane, dict):
+                raise ValueError(f"{here} must be a mapping.")
+            check_keys(here, plane, ("raan_offset_deg", *_POSITION_KEYS))
+            offset = _number(here, plane.get("raan_offset_deg", 0.0))
+            if offset and not orbit.can_turn:
+                raise ValueError(f"{here}: {orbit.type} orbits can't be turned; give each plane its own shell.")
+            planes.append(Plane(offset, _positions(here, plane, orbit)))
+    else:
+        planes = [Plane(0.0, _positions(where, cfg, orbit))]
+    return Shell(name=cfg["name"], orbit=orbit, planes=tuple(planes), spacecraft_id=cfg["spacecraft"])
 
-    crosslink_types = set()
-    for sc_id in sc_id_combo:
-        if sc_id is None:
-            continue
-        meta = sc_meta.get(sc_id, {})
-        crosslink = meta.get("crosslink_comms", "none")
-        if crosslink and crosslink != "none":
-            crosslink_types.add(crosslink)
 
-    # Compatible if all same type (or all none)
-    return len(crosslink_types) <= 1
-
-
-def parse_constellation_from_yaml(cfg: Dict[str, Any]) -> Constellation:
-    shells_cfg = cfg.get("shells", [])
-    if not isinstance(shells_cfg, list) or not shells_cfg:
-        raise ValueError("YAML must contain a non-empty list under 'shells'.")
-    shells: List[Shell] = []
-    for sh in shells_cfg:
+def _check_shells(shells: Any, where: str) -> None:
+    if not isinstance(shells, list) or not shells:
+        raise ValueError(f"{where} needs a non-empty 'shells' list.")
+    for sh in shells:
         if not isinstance(sh, dict):
-            raise ValueError("Each shell entry must be a mapping/object.")
-        sh = {k: v for k, v in sh.items() if k != "spacecraft"}
-        shells.append(_shell_from_scalar_dict(sh))
-    catalog = _parse_spacecraft_list(cfg)
-    return Constellation(shells=list(shells), spacecraft_catalog=list(catalog))
+            raise ValueError(f"{where}: each shell must be a mapping.")
+        if _OLD_SHELL_KEYS & set(sh):
+            raise ValueError(
+                f"{where}: shell {sh.get('name')!r} uses the old Walker format. Describe the orbit "
+                "under 'orbits' and refer to it by name; see configurations/simple_lunar_config.yaml."
+            )
+        check_keys(f"{where}, shell {sh.get('name')!r}", sh, _SHELL_KEYS)
+        missing = [k for k in ("name", "orbit", "spacecraft") if sh.get(k) is None]
+        if missing:
+            raise ValueError(f"{where}, shell {sh.get('name')!r}: missing {missing}.")
+    names = [str(sh["name"]) for sh in shells]
+    if len(set(names)) != len(names):
+        raise ValueError(f"{where}: shell names must be unique, got {names}.")
 
 
-def iter_constellations_from_yaml_sweep(cfg: Dict[str, Any]) -> Iterator[Constellation]:
-    shells_cfg = cfg.get("shells", [])
-    if not isinstance(shells_cfg, list) or not shells_cfg:
-        return iter(())
-    per_shell_options: List[List[Shell]] = []
-    for sh in shells_cfg:
-        sh = {k: v for k, v in sh.items() if k != "spacecraft"}
-        per_shell_options.append(_enumerate_shell_options(sh))
-    catalog = _parse_spacecraft_list(cfg)
-    for combo in product(*per_shell_options):
-        yield Constellation(shells=list(combo), spacecraft_catalog=list(catalog))
+def _options(cfg: Dict[str, Any], keys: Iterable[str]) -> List[Dict[str, Any]]:
+    """Copies of cfg with every combination of the listed keys' values."""
+    keys = [k for k in keys if k in cfg]
+    values = [cfg[k] if isinstance(cfg[k], list) else [cfg[k]] for k in keys]
+    return [{**cfg, **dict(zip(keys, combo))} for combo in product(*values)]
 
 
-def iter_constellations_from_yaml_variants(
-    cfg: Dict[str, Any],
+def _orbit_options(cfg: Any) -> List[Any]:
+    return _options(cfg, [k for k in cfg if k != "type"]) if isinstance(cfg, dict) else [cfg]
+
+
+def _shell_options(sh: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Every combination of one shell's list-valued fields."""
+    out = _options(sh, ("orbit", "spacecraft"))
+    return out
+
+
+def _designs(
+    shells_cfg: List[Dict[str, Any]], orbits_cfg: Dict[str, Any], catalog: List[Spacecraft]
 ) -> Iterator[Constellation]:
-    """
-    Parse variants mode - multiple named constellations in one file.
+    """Every combination of the list-valued fields. An orbit two shells share varies once."""
+    known = {sc.id for sc in catalog}
+    shell_options = [_shell_options(sh) for sh in shells_cfg]
+    for shells in product(*shell_options):
+        for sh in shells:
+            if sh["orbit"] not in orbits_cfg:
+                raise ValueError(f"Shell {sh['name']!r}: no orbit named {sh['orbit']!r} under 'orbits'.")
+            if str(sh["spacecraft"]) not in known:
+                raise ValueError(f"Shell {sh['name']!r}: no spacecraft with id {sh['spacecraft']!r}.")
+        used = list(dict.fromkeys(sh["orbit"] for sh in shells))
+        per_orbit = []
+        for name in used:
+            cfg = orbits_cfg[name]
+            per_orbit.append(_orbit_options(cfg))
+        for combo in product(*per_orbit):
+            orbits = {name: parse_orbit(name, cfg) for name, cfg in zip(used, combo)}
+            design = Constellation(
+                shells=[
+                    parse_shell({**sh, "name": str(sh["name"]), "spacecraft": str(sh["spacecraft"])}, orbits[sh["orbit"]])
+                    for sh in shells
+                ],
+                spacecraft_catalog=list(catalog),
+            )
+            yield design
 
-    Each variant has its own name and shells, but shares spacecraft catalog
-    and settings with the parent config.
 
-    Supports two sweep modes:
-
-    1. spacecraft_sweep (top-level): applies same spacecraft_id to ALL shells
-       in each variant. Generates one constellation per variant per spacecraft.
-
-       Example:
-           spacecraft_sweep: [HERITAGE, MEDIUM_TRL, LOW_TRL]
-           variants:
-             - name: "config_9sat"
-               shells:
-                 - name: S1
-                   ...
-                 - name: S2
-                   ...
-
-       Generates: config_9sat_HERITAGE, config_9sat_MEDIUM_TRL, config_9sat_LOW_TRL
-
-    2. Per-shell spacecraft_id lists: generates cartesian product across shells.
-
-       Example:
-           variants:
-             - name: "arch_reg3_walker2"
-               shells:
-                 - name: AREO
-                   spacecraft_id: [SAT_KA, SAT_OPT]  # sweep
-                 - name: WALKER
-                   spacecraft_id: SAT_KA  # fixed
-
-       Generates 2 constellations varying AREO's spacecraft_id.
-
-    spacecraft_sweep takes precedence if specified (per-shell spacecraft_id ignored).
-    """
-    variants = cfg.get("variants", [])
+def _variant_designs(
+    cfg: Dict[str, Any], orbits_cfg: Dict[str, Any], catalog: List[Spacecraft]
+) -> Iterator[Constellation]:
+    """Named designs. The spacecraft ids are added to the name where they vary."""
+    variants = cfg.get("variants")
     if not isinstance(variants, list) or not variants:
-        return iter(())
-
-    catalog = _parse_spacecraft_list(cfg)
-
-    # Check for top-level spacecraft_sweep
-    spacecraft_sweep = cfg.get("spacecraft_sweep")
-    if spacecraft_sweep is not None:
-        if not isinstance(spacecraft_sweep, list):
-            spacecraft_sweep = [spacecraft_sweep]
-
+        raise ValueError("mode 'variants' needs a non-empty 'variants' list.")
+    sweep = cfg.get("spacecraft_sweep")
     for var in variants:
         if not isinstance(var, dict):
-            raise ValueError("Each variant entry must be a mapping/object.")
-
-        var_name = var.get("name", "unnamed")
-        shells_cfg = var.get("shells", [])
-
-        if not isinstance(shells_cfg, list) or not shells_cfg:
-            raise ValueError(
-                f"Variant '{var_name}' must have a non-empty 'shells' list."
-            )
-
-        # If spacecraft_sweep is set, apply same spacecraft_id to all shells
-        if spacecraft_sweep:
-            for sc_id in spacecraft_sweep:
-                shells: List[Shell] = []
-                for sh in shells_cfg:
-                    if not isinstance(sh, dict):
-                        raise ValueError(
-                            f"Each shell in variant '{var_name}' must be a mapping/object."
-                        )
-                    sh_copy = {k: v for k, v in sh.items() if k != "spacecraft"}
-                    # Override spacecraft_id with sweep value
-                    sh_copy["spacecraft_id"] = sc_id
-                    shells.append(_shell_from_scalar_dict(sh_copy))
-
-                full_name = f"{var_name}_{sc_id}"
-
-                # Skip if crosslink types are incompatible (all same sc_id, so always compatible)
-                # This check is here for consistency, but single sc_id is always compatible
-                if not _has_compatible_crosslinks((sc_id,), catalog):
-                    continue
-
-                yield Constellation(
-                    shells=list(shells),
-                    spacecraft_catalog=list(catalog),
-                    name=full_name,
-                )
+            raise ValueError("Each variant must be a mapping.")
+        name = str(var.get("name", "unnamed"))
+        where = f"Variant {name!r}"
+        check_keys(where, var, ("name", "shells"))
+        shells = var.get("shells")
+        if sweep is None:
+            _check_shells(shells, where)
+            varies = any(isinstance(sh["spacecraft"], list) and len(sh["spacecraft"]) > 1 for sh in shells)
+            for c in _designs(shells, orbits_cfg, catalog):
+                suffix = "_" + "_".join(sh.spacecraft_id for sh in c.shells) if varies else ""
+                yield Constellation(c.shells, c.spacecraft_catalog, name + suffix)
         else:
-            # Original behavior: per-shell spacecraft_id sweeps (cartesian product)
-            spacecraft_id_options: List[List[str]] = []
-            for sh in shells_cfg:
-                if not isinstance(sh, dict):
-                    raise ValueError(
-                        f"Each shell in variant '{var_name}' must be a mapping/object."
-                    )
-                sc_id = sh.get("spacecraft_id")
-                if isinstance(sc_id, list):
-                    spacecraft_id_options.append(sc_id)
-                else:
-                    # Single value or None - wrap in list for product
-                    spacecraft_id_options.append([sc_id])
-
-            # Generate all combinations of spacecraft_ids across shells
-            for sc_id_combo in product(*spacecraft_id_options):
-                # Skip if crosslink types are incompatible
-                if not _has_compatible_crosslinks(sc_id_combo, catalog):
-                    continue
-
-                shells: List[Shell] = []
-                for sh, sc_id in zip(shells_cfg, sc_id_combo):
-                    sh_copy = {k: v for k, v in sh.items() if k != "spacecraft"}
-                    # Override spacecraft_id with this combo's value
-                    sh_copy["spacecraft_id"] = sc_id
-                    shells.append(_shell_from_scalar_dict(sh_copy))
-
-                # Generate name suffix if multiple combos
-                n_combos = 1
-                for opts in spacecraft_id_options:
-                    n_combos *= len(opts)
-
-                if n_combos > 1:
-                    # Add spacecraft IDs to name for uniqueness
-                    sc_suffix = "_".join(str(sc) for sc in sc_id_combo if sc)
-                    full_name = f"{var_name}_{sc_suffix}"
-                else:
-                    full_name = var_name
-
-                yield Constellation(
-                    shells=list(shells),
-                    spacecraft_catalog=list(catalog),
-                    name=full_name,
-                )
+            for sc_id in sweep if isinstance(sweep, list) else [sweep]:
+                replaced = [{**sh, "spacecraft": sc_id} if isinstance(sh, dict) else sh for sh in shells or []]
+                _check_shells(replaced, where)
+                for c in _designs(replaced, orbits_cfg, catalog):
+                    yield Constellation(c.shells, c.spacecraft_catalog, f"{name}_{sc_id}")
 
 
 def load_from_yaml_auto(
     path: Union[str, Path],
 ) -> Union[Constellation, List[Constellation]]:
-    cfg = load_yaml(path)
+    """The design in a config file, or a list of them in sweep and variants modes."""
+    return _load_designs(load_yaml(path))
+
+
+def _load_designs(cfg: Dict[str, Any]) -> Union[Constellation, List[Constellation]]:
     reject_enabled_dust(cfg)
-    check_crosslink_terminals(cfg)
-    mode = (cfg.get("mode") or "manual").lower()
-    if mode == "manual":
-        return parse_constellation_from_yaml(cfg)
-    elif mode == "sweep":
-        return list(iter_constellations_from_yaml_sweep(cfg))
-    elif mode == "variants":
-        return list(iter_constellations_from_yaml_variants(cfg))
-    else:
+    mode = str(cfg.get("mode") or "manual").lower()
+    if mode not in ("manual", "sweep", "variants"):
         raise ValueError("mode must be 'manual', 'sweep', or 'variants'")
+    if mode != "variants":
+        _check_shells(cfg.get("shells"), "Config")  # first, so old configs get the clearest message
+    _check_config_keys(cfg)
+    check_crosslink_terminals(cfg)
+    orbits_cfg = cfg.get("orbits")
+    if not isinstance(orbits_cfg, dict) or not orbits_cfg:
+        raise ValueError("Config needs an 'orbits' section with at least one named orbit.")
+    catalog = _parse_spacecraft_list(cfg)
+
+    if mode == "variants":
+        return list(_variant_designs(cfg, orbits_cfg, catalog))
+    designs = _designs(cfg["shells"], orbits_cfg, catalog)
+    if mode == "sweep":
+        return list(designs)
+    used = {name for sh in cfg["shells"] for name in (sh["orbit"] if isinstance(sh["orbit"], list) else [sh["orbit"]])}
+    places = [*cfg["shells"], *(orbits_cfg[n] for n in used if isinstance(orbits_cfg.get(n), dict))]
+    lists = sorted({k for d in places for k, v in d.items() if isinstance(v, list) and not (d in cfg["shells"] and k in _LAYOUT_KEYS)})
+    if lists:
+        raise ValueError(f"{lists} are lists, which only modes 'sweep' and 'variants' expand.")
+    return next(designs)
 
 
 # ---------------------- Shared hardware resolver utilities ----------------------
@@ -787,11 +656,11 @@ __all__ = [
     "resolve_for_pnt",
     "resolve_for_dte",
     "resolve_for_crosslink",
+    "Plane",
     "Shell",
     "Constellation",
     "Spacecraft",
     "load_yaml",
-    "parse_constellation_from_yaml",
-    "iter_constellations_from_yaml_sweep",
+    "parse_shell",
     "load_from_yaml_auto",
 ]

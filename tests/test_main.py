@@ -18,6 +18,7 @@ import yaml
 import main
 import network_performance as net
 from constants import LUNAR_DAY_SECONDS
+from constellation import load_from_yaml_auto
 from presets import CROSSLINK_PRESETS, DTE_PRESETS, PNT_PRESETS, PROXIMITY_PRESETS
 from test_links import CONFIG
 from test_reference import REF
@@ -53,10 +54,12 @@ def _config(dte_emin_deg=DTE_EMIN_DEG):
     cfg["spacecraft"] = [
         {"id": f"SC{k}", "bus": "xl", "crosslink_terminals": 14, **sc} for k, sc in enumerate(FLEET)
     ]
+    cfg["orbits"] = {
+        f"polar{k}": dict(sma_km=2237.4, ecc=0.001, inc_deg=85, raan_deg=120 * k, argp_deg=0) for k in range(3)
+    }
     cfg["shells"] = [
-        dict(name=f"P{k}", altitude_km=500, eccentricity=0.001, inclination_deg=85,
-             raan_deg=120 * k, arg_perigee_deg=0, true_anomaly_deg=120 * k,
-             planes=1, sats_per_plane=5, F=0, spacecraft_id=f"SC{k}")
+        dict(name=f"P{k}", orbit=f"polar{k}", spacecraft=f"SC{k}",
+             true_anomalies_deg=[120 * k + 72 * j for j in range(5)])
         for k in range(3)
     ]
     return cfg
@@ -218,33 +221,36 @@ def _small_config():
     cfg["monte_carlo"]["enabled"] = False
     cfg["sim_settings"].update(prox_losses=[], isl_losses=[])
     for sc in cfg["spacecraft"]:
-        sc["crosslink_comms"] = "optical"  # variants mode drops mixed ISL types
+        sc["crosslink_comms"] = "optical"
     return cfg
 
 
 def test_sweep_rows_match_the_same_designs_run_alone(monkeypatch, tmp_path):
-    shell = dict(name="S", altitude_km=4000, eccentricity=0.5, inclination_deg=60,
-                 true_anomaly_deg=0, planes=1, sats_per_plane=3, F=0, spacecraft_id="SC0")
+    orbit = dict(sma_km=5737.4, ecc=0.5, inc_deg=60)
     cfg = _small_config()
+    cfg["shells"] = [dict(name="S", orbit="o", spacecraft="SC0", true_anomalies_deg=[0, 120, 240])]
     alone = [
         _run(monkeypatch, tmp_path / f"{raan}_{argp}",
-             {**cfg, "shells": [{**shell, "raan_deg": raan, "arg_perigee_deg": argp}]})[0]
+             {**cfg, "orbits": {"o": {**orbit, "raan_deg": raan, "argp_deg": argp}}})[0]
         for raan in (10, 100) for argp in (0, 90)
     ]
     assert len({(r["u2u_mbps_p95"], r["pnt_m_p5"]) for r in alone}) == 4  # each one matters
-    swept = {**shell, "raan_deg": [10, 100], "arg_perigee_deg": [0, 90]}
-    rows = _run(monkeypatch, tmp_path / "sweep", {**cfg, "mode": "sweep", "shells": [swept]})
+    swept = {"o": {**orbit, "raan_deg": [10, 100], "argp_deg": [0, 90]}}
+    rows = _run(monkeypatch, tmp_path / "sweep", {**cfg, "mode": "sweep", "orbits": swept})
+    assert len({r["constellation_id"] for r in rows}) == 4
     by_value = lambda r: sorted(r.items())  # noqa: E731
     assert sorted(map(_results, rows), key=by_value) == sorted(map(_results, alone), key=by_value)
 
 
 def test_variant_rows_are_named_and_match_the_same_designs_run_alone(monkeypatch, tmp_path):
     cfg = _small_config()
-    low, high = cfg["shells"][0], {**cfg["shells"][1], "altitude_km": 3000}
+    cfg["orbits"]["polar1"]["sma_km"] = 4737.4
+    low, high = cfg["shells"][:2]
 
     def shells(low_id, high_id):
-        return [{**low, "spacecraft_id": low_id}, {**high, "spacecraft_id": high_id}]
+        return [{**low, "spacecraft": low_id}, {**high, "spacecraft": high_id}]
 
+    designs_cfg = dict(cfg)
     designs = {
         "mixed_SC0_SC1": shells("SC0", "SC1"),
         "mixed_SC2_SC1": shells("SC2", "SC1"),
@@ -254,7 +260,8 @@ def test_variant_rows_are_named_and_match_the_same_designs_run_alone(monkeypatch
         {"name": "mixed", "shells": shells(["SC0", "SC2"], "SC1")},
         {"name": "swapped", "shells": shells("SC1", "SC0")},
     ]
-    rows = _run(monkeypatch, tmp_path / "variants", {**cfg, "mode": "variants", "variants": variants})
+    del designs_cfg["shells"]
+    rows = _run(monkeypatch, tmp_path / "variants", {**designs_cfg, "mode": "variants", "variants": variants})
     assert [r["config_name"] for r in rows] == list(designs)
     for row in rows:
         name = row["config_name"]
@@ -280,12 +287,13 @@ def test_an_error_stops_the_run_and_keeps_finished_rows(monkeypatch, tmp_path, f
     cfg = _config()
     cfg["mode"] = "sweep"
     cfg["monte_carlo"]["n_samples"] = 2
-    cfg["shells"] = [{**cfg["shells"][1], "altitude_km": [500, 600]}]
+    cfg["shells"] = [cfg["shells"][1]]
+    cfg["orbits"]["polar1"]["sma_km"] = [2237.4, 2337.4]
     real, calls = getattr(main, function), []
 
     def broken(*args, **kwargs):
         constel = kwargs.get("constel") or args[0]
-        if constel.shells[0].altitude_km == 600:
+        if constel.shells[0].orbit.sma_km == 2337.4:
             calls.append(1)
             if len(calls) == call:
                 raise KeyError("boom")
@@ -294,7 +302,9 @@ def test_an_error_stops_the_run_and_keeps_finished_rows(monkeypatch, tmp_path, f
     monkeypatch.setattr(main, function, broken)
     with pytest.raises(RuntimeError) as error:
         _run(monkeypatch, tmp_path, cfg, args=["--quiet"])
-    ids = [f"S1({alt}km_e0.001_85deg_R120_1x5F0_SC1)" for alt in (500, 600)]
+    (tmp_path / "fleet.yaml").write_text(yaml.safe_dump(cfg))
+    ids = [c.identifier for c in load_from_yaml_auto(tmp_path / "fleet.yaml")]
+    assert ids[0] != ids[1]
     assert str(error.value) == where.format(id=ids[1]) + ": KeyError: 'boom'"
     assert [r["constellation_id"] for r in _rows(tmp_path)] == [ids[0]]
 
@@ -309,4 +319,4 @@ def test_a_failed_run_has_a_nonzero_exit_code(tmp_path):
         cwd=tmp_path, capture_output=True, text=True,
     )
     assert run.returncode != 0
-    assert "evaluation failed for constellation S1(" in run.stderr and "no_such_radio" in run.stderr
+    assert "SC0" in run.stderr and "no_such_radio" in run.stderr

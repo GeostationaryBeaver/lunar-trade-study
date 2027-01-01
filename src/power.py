@@ -288,15 +288,13 @@ def run_power_for_constellation(
     for sh in shells:
         shell_name = str(sh.name)
         sc_id = getattr(sh, "spacecraft_id", None)
-        planes = int(getattr(sh, "planes", 1))
-        sats_per_plane = int(getattr(sh, "sats_per_plane", 1))
 
         if not shell_name:
             raise ValueError("Each shell must have a 'name'.")
         if not sc_id:
             raise ValueError(f"Shell {shell_name!r} is missing 'spacecraft_id'.")
 
-        n_sats_shell = planes * sats_per_plane
+        n_sats_shell = len(sh)
 
         f_prox = f_prox_shell.get(shell_name, 0.0)
         f_dte = f_dte_shell.get(shell_name, 0.0)
