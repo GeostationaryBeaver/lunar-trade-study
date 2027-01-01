@@ -86,6 +86,7 @@ _SPACECRAFT_KEYS = (
     "id", "name", "bus", "proximity_comms", "crosslink_comms", "crosslink_terminals", "dte_comms",
     "pnt_payload", "science_instruments",
 )
+_PAYLOAD_KEYS = ("proximity_comms", "crosslink_comms", "dte_comms", "pnt_payload")  # all required
 _POSITION_KEYS = ("phases", "true_anomalies_deg", "fill")  # within one plane
 _LAYOUT_KEYS = (*_POSITION_KEYS, "planes", "walker")
 _FILL_KEYS = ("method", "sats", "start_phase")
@@ -324,8 +325,18 @@ def _check_config_keys(cfg: Dict[str, Any]) -> None:
             name = sc.get(key) or "none"
             if name != "none" and name not in presets:
                 raise ValueError(f"Spacecraft {sc.get('id')!r}: unknown {key} {name!r}. Available: {sorted(presets)}.")
-            if key in sc and sc[key] is None and key != "crosslink_comms":
+            if key in sc and not sc[key] and key != "crosslink_comms":
                 raise ValueError(f"Spacecraft {sc.get('id')!r}: {key} is blank. Write 'none' if it has none.")
+
+
+def _check_payloads_stated(cfg: Dict[str, Any]) -> None:
+    """Raise if a spacecraft leaves out a payload key, which would silently mean it has none."""
+    for sc in cfg.get("spacecraft") or []:
+        missing = [key for key in _PAYLOAD_KEYS if key not in sc]
+        if missing:
+            raise ValueError(
+                f"Spacecraft {sc.get('id')!r}: missing {missing}. Name a payload for each, or write 'none' if it has none."
+            )
 
 
 def reject_enabled_dust(cfg: Dict[str, Any]) -> None:
@@ -659,6 +670,7 @@ def _load_designs(cfg: Dict[str, Any]) -> Union[Constellation, List[Constellatio
     if mode != "variants":
         _check_shells(cfg.get("shells"), "Config")  # first, so old configs get the clearest message
     _check_config_keys(cfg)
+    _check_payloads_stated(cfg)
     _check_settings(cfg)
     unused = ["shells"] if mode == "variants" else ["variants", "spacecraft_sweep"]
     unused = [k for k in unused if cfg.get(k) is not None]
@@ -807,6 +819,8 @@ def resolve_hardware_for_sats(
                 meta = s.get("meta", {})
                 if isinstance(meta, dict):
                     choice = meta.get(yaml_key, None)
+            if yaml_key == "crosslink_comms":
+                choice = choice or "none"  # an empty name means none, as at load
             r["resolved"][key] = _expand_choice(
                 choice, presets, many, allow_none, strict
             )
