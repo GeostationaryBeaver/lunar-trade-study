@@ -57,6 +57,36 @@ Share of a 3-sample Monte Carlo run at 15 satellites, with the ISL file already 
 
 Run `for_agents/perf/bench.py check` after each step.
 
+#### Requirements: one file, then real values (C H)
+*(Planned with the user 2026-12-31. Not started.)*
+
+- **Replace the placeholder requirements with real, sourced ones.** Every current value is a placeholder. Keep them as they are until real ones exist (sources to check: §7 item 1).
+
+  | Requirement | Now, in the lunar config | MELIORA configs |
+  |---|---|---|
+  | User data rate, `local_throughput_threshold_mbps` | 10 Mbps | 10 Mbps |
+  | Position accuracy, `positional_accuracy_threshold_m` | 10 m | 10 m |
+  | Direct-to-Earth rate, `dte_throughput_threshold_mbps` | 10 Mbps | 100 Mbps |
+
+- **Move these three into one requirements YAML file** that every config points to. Today each config holds its own copy, and the first two silently default to 10 if left out.
+  - Give each one an ID, value, unit, required availability, source and placeholder flag.
+  - Required availability is 95% for now. That is the user's placeholder; MELIORA set none.
+  - **Don't invent requirements.** Only these three go in. Other ideas may be added as comments.
+- **Later, if useful:** save the time-by-time results, so designs can be scored against new targets without a full rerun.
+
+#### Benchmarks: catch code errors and check the physics
+*(Planned with the user 2026-12-31. Not started.)* The goal is physical correctness and not breaking the code, not performance. Comparing designs comes later. Runs cover one week of simulated time.
+
+The current baseline only shows whether a code change altered the results. It assumes a point-mass Moon, so higher-fidelity propagators will change its results for good reasons.
+
+1. **Software check.** Keep the current 15-satellite Kepler design, shortened to a week. Its expected results will need resetting once.
+2. **Physics checks,** for each new propagator, in this order:
+   - *Extra forces off,* against the exact Kepler solution. This catches mistakes in the integrator, units, axes and time steps.
+   - *All forces on,* against a trusted trajectory. This catches mistakes in the forces. LRO's SPICE files are a good candidate, because they come from tracking the real spacecraft. Use a stretch without engine burns, and agree an error limit first.
+3. **Reference designs,** to catch unexpected changes: a small elliptical relay constellation, an NRHO relay, and a mix of low and elliptical orbits. The NRHO needs the orbit generator (§5).
+
+**A week is too short** to show that an orbit stays stable, or to compare designs fairly: it covers about one NRHO period and a quarter turn of the Moon. Use a month or more for those.
+
 #### Fix before running sweeps
 The earlier items here are fixed: labels, spacecraft columns, mixed ISL types, empty studies and orbits below the surface. Still open:
 
