@@ -56,6 +56,7 @@ from orbits import (
     parse_orbit,
     wrap_phase,
 )
+from presets import BUS_SPECS
 
 _TOP_KEYS = (
     "mode", "sim_settings", "dte_settings", "monte_carlo", "spacecraft", "orbits", "shells",
@@ -368,6 +369,22 @@ def check_crosslink_terminals(cfg: Dict[str, Any]) -> None:
             )
 
 
+def bus_choice(sc: Dict[str, Any]) -> str:
+    """The bus a spacecraft entry asks for, in lower case: a name in BUS_SPECS, or 'auto'.
+
+    'auto' is a request, not a bus: power.py replaces it with a real one.
+    """
+    bus = sc.get("bus")
+    choice = str(bus or "").lower()
+    if choice != "auto" and choice not in BUS_SPECS:
+        problem = f"unknown bus {bus!r}" if choice.strip() else "bus is missing or blank"
+        raise ValueError(
+            f"Spacecraft {sc.get('id')!r}: {problem}. Choose one of {list(BUS_SPECS)}, "
+            "or write 'auto' to pick one from payload power."
+        )
+    return choice
+
+
 def _parse_spacecraft_list(cfg: Dict[str, Any]) -> List[Spacecraft]:
     out: List[Spacecraft] = []
     for s in cfg.get("spacecraft", []) or []:
@@ -655,6 +672,8 @@ def _load_designs(cfg: Dict[str, Any]) -> Union[Constellation, List[Constellatio
         for option in _orbit_options(orbit):
             parse_orbit(name, option)
     catalog = _parse_spacecraft_list(cfg)
+    for sc in cfg.get("spacecraft") or []:
+        bus_choice(sc)
 
     if mode == "variants":
         return list(_variant_designs(cfg, orbits_cfg, catalog))

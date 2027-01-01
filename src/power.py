@@ -32,7 +32,7 @@ from presets import (
 )
 
 from roi_coverage import CoverageConfig, simulate_visible_ephemerides_roi
-from constellation import load_from_yaml_auto
+from constellation import bus_choice, load_from_yaml_auto
 from ephemeris import satellite_ids
 from dte_performance import DteSettings, compute_dte_visibility_fractions
 
@@ -394,16 +394,9 @@ def run_power_for_constellation(
         # --- Payload power (peak): sum of all payload components ---
         payload_power = pnt_w + tx_prox_dc + tx_cross_dc + tx_dte_dc
 
-        # --- Bus selection: manual override or auto-select from payload power ---
-        bus_manual = sc.get("bus")
-        if bus_manual:
-            bus = str(bus_manual).lower()
-            if bus not in BUS_SPECS:
-                raise ValueError(
-                    f"Unknown bus size '{bus_manual}' for spacecraft {sc_id!r}. "
-                    f"Known options: {sorted(BUS_SPECS.keys())}"
-                )
-        else:
+        # --- Bus selection: as the config states, or from payload power for 'auto' ---
+        bus = bus_choice(sc)
+        if bus == "auto":
             bus = select_bus_class(payload_power)
             print(
                 f"[power] Auto-selected bus '{bus}' for spacecraft {sc_id!r} "
