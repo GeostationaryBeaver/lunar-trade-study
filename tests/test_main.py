@@ -269,6 +269,46 @@ def test_variant_rows_are_named_and_match_the_same_designs_run_alone(monkeypatch
         assert _results(row) == _results(alone)
 
 
+# ---------------------------- CSV columns ----------------------------
+
+
+def test_csv_fits_any_number_of_types_and_describes_each_shell(monkeypatch, tmp_path):
+    cfg = _small_config()
+    sc = cfg["spacecraft"][0]
+    cfg["spacecraft"] = [{**sc, "id": f"T{k}"} for k in range(8)]  # the last one is unused
+    cfg["orbits"] = {"low": dict(sma_km=1752.4, ecc=0, inc_deg=90), "high": dict(sma_km=4000, ecc=0.5, inc_deg=60)}
+    cfg["shells"] = [
+        dict(name=f"S{k}", orbit="high" if k else "low", spacecraft=f"T{k}", phases=[k / 7]) for k in range(7)
+    ]
+    (row,) = _run(monkeypatch, tmp_path, cfg)
+    assert [row[f"spacecraft_{k + 1}_id"] for k in range(7)] == [f"T{k}" for k in range(7)]
+    assert "spacecraft_8_id" not in row and "shell_8_name" not in row
+    assert row["low_periapsis"] == "True"
+    assert (row["shell_1_low_periapsis"], row["shell_2_low_periapsis"]) == ("True", "False")
+    assert (row["shell_1_spherical"], row["shell_2_spherical"]) == ("True", "False")
+    assert float(row["shell_2_periapsis_alt_km"]) == pytest.approx(2000 - 1737.4)
+    assert (row["shell_2_orbit"], float(row["shell_2_argp_deg"])) == ("high", 0.0)
+
+
+def test_designs_of_different_sizes_share_one_csv(monkeypatch, tmp_path, capsys):
+    cfg = _small_config()
+    shells = cfg.pop("shells")
+    cfg["orbits"]["polar2"] = dict(sma_km=1752.4, ecc=0.001, inc_deg=85, raan_deg=240, argp_deg=7)
+    cfg.update(mode="variants", variants=[{"name": "one", "shells": shells[:1]}, {"name": "three", "shells": shells}])
+    one, three = _run(monkeypatch, tmp_path, cfg)
+    assert (one["shell_3_name"], one["spacecraft_3_id"]) == ("", "")
+    assert (three["shell_3_name"], three["spacecraft_3_id"]) == ("P2", "SC2")
+    expected = dict(
+        orbit="polar2", spacecraft="SC2", n_sats=5, n_planes=1, spherical=False, low_periapsis=True,
+        layout="0: " + " ".join(f"{(2 / 3 + j / 5) % 1:.3f}" for j in range(5)), periapsis_alt_km=13.2476, apoapsis_alt_km=16.7524, orbit_type="kepler",
+        sma_km=1752.4, ecc=0.001, inc_deg=85.0, raan_deg=240.0, argp_deg=7.0,
+    )
+    got = expected.pop("layout").split(" ")[1:], three.pop("shell_3_layout").split(" ")[1:]
+    np.testing.assert_allclose(*[[float(x) for x in side] for side in got], atol=2e-3)
+    assert {k: three[f"shell_3_{k}"] for k in expected} == {k: str(v) for k, v in expected.items()}
+    assert "LOW PERIAPSIS in shell P2" in capsys.readouterr().out
+
+
 # ---------------------------- Errors ----------------------------
 
 

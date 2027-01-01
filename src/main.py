@@ -270,9 +270,11 @@ def run_monte_carlo_for_constellation(
         if sc_id:
             spacecraft_counts[sc_id] = spacecraft_counts.get(sc_id, 0) + 1
 
-    # Build spacecraftBudget list
+    # Budgets of the types this design uses; the catalogue may hold others
     spacecraft_budgets: List[spacecraftBudget] = []
     for sc_id, mb in budgets.items():
+        if sc_id not in spacecraft_counts:
+            continue
         spacecraft_budgets.append(
             spacecraftBudget(
                 spacecraft_id=sc_id,
@@ -547,11 +549,12 @@ def run_monte_carlo_for_constellation(
 # ---------------------------- CSV output ----------------------------
 
 
-def _get_fieldnames(mc_mode: bool, max_spacecrafts: int) -> List[str]:
-    """Build CSV fieldnames based on mode."""
+def _get_fieldnames(mc_mode: bool, constellations: List[Constellation]) -> List[str]:
+    """CSV columns for a run: enough shell and spacecraft columns for its largest design."""
     fieldnames = [
         "config_name",
         "constellation_id",
+        "low_periapsis",  # True if any orbit is below the warning altitude
         "n_sats",
         # Cost fields
         "launches",
@@ -625,7 +628,8 @@ def _get_fieldnames(mc_mode: bool, max_spacecrafts: int) -> List[str]:
         )
 
     # Add per-spacecraft columns
-    for i in range(max_spacecrafts):
+    max_types = max(len({sh.spacecraft_id for sh in c.shells}) for c in constellations)
+    for i in range(max_types):
         prefix = f"spacecraft_{i + 1}_"
         fieldnames.extend(
             [
@@ -639,14 +643,20 @@ def _get_fieldnames(mc_mode: bool, max_spacecrafts: int) -> List[str]:
             ]
         )
 
+    # Add per-shell columns, which describe the orbits
+    shell_keys = dict.fromkeys(k for c in constellations for sh in c.shells for k in sh.summary())
+    for i in range(max(len(c.shells) for c in constellations)):
+        fieldnames.extend(f"shell_{i + 1}_{key}" for key in ("name", *shell_keys))
+
     return fieldnames
 
 
-def _result_to_row(r: ConstellationResult, mc_mode: bool) -> Dict[str, Any]:
-    """Convert a ConstellationResult to a CSV row dict."""
+def _result_to_row(r: ConstellationResult, constel: Constellation, mc_mode: bool) -> Dict[str, Any]:
+    """One CSV row: the results, then what the design was."""
     row = {
         "config_name": r.config_name,
         "constellation_id": r.constellation_id,
+        "low_periapsis": constel.has_low_periapsis,
         "n_sats": r.n_sats,
         "launches": f"{r.launches:.2f}",
         "launches_mass_limited": f"{r.launches_mass_limited:.2f}",
@@ -729,6 +739,10 @@ def _result_to_row(r: ConstellationResult, mc_mode: bool) -> Dict[str, Any]:
         row[f"{prefix}wet_mass_kg"] = f"{tb.wet_mass_kg:.1f}"
         row[f"{prefix}volume_m3"] = f"{tb.volume_m3:.2f}"
 
+    for i, sh in enumerate(constel.shells):
+        row[f"shell_{i + 1}_name"] = sh.name
+        row.update({f"shell_{i + 1}_{k}": v for k, v in sh.summary().items()})
+
     return row
 
 
@@ -736,11 +750,11 @@ class IncrementalCSVWriter:
     """Writes results incrementally to CSV, one row at a time."""
 
     def __init__(
-        self, out_dir: Path, config_stem: str, mc_mode: bool, max_spacecrafts: int = 5
+        self, out_dir: Path, config_stem: str, mc_mode: bool, constellations: List[Constellation]
     ):
         self.out_dir = out_dir
         self.mc_mode = mc_mode
-        self.fieldnames = _get_fieldnames(mc_mode, max_spacecrafts)
+        self.fieldnames = _get_fieldnames(mc_mode, constellations)
 
         out_dir.mkdir(parents=True, exist_ok=True)
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -753,44 +767,12 @@ class IncrementalCSVWriter:
 
         print(f"[main] Incremental CSV: {self.filepath}")
 
-    def append(self, result: ConstellationResult) -> None:
+    def append(self, result: ConstellationResult, constel: Constellation) -> None:
         """Append a single result to the CSV."""
-        row = _result_to_row(result, self.mc_mode)
+        row = _result_to_row(result, constel, self.mc_mode)
         with self.filepath.open("a", newline="") as f:
             w = csv.DictWriter(f, fieldnames=self.fieldnames)
             w.writerow(row)
-
-
-def _save_results_csv(
-    out_path: Path, results: List[ConstellationResult], config_stem: str
-) -> None:
-    """Write results CSV. Column format depends on mc_enabled flag in results."""
-    if not results:
-        return
-
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    final = (
-        out_path.parent / f"{out_path.stem}_{config_stem}_{timestamp}{out_path.suffix}"
-    )
-
-    # Check mode from first result (all results in a run have same mode)
-    mc_mode = results[0].mc_enabled
-
-    # Find max spacecraft count
-    max_spacecrafts = max((len(r.spacecraft_budgets) for r in results), default=0)
-
-    fieldnames = _get_fieldnames(mc_mode, max_spacecrafts)
-
-    final.parent.mkdir(parents=True, exist_ok=True)
-
-    with final.open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames)
-        w.writeheader()
-        for r in results:
-            row = _result_to_row(r, mc_mode)
-            w.writerow(row)
-
-    print(f"\n[main] Results saved to: {final}")
 
 
 # ---------------------------- CLI ----------------------------
@@ -887,7 +869,7 @@ def main() -> None:
         out_dir=outdir,
         config_stem=cfg_path.stem,
         mc_mode=original_mc_enabled,
-        max_spacecrafts=5,  # Adjust if you have more spacecraft types
+        constellations=constellations,
     )
 
     for idx, constel in enumerate(constellations):
@@ -929,7 +911,7 @@ def main() -> None:
         results.append(result)
 
         # Save incrementally
-        csv_writer.append(result)
+        csv_writer.append(result, constel)
 
         constel_elapsed = time.time() - constel_start
 

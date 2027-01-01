@@ -150,6 +150,10 @@ class Shell:
             "periapsis_alt_km": o.periapsis_alt_km,
             "apoapsis_alt_km": o.apoapsis_alt_km,
             "low_periapsis": o.has_low_periapsis,
+            # Where each satellite starts: "RAAN offset: phases", planes separated by "|"
+            "layout": " | ".join(
+                f"{p.raan_offset_deg:g}: " + " ".join(f"{x:.6g}" for x in p.phases) for p in self.planes
+            ),
             "orbit_type": o.type,
             **o.summary(),
         }
