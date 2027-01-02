@@ -1,6 +1,6 @@
 # Lunar Trade Study Model
 
-A trade study tool for lunar satellite constellations supporting communications, positioning, and Earth relay services.
+A trade study tool for lunar satellite constellations supporting communications, positioning, and Earth relay services. It is built for RASC-AL, NASA's student design competition.
 
 Forked from `mars-satellite-model` by **Clayton Lieberman**, written for his 2026 MIT System Design and Management thesis.
 
@@ -13,7 +13,7 @@ This model evaluates lunar satellite architectures. It can use Monte Carlo simul
 - **SPICE-based Earth visibility** (the Moon blocks Earth for each satellite separately)
 - **Requirements** (each design gets a pass or fail against one shared file)
 
-Terms used below:
+Terms used below (more are in [`docs/reference.md`](docs/reference.md#terms)):
 
 | Term | Meaning |
 |---|---|
@@ -51,7 +51,7 @@ Use results to compare designs, not as final numbers.
 - **Masses leave out propellant for lunar orbit insertion.**
 - **There is no terrain or imaging model.** The elevation mask stands in for terrain.
 
-[`TODOS.md`](TODOS.md) lists the planned work, known bugs and known limitations.
+[`TODOS.md`](TODOS.md) lists the open tasks, known bugs and known limitations.
 
 ---
 
@@ -90,13 +90,15 @@ requirements/
 
 tests/                           # Automated tests
 plot/                            # Mars plotting scripts. Don't use on new results yet
-for_agents/                      # Design decisions, independent checks and benchmarks
+docs/                            # Tasks by area, decisions, orbit specification, reference values
+for_agents/                      # Scratch work kept from earlier agents: checks, prototypes, measurements
 results/                         # Run outputs (created by runs, ignored by git)
 spice/                           # SPICE kernels (downloaded, ignored by git)
 run_meliora_phases.bat           # Mars launcher for Windows. Does not work now
 requirements.txt                 # Python packages
-TODOS.md                         # Planned work, known bugs and limitations
-agent_summary.md                 # Detailed guide to the code, written for coding agents
+TODOS.md                         # Task index and known limitations. Start here to find work
+AGENTS.md                        # Guide for coding agents: rules, code map and checks
+CLAUDE.md                        # Points Claude Code to AGENTS.md
 ```
 
 **Leave these alone for now:**
@@ -107,7 +109,14 @@ agent_summary.md                 # Detailed guide to the code, written for codin
 
 ## Installation
 
-Install with `pip install -r requirements.txt` (tested in Python 3.12.9). Any environment works, such as conda or venv.
+```bash
+git clone https://github.com/GeostationaryBeaver/lunar-trade-study.git
+cd lunar-trade-study
+pip install -r requirements.txt
+python -m pytest -q
+```
+
+Tested in Python 3.12.9. Any environment works, such as conda or venv. If the tests pass, the setup works.
 
 - **Core model (`src/`):** `numpy`, `pyyaml`, `astropy`, `spiceypy`
 - **Plotting and post-processing (`plot/`):** `matplotlib`, `mplcursors`, `pandas`, `plotly`, `scipy`
@@ -380,7 +389,18 @@ With `enabled: false`, it runs once without failures.
 - Coverage engine shared by network, PNT, proximity, power and cost modules
 - Add new hardware presets in `src/presets.py`. The comment above `CROSSLINK_PRESETS` gives the steps for a new ISL type
 - Add new orbit types by following the steps at the top of `src/orbits.py`
-- Before changing a modelling choice, check [`for_agents/DECISIONS.md`](for_agents/DECISIONS.md) for why it was made
+- Before changing a modelling choice, check [`docs/decisions.md`](docs/decisions.md) for why it was made
+
+---
+
+## Contributing
+
+1. **Find something to do.** Start with a [bug](docs/tasks/bugs.md), then look at the larger tasks in the [task index](TODOS.md). It also explains how to take and finish a task.
+2. **Work on a branch,** and keep commits small.
+3. **Run the tests** after changing `src/`. [`AGENTS.md`](AGENTS.md#run-and-check) lists extra checks for some parts of the code.
+4. **Don't invent requirements.** Agree on them with the team first.
+
+**Using a coding agent?** Claude Code and several other tools read `AGENTS.md` or `CLAUDE.md` on their own. If yours doesn't, point it to [`AGENTS.md`](AGENTS.md). Agents will ask you a few questions at the start of each session. Make as many of the choices as you can yourself, and leave only busywork to the agent.
 
 ---
 
