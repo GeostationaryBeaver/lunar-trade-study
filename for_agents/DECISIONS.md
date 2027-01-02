@@ -1,6 +1,6 @@
 # Decisions from the lunar refactor (2026-12-29 to 2027-01-01)
 
-These cover commits `1c3bfc3..46c3a58`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
+These cover commits `1c3bfc3..f2c6802`. "User" means the user chose or approved it; don't change those without asking. "Agent" means an agent chose it during the refactor and the user has not ruled on it separately.
 
 ## Open: do not treat as decided
 
@@ -148,7 +148,12 @@ A held link that still works is given up only if that leaves fewer separate grou
 
 | Decision | Reason | Evidence | Who, when |
 |---|---|---|---|
-| Refactor `widest_path_dte.py` for lunar use; don't retire or delete it | It can grow to cover many kinds of satellites that talk to Earth. Agent's view: its path search, Sun exclusion and failure logic can be reused, and its blockage check after a fix | `TODOS.md` "Relay paths to Earth" | User, 2027-01-01. Replaces an earlier plan to retire it |
+| `widest_path_dte.py` is refactored for the Moon, not retired or deleted | It can grow to cover many kinds of satellites that talk to Earth | `tests/test_relay_to_earth.py` | User, 2027-01-01. Replaces an earlier plan to retire it |
+| It keeps its own path search, with at most 6 relays, was 4. `--max-relays` changes it, and every result shows it | Avoids needlessly long routes. At 3 terminals, 6 relays missed the best rate in 0.07% of searches with failures, against 2.6% for 4 | `tests/test_widest_path.py`. Slower duplicate routes are dropped, which never changes the answer | User, 2027-01-01 |
+| It redraws failures at every time step. `main.py` keeps one draw per sample | It shows the chance of a rate at one moment. Links are chosen before failures, which usually understates rates | `run_mc_timestep` | User, 2027-01-01 |
+| It reports results per satellite. Dedicated relays come later | There are no halo orbits yet. Across a whole fleet, relays can never beat the best direct link, so one number would hide them | `TODOS.md` "Relay paths to Earth" | User, 2027-01-01 |
+| Its 5 degree Sun rule applies to optical hops only | Sunlight swamps an optical receiver. Radio is affected far less. Not sourced | `HopRates` in `widest_path_dte.py` | Plan approved by the user, 2027-01-01 |
+| Unused helper functions are commented out, not deleted | The user will decide later whether to delete them | `widest_path_dte.py`, `dte_performance.py`, `tests/test_geometry.py` | User, tentative, 2027-01-01 |
 | Update `run_meliora_phases.bat` and `run_awake.py` for the lunar study, but not until the project is mature, like `plot/` | `run_awake.py` should detect Mac or Windows and run the matching version | `TODOS.md` "Keep-awake launcher" | User, 2027-01-01 |
 | Leave `plot/` alone until near the end, and leave the unused `wrap_phase` import | `plot/` gets one refactor; the import may be used later | `TODOS.md` "Fix before running sweeps" and "Known bugs" | User, 12-31 and 2027-01-01 |
 

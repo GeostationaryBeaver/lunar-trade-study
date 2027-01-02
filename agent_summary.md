@@ -1,6 +1,6 @@
 # Agent Summary: Lunar Trade Study
 
-The entry point for coding agents. The code described here is `chore/invasive-refactor` at commit `46c3a58` (2027-01-01). If `git log 46c3a58..HEAD -- src` shows newer commits, check them first.
+The entry point for coding agents. The code described here is `chore/invasive-refactor` at commit `f2c6802` (2027-01-01). If `git log f2c6802..HEAD -- src` shows newer commits, check them first.
 
 ## Start here
 
@@ -9,7 +9,7 @@ The entry point for coding agents. The code described here is `chore/invasive-re
 **Run and test,** from the repo root, in the conda env `Astro_SP`:
 
 ```
-conda run -n Astro_SP python -m pytest -q                                              # 533 tests, about 17 s
+conda run -n Astro_SP python -m pytest -q                                              # 572 tests, about 30 s
 conda run -n Astro_SP python src/main.py configurations/simple_lunar_config.yaml       # about 12 s, prints at the end
 ```
 
@@ -109,7 +109,7 @@ With `monte_carlo.enabled: false`, it runs one sample without failures.
 | `power.py`, `cost.py` | Payload power, then mass, volume and a fractional launch count. Every satellite carries 150 m/s; lunar orbit insertion is not modelled. The launch mass limit and most of the dry-mass fit are still from Mars, and the launch volume limit has no source |
 | `monte_carlo.py` | Failure draws per satellite and per payload |
 | `prox_performance.py` | Standalone user-to-satellite rates; `main.py` does not use it |
-| `widest_path_dte.py` | Sun–Mars relay study. Its occultation checks use the Moon's radius, so its results are wrong. **To be refactored for lunar use, not retired or deleted**; see `TODOS.md`, "Relay paths to Earth" |
+| `widest_path_dte.py` | Standalone; `main.py` does not use it. Each satellite's best rate to Earth, directly or through at most 6 relays (`--max-relays`). Uses the main model's links, plus a Sun rule for optical hops. Redraws failures at every time step, unlike `main.py`. Old Sun–Mars functions are commented out at the end |
 
 ### 4.3 Config schema
 
@@ -182,6 +182,7 @@ Planes are never spread unless the config asks for `walker`. A shell is spherica
 | `test_geometry.py` | Frames, sites, Earth visibility, PNT geometry |
 | `test_links.py` | Link budgets, connect-first selection, terminal limits, dust guard |
 | `test_earth_relays.py` | Relays count only while they see Earth |
+| `test_widest_path.py`, `test_relay_to_earth.py` | The relay route search, and the relay study on lunar geometry |
 | `test_requirements.py` | The requirements file's format, its mistakes, and scoring |
 | `test_reference.py` | Geometry against values computed without this repo |
 | `test_main.py` | `main.py` end to end, and the CSV columns |
@@ -245,7 +246,7 @@ The full list is in `TODOS.md`, "Left from the Mars version". Bugs and limitatio
 
 - **`presets.py`:** surface links sized from Mars relay studies, inherited PNT errors, and a dry-mass fit to Mars orbiters with only its arrays resized.
 - **`cost.py`:** the launch mass limit, which is for a Mars transfer. The baseline is limited by the volume limit, which has no source. Rockets are to be swept instead.
-- **`plot/`:** orbit classes keyed on 17,031 km in `classify_archetypes.py`, `dte_trades.py` and `compare_deterministic_mc.py`. These and several others also parse the old `constellation_id` text, so they misread new results; see `TODOS.md`, "Fix before running sweeps". `plot_lagrange_geometry.py` draws the Sun–Mars relay geometry. **Leave `plot/` alone until its refactor** near the end.
+- **`plot/`:** orbit classes keyed on 17,031 km in `classify_archetypes.py`, `dte_trades.py` and `compare_deterministic_mc.py`. These and several others also parse the old `constellation_id` text, so they misread new results; see `TODOS.md`, "Fix before running sweeps". `plot_lagrange_geometry.py` draws the old Sun–Mars relay geometry and no longer runs. **Leave `plot/` alone until its refactor** near the end.
 
 ---
 
@@ -279,6 +280,7 @@ Other files cite these section and item numbers, so don't renumber them.
 - Don't keep a change list in the README. Git has the history.
 - For partial commits, stage by hunk. `git add -p` is interactive, so agents can't use it.
 - Prefer conda over pip, and check before installing anything.
+- Comment out unused helper functions instead of deleting them. The user decides later whether to delete them.
 - Before proposing to delete inherited code, say what could be reused. *(Inferred: the user chose to refactor `widest_path_dte.py` and the launchers for the Moon instead.)*
 - When agents do work, have others check it adversarially. *(Inferred: the user has asked for this several times.)*
 

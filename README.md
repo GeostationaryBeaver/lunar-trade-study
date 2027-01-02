@@ -78,7 +78,7 @@ src/
 ├── monte_carlo.py               # MC sampling and perturbation
 ├── presets.py                   # Hardware parameter library
 ├── constants.py                 # Physical constants
-├── widest_path_dte.py           # Sun-Mars relay study. Not lunar yet; don't use its results
+├── widest_path_dte.py           # Standalone best rate from each satellite to Earth, through relays (not used by main.py)
 └── run_awake.py                 # Keeps Windows awake during a run. Not updated yet
 
 configurations/
@@ -102,7 +102,6 @@ agent_summary.md                 # Detailed guide to the code, written for codin
 **Leave these alone for now:**
 - **`plot/`** scripts expect the old result format. Many misread new results without an error.
 - **`run_awake.py` and `run_meliora_phases.bat`** will be updated once the project is mature.
-- **`widest_path_dte.py`** will be refactored for lunar use.
 
 ---
 
@@ -203,13 +202,23 @@ python src/power.py configurations/simple_lunar_config.yaml
 
 Each prints its results, without Monte Carlo failures. Add `--save-csv` to the first four to also write a CSV to `results/network_runs/`, `dte_runs/`, `pnt_runs/` or `prox_runs/`.
 
+```bash
+python src/widest_path_dte.py configurations/simple_lunar_config.yaml
+```
+
+Finds each satellite's fastest route to Earth, directly or through other satellites, and always writes two CSVs to `results/widest_path_runs/`. The example takes about a minute.
+
+- **Relay limit:** a route may use at most 6 relays. Change it with `--max-relays`. The limit is printed, and is in the file names and in the `max_relays` column.
+- **Sun rule:** optical links stop within 5 degrees of the Sun. Change it with `--exclusion-deg`.
+- **Failures:** with Monte Carlo on, failures are redrawn at every time step. `main.py` keeps one draw for a whole run, so don't compare the two. The example then takes a few minutes.
+
 ### Tests
 
 ```bash
 python -m pytest -q
 ```
 
-Takes about 20 seconds. Run it after any change to `src/` or `requirements/lunar.yaml`.
+Takes about 30 seconds. Run it after any change to `src/` or `requirements/lunar.yaml`.
 
 ---
 

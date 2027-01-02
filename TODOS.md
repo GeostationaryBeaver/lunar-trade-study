@@ -24,7 +24,7 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 
 | What | Where | What to do |
 |---|---|---|
-| Sun–Mars relay study. Its results are wrong today: its occultation checks use the Moon's radius | `src/widest_path_dte.py`, `plot/plot_lagrange_geometry.py` | **Refactor for lunar use; do not retire or delete** (user's choice). See "Relay paths to Earth". The plot script waits for the `plot/` refactor |
+| Draws the old Sun–Mars relay study. It no longer runs, because `widest_path_dte.py` is now lunar | `plot/plot_lagrange_geometry.py` | Decide in the `plot/` refactor whether to rewrite it. The functions it used are kept as comments at the end of `widest_path_dte.py` |
 | Orbit classes, labels and axes from the Mars study | `plot/` | Refactor near the end; see "Fix before running sweeps" |
 | Windows launcher for a MELIORA run. Its config moved to `meliora-reference/` and no longer loads | `run_meliora_phases.bat` | **Update it to run the lunar trade study, once the project is mature** (user's choice) |
 | Keeps the computer awake during a run, but only on Windows | `src/run_awake.py` | Refactor for the lunar trade study, once the project is mature; see "Keep-awake launcher" |
@@ -63,14 +63,14 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
   - `ka_lunar_dte`, used by the baseline, was already sized for the Moon and did not change.
 - **(b) Whether terminals are themselves swept.** They can be today only by defining one spacecraft per terminal, then listing them in a shell's `spacecraft` (sweep mode) or in `spacecraft_sweep` (variants mode).
 
-#### Relay paths to Earth: refactor the Sun–Mars code (C H)
-*(User's direction, 2027-01-01. Not started.)* Refactor `widest_path_dte.py` for lunar use, rather than retiring or deleting it. It should cover many kinds of satellites that may communicate with Earth.
+#### Relay paths to Earth: next steps (C H)
+`widest_path_dte.py` was moved to the Earth–Moon system on 2027-01-01. It reads a config and reports each satellite's best rate to Earth, directly or through other satellites.
 
-- **Reuse:** the best-path search over relay hops, Sun-exclusion checks, blockage checks on each hop, and node failures.
-- **Replace:** the fixed list of eight nodes, the Mars hubs, the Sun–Mars timing, the 76 cm / 63 W terminals, and the L4/L5 placement, which has no L1 or L2.
-- **Read positions from `ephemeris.get_states`,** so any orbit type works, including halos once they exist.
-- **Fixes needed:** blockage uses the Moon's radius around Mars's position. It should test the Moon around the Moon's own position, and Earth too.
-- **This would supply the missing user-to-Earth result.** The main model stops at a relay that can see Earth. Decide whether to share the routing in `network_performance.py` or keep a separate tool.
+- **Later: route through dedicated relays,** such as relay satellites on halo orbits. Results are per satellite for now, and any satellite can relay for any other (user's choice). Dedicated relays aren't implemented, because the model has no halo orbits or similar yet (§4 items 7 and 10).
+- **It covers satellite to Earth only.** A full user-to-Earth result would still need the user's link to a satellite added.
+- **The fastest route wins, however small the gain.** On the baseline, routes go through relays about 93% of the time, often to gain about 1% in rate. Extra relays cost nothing in the model. The limit is 6 (user's choice); `--max-relays` changes it.
+- **Blockage by Earth is not checked.** It can wait until orbits go far enough from the Moon for it to matter.
+- **Decide whether to delete the unused code.** The Sun–Mars functions in `widest_path_dte.py`, `_los_mask_spherical` in `dte_performance.py`, and the test code that used it in `tests/test_geometry.py` are commented out. The user will review them.
 
 #### Keep-awake launcher (C)
 *(Requested by the user 2027-01-01. **Wait until the project is mature, like `plot/`.**)* `src/run_awake.py` stops the computer from sleeping while `main.py` runs, but it only works on Windows.
@@ -189,7 +189,7 @@ File references are relative to `lunar-trade-study/`, except the notes (`Asael__
 
 ## 1. Bottom line
 
-1. **The "Lagrange relay" cannot be reused for halo orbits.** `src/widest_path_dte.py` (`lagrange_l4_pos_km`, `lagrange_l5_pos_km`) places Sun–Mars and Sun–Earth **L4/L5** relays by rotating each planet's SPICE position ±60° about the ecliptic pole. There are no dynamics, no L1/L2, and no Earth–Moon system. It is a standalone heliocentric trunk analysis, and `main.py` never imports it (`configurations/meliora-reference/legrange.yaml` is an ordinary Keplerian shell at 17,031 km). Refactor it for lunar use; do not retire or delete it (user's choice, 2027-01-01); see "Relay paths to Earth".
+1. **The old "Lagrange relay" could not be reused for halo orbits.** It placed Sun–Mars and Sun–Earth **L4/L5** relays by rotating each planet's position ±60°, with no dynamics and no L1/L2. *Resolved 2027-01-01: `widest_path_dte.py` now reads any orbit the model supports, so halo relays will work once those orbits exist. See "Relay paths to Earth".*
 2. **Every orbit in the pipeline is two-body Keplerian.** `ephemeris.get_states` has only a Kepler backend: no J2, no third body, and no higher-degree gravity. Three of your four interests (halo, frozen, and mascon-exploiting orbits) therefore cannot be represented at all today.
 3. **The downstream physics is mostly reusable.** Visibility, ISL feasibility, widest-path routing, link budgets, PNT covariance, and the Monte Carlo failure model consume **state vectors** (`r_sat`, `v_sat`, shape `(T, N, 3)`, km, body-centred inertial), not orbital elements. If states arrive from an outside source, most of the evaluation stack keeps working. That one propagation "seam" now exists as `ephemeris.get_states`. **The most valuable next change is making it accept precomputed ephemerides** (§4, item 7). Almost every hard item below depends on it.
 4. **Comms needs real work, but it is incremental.**
@@ -740,6 +740,7 @@ Nothing here needs work. Trim this part once the refactor is done; agents and do
 - **2027-01-01:** Mars wording in the comments of `presets.py`, `throughput.py`, `cost.py` and `constellation.py` replaced with lunar equivalents, except where it records where a value came from, and results from before the refactor deleted.
 - **2027-01-01:** every limit moved into one requirements file, and results say whether a design passes each one.
 - **2027-01-01:** the Mars atmospheric loss removed from the `optical` surface link.
+- **2027-01-01:** `widest_path_dte.py` moved from Mars to the Earth–Moon system.
 
 ### Scrapped TODOs: superseded by the ephemeris catalogue
 
@@ -753,7 +754,7 @@ Nothing here needs work. Trim this part once the refactor is done; agents and do
 | Update `migrate_isl_cache.py` | §4 item 7 | **Done:** script deleted |
 | Update the `plot/` ID-string parsers and retune the 17,031 km classifiers | §1 item 7, §4 item 7 | Read the CSV's `shell_<n>_*` columns; see "Fix before running sweeps" |
 | Retune the flat insertion and stationkeeping Δv in `cost.py` | §4 item 9 | Per-orbit manifest values. The rest of item 9 still stands |
-| Repair `widest_path_dte.py` and `plot_lagrange_geometry.py`, including the Moon radius used in Mars occultation checks | "Left from the Mars version" | **No longer scrapped (2027-01-01):** refactor for lunar use; see "Relay paths to Earth" |
+| Repair `widest_path_dte.py` and `plot_lagrange_geometry.py`, including the Moon radius used in Mars occultation checks | "Left from the Mars version" | **Done (2027-01-01):** `widest_path_dte.py` is lunar. The plot script waits for the `plot/` refactor |
 | Full `CentralBody` object | §4 item 1 | Keep `constants.py`. Three-body and lunar-gravity dynamics go in a separate `orbit_gen/` directory that writes SPK files (§5) |
 
 **Not scrapped, and done on 2026-12-30:** §3 items 3 and 5–9, dust removal (§4 item 2), placeholder rate caps (§4 item 5), and Earth-visibility gating (§4 item 8).
