@@ -109,7 +109,7 @@ With `monte_carlo.enabled: false`, it runs one sample without failures.
 | `power.py`, `cost.py` | Payload power, then mass, volume and a fractional launch count. Every satellite carries 150 m/s; lunar orbit insertion is not modelled. The launch mass limit and most of the dry-mass fit are still from Mars, and the launch volume limit has no source |
 | `monte_carlo.py` | Failure draws per satellite and per payload |
 | `prox_performance.py` | Standalone user-to-satellite rates; `main.py` does not use it |
-| `widest_path_dte.py` | Standalone; `main.py` does not use it. Each satellite's best rate to Earth, directly or through at most 6 relays (`--max-relays`). Uses the main model's links, plus a Sun rule for optical hops. Redraws failures at every time step, unlike `main.py`. Old Sun–Mars functions are commented out at the end |
+| `widest_path_dte.py` | Standalone; `main.py` does not use it. Each satellite's best rate to Earth, directly or through at most 6 relays (`--max-relays`). Uses the main model's links, plus a Sun rule for optical hops. Redraws failures at every time step, unlike `main.py`. |
 
 ### 4.3 Config schema
 
@@ -280,7 +280,7 @@ Other files cite these section and item numbers, so don't renumber them.
 - Don't keep a change list in the README. Git has the history.
 - For partial commits, stage by hunk. `git add -p` is interactive, so agents can't use it.
 - Prefer conda over pip, and check before installing anything.
-- Comment out unused helper functions instead of deleting them. The user decides later whether to delete them.
+- Ask before deleting unused helper functions. The user wanted to review them first, then approved deleting them because git keeps them.
 - Before proposing to delete inherited code, say what could be reused. *(Inferred: the user chose to refactor `widest_path_dte.py` and the launchers for the Moon instead.)*
 - When agents do work, have others check it adversarially. *(Inferred: the user has asked for this several times.)*
 

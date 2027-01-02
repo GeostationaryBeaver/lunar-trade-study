@@ -122,46 +122,6 @@ def _earth_positions_km(times_et: np.ndarray) -> np.ndarray:
 # ---------------------------- Geometry ----------------------------
 
 
-# Unused since widest_path_dte.py moved to the Moon. Kept as a comment so the team can decide
-# whether to delete it.
-# def _los_mask_spherical(
-#     r_km: np.ndarray,
-#     u_earth: np.ndarray,
-#     body_R_km: float,
-#     emin_deg: float,
-# ) -> np.ndarray:
-#     """
-#     Check line-of-sight to a target so distant that its rays are parallel.
-#
-#     Only widest_path_dte.py uses this. For the Moon, use earth_visibility_mask.
-#
-#     Args:
-#         r_km: (S, 3) satellite positions in the central-body-centered frame
-#         u_earth: (3,) unit vector central body -> Earth
-#         body_R_km: central-body (occluder) mean radius
-#         emin_deg: Minimum elevation angle
-#
-#     Returns:
-#         (S,) boolean mask, True where LOS exists
-#     """
-#     r_norm = np.linalg.norm(r_km, axis=1)
-#     r_hat = r_km / np.clip(r_norm[:, None], 1e-9, None)
-#     cos_alpha = r_hat @ u_earth
-#
-#     # Planet occultation angle
-#     sin_theta = np.clip(body_R_km / np.maximum(r_norm, body_R_km + 1e-6), 0.0, 1.0)
-#     cos_theta = np.sqrt(np.clip(1.0 - sin_theta**2, 0.0, 1.0))
-#
-#     # Elevation mask
-#     e = math.radians(max(0.0, emin_deg))
-#     cos_e, sin_e = math.cos(e), math.sin(e)
-#     cos_thresh = cos_theta * cos_e - sin_theta * sin_e
-#
-#     # Earth is hidden when the satellite-to-Earth ray points within (theta + e) of nadir,
-#     # i.e. angle(-r_hat, u_earth) < theta + e  <=>  cos_alpha < -cos_thresh
-#     return cos_alpha >= -cos_thresh
-
-
 def _earth_visibility(
     r_sat_km: np.ndarray, r_earth_km: np.ndarray, body_R_km: float, emin_deg: float
 ) -> Tuple[np.ndarray, np.ndarray]:

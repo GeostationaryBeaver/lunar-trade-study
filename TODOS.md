@@ -24,7 +24,7 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 
 | What | Where | What to do |
 |---|---|---|
-| Draws the old Sun–Mars relay study. It no longer runs, because `widest_path_dte.py` is now lunar | `plot/plot_lagrange_geometry.py` | Decide in the `plot/` refactor whether to rewrite it. The functions it used are kept as comments at the end of `widest_path_dte.py` |
+| Draws the old Sun–Mars relay study. It no longer runs, because `widest_path_dte.py` is now lunar | `plot/plot_lagrange_geometry.py` | Decide in the `plot/` refactor whether to rewrite it. The functions it used were deleted. To see them, run `git show f9aa19d:src/widest_path_dte.py` |
 | Orbit classes, labels and axes from the Mars study | `plot/` | Refactor near the end; see "Fix before running sweeps" |
 | Windows launcher for a MELIORA run. Its config moved to `meliora-reference/` and no longer loads | `run_meliora_phases.bat` | **Update it to run the lunar trade study, once the project is mature** (user's choice) |
 | Keeps the computer awake during a run, but only on Windows | `src/run_awake.py` | Refactor for the lunar trade study, once the project is mature; see "Keep-awake launcher" |
@@ -70,7 +70,6 @@ What still has to change before the repo is fully lunar (audited 2027-01-01, the
 - **It covers satellite to Earth only.** A full user-to-Earth result would still need the user's link to a satellite added.
 - **The fastest route wins, however small the gain.** On the baseline, routes go through relays about 93% of the time, often to gain about 1% in rate. Extra relays cost nothing in the model. The limit is 6 (user's choice); `--max-relays` changes it.
 - **Blockage by Earth is not checked.** It can wait until orbits go far enough from the Moon for it to matter.
-- **Decide whether to delete the unused code.** The Sun–Mars functions in `widest_path_dte.py`, `_los_mask_spherical` in `dte_performance.py`, and the test code that used it in `tests/test_geometry.py` are commented out. The user will review them.
 
 #### Keep-awake launcher (C)
 *(Requested by the user 2027-01-01. **Wait until the project is mature, like `plot/`.**)* `src/run_awake.py` stops the computer from sleeping while `main.py` runs, but it only works on Windows.

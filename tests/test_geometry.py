@@ -175,9 +175,6 @@ def test_70000_km_case_worked_by_hand():
     assert one([-70000, 2058, 0])[0]
     # A parallel-ray test would have a 1737.4 km radius shadow and call this visible
     assert not one([-70000, 1900, 0])[0]
-    # Unused with _los_mask_spherical, which is commented out in dte_performance.py:
-    # old = _los_mask_spherical(np.array([[-70000.0, 1900, 0]]), np.array([1.0, 0, 0]), MOON_RADIUS_KM, 0.0)
-    # assert old[0]
 
 
 def test_margin_is_an_angle_above_the_limb():
@@ -207,21 +204,6 @@ def test_near_side_sees_earth_and_far_side_does_not():
     lons = {"near": 0.0, "far": 180.0}
     sats = [sat(inc=0, raan=lon, name=name) for name, lon in lons.items()]
     assert earth_visibility_mask(sats, cfg, 0.0).tolist() == [[True, False]]
-
-
-# Unused with _los_mask_spherical, which is commented out in dte_performance.py:
-# def test_low_orbit_nearly_agrees_with_parallel_rays(et0):
-#     cfg = cov(duration_lunar_days=1.0, step_s=600.0)
-#     sats = [sat(raan=60 * k, nu=72 * k, name=str(k)) for k in range(5)]
-#     _, times, _ = cfg.time_grid()
-#     r, _ = get_states(sats, times, epoch_et=times[0])
-#     earth = _earth_positions_km(times)
-#     old = np.array(
-#         [_los_mask_spherical(a, b / np.linalg.norm(b), MOON_RADIUS_KM, 0.0) for a, b in zip(r, earth)]
-#     )
-#     new = earth_visibility_mask(sats, cfg, 0.0)
-#     assert new.shape == old.shape == (cfg.n_steps, 5)
-#     assert 0 < np.mean(new != old) < 0.005
 
 
 # ---------- PNT with too little geometry ----------

@@ -153,7 +153,7 @@ A held link that still works is given up only if that leaves fewer separate grou
 | It redraws failures at every time step. `main.py` keeps one draw per sample | It shows the chance of a rate at one moment. Links are chosen before failures, which usually understates rates | `run_mc_timestep` | User, 2027-01-01 |
 | It reports results per satellite. Dedicated relays come later | There are no halo orbits yet. Across a whole fleet, relays can never beat the best direct link, so one number would hide them | `TODOS.md` "Relay paths to Earth" | User, 2027-01-01 |
 | Its 5 degree Sun rule applies to optical hops only | Sunlight swamps an optical receiver. Radio is affected far less. Not sourced | `HopRates` in `widest_path_dte.py` | Plan approved by the user, 2027-01-01 |
-| Unused helper functions are commented out, not deleted | The user will decide later whether to delete them | `widest_path_dte.py`, `dte_performance.py`, `tests/test_geometry.py` | User, tentative, 2027-01-01 |
+| The unused Sun–Mars relay functions and `_los_mask_spherical` are deleted | Nothing used them, and git keeps them | `git show f9aa19d:src/widest_path_dte.py` and `git show f9aa19d:src/dte_performance.py` | User, 2027-01-01 |
 | Update `run_meliora_phases.bat` and `run_awake.py` for the lunar study, but not until the project is mature, like `plot/` | `run_awake.py` should detect Mac or Windows and run the matching version | `TODOS.md` "Keep-awake launcher" | User, 2027-01-01 |
 | Leave `plot/` alone until near the end, and leave the unused `wrap_phase` import | `plot/` gets one refactor; the import may be used later | `TODOS.md` "Fix before running sweeps" and "Known bugs" | User, 12-31 and 2027-01-01 |
 
