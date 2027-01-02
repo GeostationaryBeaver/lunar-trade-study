@@ -38,7 +38,7 @@ class LinkParams:
 
 # --- Data-rate caps ---
 # PLACEHOLDERS WITHOUT A SOURCE: round numbers chosen to stop short lunar links from
-# returning Tbps. Replace them once terminals are sized (see TODOS.md section 4 item 5).
+# returning Tbps. Replace them once terminals are sized (docs/tasks/comms.md, LINK-05).
 # Presets that do not reference one of these are uncapped.
 PLACEHOLDER_MAX_RATE_KA_BPS = 1e9  # any Ka-band link
 PLACEHOLDER_MAX_RATE_OPTICAL_DTE_BPS = 1e9
@@ -56,7 +56,7 @@ PLACEHOLDER_MAX_RATE_OPTICAL_ISL_BPS = 10e9
 # budget was checked against (Edwards: 5.6 of 5.8 Mbps in X-band, 69 of 70 Mbps in Ka-band, at
 # 19,500 km). From a low lunar orbit, a few hundred to about 1,500 km away, most of it is
 # oversized. From an NRHO apolune, about 70,000 km away, most of it is too weak for 10 Mbps.
-# Lunar terminals are still to be chosen; see TODOS.md, section 4 item 5.
+# Lunar terminals are still to be chosen; see docs/tasks/comms.md, LINK-05.
 #
 # Common parameters (from Iiyama Table 5 + Edwards calibration):
 #   T_sys = 470 K, Eb/N0 = 3 dB, implementation_loss = 10 dB
@@ -154,8 +154,8 @@ class PntParams:
     power_w: float
 
 
-# Ranging errors are placeholders inherited from the Mars study. A lunar error budget is planned; see TODOS.md,
-# section 4 item 10b.
+# Ranging errors are placeholders inherited from the Mars study. A lunar error budget is planned;
+# see docs/tasks/positioning.md, POSITION-01.
 PNT_PRESETS = {
     "gnss_10m": PntParams(sigma_range_m=10.0, sigma_U_m=1.0, power_w=20.0),
     "gnss_5m": PntParams(sigma_range_m=5.0, sigma_U_m=1.0, power_w=50.0),
@@ -221,7 +221,7 @@ CROSSLINK_PRESETS = {
 # --- DTE (orbiter-Earth) ---
 # Sized for the Earth-Moon distance: about 384,400 km on average, 406,700 km at most.
 # PLACEHOLDERS: the final numbers, and whether terminals are swept, are still to be decided
-# (see TODOS.md, "Earth terminals").
+# (see docs/tasks/comms.md, LINK-02).
 #
 # References:
 # - LRO: 40 W Ka-band transmitter at 25.65 GHz (eoPortal). It sends 100 Mbps in
@@ -372,8 +372,8 @@ def select_bus_class(payload_power_w: float) -> str:
 # same W/kg at 1 AU and just meets the fitted power at Mars. It ignores eclipse charging, aging and
 # pointing.
 #
-# Placeholder until real buses, each with its own array, are available; see TODOS.md,
-# "Satellite buses".
+# Placeholder until real buses, each with its own array, are available; see
+# docs/tasks/spacecraft_and_cost.md, COST-01.
 DRY_MASS_INTERCEPT_KG = 128.0
 _MARS_FIT_SLOPE_KG_PER_KW = 547.0
 _MARS_SUN_DISTANCE_AU = 1.524  # mean

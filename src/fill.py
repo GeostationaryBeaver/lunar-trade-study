@@ -27,7 +27,7 @@ from orbits import KeplerOrbit, Orbit, wrap_phase
 Layout = List[Tuple[float, Tuple[float, ...]]]
 
 # Turning a low orbit's plane changes how lunar gravity acts on it, so copies of a low orbit
-# are not equivalent orbits. The user set this limit.
+# are not equivalent orbits. The team set this limit.
 WALKER_MIN_PERIAPSIS_ALT_KM = 150.0
 MIN_PLANE_ANGLE_DEG = 1.0  # planes closer than this are treated as the same plane
 

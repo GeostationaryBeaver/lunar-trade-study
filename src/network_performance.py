@@ -465,7 +465,7 @@ def _update_isl_links(
 
     This stands in for an operator who plans passes ahead and avoids repointing. It was picked
     over two similar rules because it changes links least and needs no regular orbital planes;
-    see "Choosing ISLs" in for_agents/DECISIONS.md. Repointing itself is still free here.
+    see "Choosing crosslinks" in docs/decisions.md. Repointing itself is still free here.
 
     Args:
         links: usable links at this step

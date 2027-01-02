@@ -13,7 +13,7 @@ This module is intentionally simple and low-fidelity.  It uses:
     mass limit equals the published payload to Mars of an expendable Falcon Heavy,
     so it has no packing allowance. Capacity to the Moon should be higher, but the
     masses here leave out insertion propellant, so the limit may not be safe.
-    Sweeping over rockets is planned; see TODOS.md, "Deployment rockets".
+    Sweeping over rockets is planned; see docs/tasks/spacecraft_and_cost.md, COST-03.
 
 The result is an estimate of:
   - Per-spacecraft mass/volume per spacecraft
@@ -46,7 +46,7 @@ from presets import DRY_MASS_INTERCEPT_KG, DRY_MASS_SLOPE_KG_PER_KW
 G0_M_S2 = 9.80665
 
 # delta-v carried by every spacecraft. Lunar orbit insertion is not included.
-# Placeholder until each bus has its own value; see TODOS.md, "Satellite buses".
+# Placeholder until each bus has its own value; see docs/tasks/spacecraft_and_cost.md, COST-01.
 DELTA_V_M_S = 150.0
 
 # Propulsion performance
