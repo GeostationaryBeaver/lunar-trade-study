@@ -3,7 +3,7 @@ Independent check of link budgets, ISL selection and widest-path routing.
 
 Run it after rewriting any of these (NumPy or Numba ports). It covers what tests/ does
 not: random fleets of mixed hardware with scarce terminals, exact ties and failures.
-    conda run -n Astro_SP python for_agents/links/link_oracle.py [--cases 300]
+    python for_agents/links/link_oracle.py [--cases 300]
 
 1. Selection, on random graphs, against the rules rewritten here:
      net._select_isl_links  connect-first with repair, fastest first

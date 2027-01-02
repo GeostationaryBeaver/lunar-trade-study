@@ -29,7 +29,7 @@ requirements:
     at_least: 10
     unit: Mbps
     availability_pct: 95
-    source: Inherited from MELIORA. The availability is the user's placeholder; MELIORA set none
+    source: Inherited from the Mars study (MELIORA). The availability is the team's placeholder; MELIORA set none
     placeholder: true
 
   - id: COMM-02
@@ -39,7 +39,7 @@ requirements:
     at_least: 10
     unit: Mbps
     availability_pct: 95
-    source: From the first lunar config; MELIORA used 100 Mbps. The availability is the user's placeholder
+    source: From the first lunar config; MELIORA used 100 Mbps. The availability is the team's placeholder
     placeholder: true
 
   - id: PNT-01
@@ -49,5 +49,5 @@ requirements:
     at_most: 10
     unit: m
     availability_pct: 95
-    source: Inherited from MELIORA. The availability is the user's placeholder; MELIORA set none
+    source: Inherited from the Mars study (MELIORA). The availability is the team's placeholder; MELIORA set none
     placeholder: true

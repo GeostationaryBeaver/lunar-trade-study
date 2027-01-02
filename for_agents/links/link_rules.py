@@ -8,13 +8,13 @@ links: candidate IslLinks now; terminals: count per satellite; prev: set of (i, 
 rule held one step earlier (empty at the start); plane: orbital plane of each satellite;
 left[i, j]: steps the pair will stay in view, counting this one.
 
-`current` is the rule in src/: keep until break, longest-lasting first. The user chose it
+`current` is the rule in src/: keep until break, longest-lasting first. The team chose it
 over `hold_fastest` and `twice_as_fast`. The rest, `connect_first` included (in use until
 then), are for comparison.
 
-    conda run -n Astro_SP python for_agents/links/link_rules.py --terminals 3 2 1
-    conda run -n Astro_SP python for_agents/links/link_rules.py --terminals 3 2 mix --draws 200 --every 100
-    conda run -n Astro_SP python for_agents/links/link_rules.py --self-test
+    python for_agents/links/link_rules.py --terminals 3 2 1
+    python for_agents/links/link_rules.py --terminals 3 2 mix --draws 200 --every 100
+    python for_agents/links/link_rules.py --self-test
 
 Columns
   split      steps where the working satellites are in more than one group although the
